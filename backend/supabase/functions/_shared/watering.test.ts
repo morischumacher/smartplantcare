@@ -224,3 +224,20 @@ test("pot volume: measured value wins, else estimated from the diameter", () => 
   assert.equal(potVolumeL(null, 17), 2.4);
   assert.equal(potVolumeL(null, null), null);
 });
+
+test("one measured watering is not extrapolated to many litres (Tür: 1 l for 7 points)", () => {
+  // big pot, size unknown: 1 l raised the moisture from 19 to 26 %, now it is down to 15 %
+  const series = simulate({ hours: 17 * 24, start: 19, rate: 0.69, waterings: [{ hoursAgo: 16 * 24, to: 26 }] });
+  const s = summarize(plant(period(series, [watering(16 * 24, 1000)], null), { moisture_min: 15, moisture_max: 50 }));
+  assert.equal(s.status, "water_now");
+  assert.ok(s.learning.ml_per_point! > 100, "learned ≈ 140 ml per point");
+  assert.equal(s.learning.max_ml, 1500);
+  assert.equal(s.recommended_ml, 1500); // not (50 − 15) × 140 ≈ 5 l
+});
+
+test("the pot size caps one watering at what the soil can hold", () => {
+  const series = simulate({ hours: 17 * 24, start: 19, rate: 0.69, waterings: [{ hoursAgo: 16 * 24, to: 26 }] });
+  const s = summarize(plant(period(series, [watering(16 * 24, 1000)], 4), { moisture_min: 15, moisture_max: 50 }));
+  assert.equal(s.learning.max_ml, 1200); // 30 % of 4 l
+  assert.ok(s.recommended_ml! <= 1200);
+});

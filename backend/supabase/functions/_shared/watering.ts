@@ -62,6 +62,8 @@ export interface Learning {
   samples: number;
   confidence: "estimate" | "low" | "medium" | "high";
   pot_since: number;
+  /** upper limit for one watering (ml), null without pot size or logged amounts */
+  max_ml: number | null;
 }
 
 export interface PlantSummary {
@@ -238,6 +240,25 @@ function formulaMlPerPoint(pot: Pot): number | null {
   return (pot.volume_l * 1000 * SOIL_FACTOR[pot.soil_type]) / 100;
 }
 
+/** Share of the pot volume the soil can hold as water; more just runs out of the bottom. */
+const POT_WATER_SHARE = 0.3;
+/** With few measured waterings, recommend at most this multiple of the largest logged amount. */
+const FEW_SAMPLES_FACTOR = 1.5;
+
+/**
+ * Upper limit for one watering. A single measurement must not be extrapolated far: 1 litre that
+ * raised the moisture by 7 points does not mean 5 litres for 35 points (water drains away, the
+ * sensor sits at one spot of a large pot). So: at most what the pot can hold, and while there are
+ * few samples at most 1.5 × the largest amount watered in this pot.
+ */
+export function maxMl(period: PotPeriod, samples: number): number | null {
+  const limits: number[] = [];
+  if (period.pot.volume_l !== null) limits.push(period.pot.volume_l * 1000 * POT_WATER_SHARE);
+  const amounts = period.waterings.filter((w) => !w.during_vacation && w.amount_ml !== null).map((w) => w.amount_ml!);
+  if (samples <= 2 && amounts.length > 0) limits.push(Math.max(...amounts) * FEW_SAMPLES_FACTOR);
+  return limits.length === 0 ? null : roundTo10(Math.min(...limits));
+}
+
 function confidenceOf(samples: number): Learning["confidence"] {
   if (samples === 0) return "estimate";
   if (samples <= 2) return "low";
@@ -296,6 +317,7 @@ export function learn(input: PlantInput): Learning {
     samples: own.samples,
     confidence: confidenceOf(own.samples),
     pot_since: current.pot.started_at,
+    max_ml: maxMl(current, own.samples),
   };
 }
 
@@ -323,7 +345,7 @@ export function summarize(input: PlantInput): PlantSummary {
     else status = "ok";
 
     if (status !== "ok" && learning.ml_per_point !== null && moisture < max) {
-      recommended = roundTo10((max - moisture) * learning.ml_per_point);
+      recommended = Math.min(roundTo10((max - moisture) * learning.ml_per_point), learning.max_ml ?? Infinity);
     }
   }
 

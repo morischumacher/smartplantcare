@@ -163,6 +163,7 @@ async function buildSummary(now: number, history: History = new Map()) {
       recommended_ml: s.recommended_ml,
       dry_rate_per_day: s.learning.dry_rate_per_day,
       ml_per_point: s.learning.ml_per_point,
+      max_ml: s.learning.max_ml,
       hints: s.hints,
     }, days, now);
     s.status = routine.status as PlantSummary["status"];

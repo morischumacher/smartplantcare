@@ -15,6 +15,8 @@ export interface SchedulePlant {
   max: number;
   dry_rate_per_day: number | null;
   ml_per_point: number | null;
+  /** upper limit for one watering (see maxMl), null = none */
+  max_ml?: number | null;
   /** own estimate when the plant reaches its minimum (ms), null without data */
   next_at: number | null;
 }
@@ -79,7 +81,7 @@ export function planPlant(p: SchedulePlant, days: number[], now: number): PlantP
 
 function amount(p: SchedulePlant, moistureThen: number): number | null {
   if (p.ml_per_point === null || moistureThen >= p.max) return null;
-  return roundTo10((p.max - moistureThen) * p.ml_per_point);
+  return Math.min(roundTo10((p.max - moistureThen) * p.ml_per_point), p.max_ml ?? Infinity);
 }
 
 /** Same Berlin calendar day? */
@@ -96,6 +98,7 @@ export interface RoutineInput {
   recommended_ml: number | null;
   dry_rate_per_day: number | null;
   ml_per_point: number | null;
+  max_ml?: number | null;
   hints: { code: string; severity: "info" | "warning"; message: string }[];
 }
 
@@ -111,7 +114,7 @@ export interface RoutineResult {
 export function applyRoutine(p: RoutineInput, days: number[], now: number): RoutineResult {
   const unchanged = { status: p.status, next_watering_at: p.next_watering_at, recommended_ml: p.recommended_ml, routine: null, hints: p.hints };
   if (days.length === 0 || p.status === "no_data" || p.hints.some((h) => h.code === "just_watered")) return unchanged;
-  const plan = planPlant({ moisture: p.moisture, min: p.min, max: p.max, dry_rate_per_day: p.dry_rate_per_day, ml_per_point: p.ml_per_point, next_at: p.next_watering_at }, days, now);
+  const plan = planPlant({ moisture: p.moisture, min: p.min, max: p.max, dry_rate_per_day: p.dry_rate_per_day, ml_per_point: p.ml_per_point, max_ml: p.max_ml, next_at: p.next_watering_at }, days, now);
   if (!plan) return unchanged;
 
   const hints = [...p.hints];
