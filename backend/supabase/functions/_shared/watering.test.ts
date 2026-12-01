@@ -213,10 +213,11 @@ test("photoRequest priorities", () => {
   // Repot beats everything.
   const repot = { ...base, current: { ...base.current, pot: { ...base.current.pot, started_at: NOW - 2 * DAY } } };
   assert.equal(photoRequest({ ...repot, last_photo_at: NOW - 3 * DAY }, anomaly)?.reason, "repot");
-  // Season start (1 December) without photo since then.
+  // An anomaly asks again only after two weeks without a photo.
+  assert.equal(photoRequest({ ...base, last_photo_at: NOW - 5 * DAY }, anomaly), null);
+  // No extra request at the start of a season (1 December).
   const dec3 = Date.parse("2026-12-03T12:00:00Z");
-  assert.equal(photoRequest({ ...base, now: dec3, last_photo_at: dec3 - 5 * DAY }, [])?.reason, "season");
-  assert.equal(photoRequest({ ...base, now: dec3, last_photo_at: dec3 - DAY }, []), null);
+  assert.equal(photoRequest({ ...base, now: dec3, last_photo_at: dec3 - 5 * DAY }, []), null);
 });
 
 test("pot volume: measured value wins, else estimated from the diameter", () => {

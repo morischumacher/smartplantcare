@@ -116,13 +116,6 @@ export function seasonOf(ts: number): Season {
   return "autumn";
 }
 
-function seasonStart(ts: number): number {
-  const d = new Date(ts);
-  const month = d.getUTCMonth();
-  const startMonth = month === 11 ? 11 : month < 2 ? -1 : month - ((month - 2) % 3);
-  return Date.UTC(d.getUTCFullYear(), startMonth, 1);
-}
-
 function points(series: HourPoint[]): { hour: number; m: number }[] {
   return series.filter((p) => p.moisture !== null).map((p) => ({ hour: p.hour, m: p.moisture as number }));
 }
@@ -475,6 +468,8 @@ export function summarize(input: PlantInput): PlantSummary {
 
 const ANOMALY_CODES = new Set(["stays_wet", "dries_fast", "no_recovery"]);
 
+const ANOMALY_PHOTO_GAP_DAYS = 14;
+
 export function photoRequest(input: PlantInput, hints: Hint[]): PlantSummary["photo_request"] {
   const { now, last_photo_at: last } = input;
   const potStart = input.current.pot.started_at;
@@ -483,12 +478,10 @@ export function photoRequest(input: PlantInput, hints: Hint[]): PlantSummary["ph
   if (now - potStart <= 14 * DAY && !since(potStart)) {
     return { reason: "repot", message: "Neu umgetopft – mach ein Foto als Ausgangspunkt." };
   }
-  if (hints.some((h) => ANOMALY_CODES.has(h.code)) && !since(now - 3 * DAY)) {
+  // Fewer requests: an anomaly asks again only after two weeks without a photo, and there is no
+  // extra request at the start of a season – the regular interval (default 30 days) covers it.
+  if (hints.some((h) => ANOMALY_CODES.has(h.code)) && !since(now - ANOMALY_PHOTO_GAP_DAYS * DAY)) {
     return { reason: "anomaly", message: "Die Messwerte sind auffällig – ein Foto hilft, die Ursache zu finden." };
-  }
-  const seasonBegin = seasonStart(now);
-  if (now - seasonBegin <= 14 * DAY && !since(seasonBegin)) {
-    return { reason: "season", message: "Neue Jahreszeit – ein Foto zeigt, wie die Pflanze den Wechsel verkraftet." };
   }
   if (!since(now - input.photo_interval_days * DAY)) {
     return { reason: "scheduled", message: "Zeit für ein neues Foto fürs Pflanzentagebuch." };

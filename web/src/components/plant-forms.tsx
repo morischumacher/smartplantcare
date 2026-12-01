@@ -171,7 +171,7 @@ export function PlantForm({
           <Field label="Temp. max (°C)"><input className="input" name="temp_max_c" inputMode="decimal" defaultValue={plant?.temp_max_c ?? ""} /></Field>
           <div className="col-span-2">
             <Field label="Ans Foto erinnern alle … Tage">
-              <input className="input" name="photo_interval_days" type="number" min="1" inputMode="numeric" defaultValue={plant?.photo_interval_days ?? 14} />
+              <input className="input" name="photo_interval_days" type="number" min="1" inputMode="numeric" defaultValue={plant?.photo_interval_days ?? 30} />
             </Field>
           </div>
         </div>

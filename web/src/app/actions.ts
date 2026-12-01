@@ -129,7 +129,7 @@ export async function savePlant(_prev: ActionResult | null, fd: FormData): Promi
     light_max_lux: num(fd, "light_max_lux"),
     temp_min_c: num(fd, "temp_min_c"),
     temp_max_c: num(fd, "temp_max_c"),
-    photo_interval_days: num(fd, "photo_interval_days") ?? 14,
+    photo_interval_days: num(fd, "photo_interval_days") ?? 30,
     notes: str(fd, "notes"),
   };
   if (!fields.name) return { ok: false, error: "Bitte einen Namen eingeben." };
