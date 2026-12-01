@@ -18,6 +18,8 @@ export interface Watering {
   /** null: watered, amount unknown (confirmed detection) */
   amount_ml: number | null;
   during_vacation: boolean;
+  /** water ran out of the bottom: amount not trustworthy, but the pot was full */
+  runoff?: boolean;
 }
 
 export interface Pot {
@@ -64,6 +66,8 @@ export interface Learning {
   pot_since: number;
   /** upper limit for one watering (ml), null without pot size or logged amounts */
   max_ml: number | null;
+  /** moisture at which water ran out of the bottom (pot full), null if never logged */
+  saturation: number | null;
 }
 
 export interface PlantSummary {
@@ -141,6 +145,23 @@ function weightedMedian(samples: { value: number; weight: number }[]): number | 
   return sorted[sorted.length - 1].value;
 }
 
+/**
+ * Weighted lower quartile: with several samples the app leans towards the smaller ml-per-point
+ * values. Too little water is an honest measurement (all of it went into the soil); too much
+ * runs out of the bottom unnoticed and makes the learned value too high.
+ */
+function weightedLowerQuartile(samples: { value: number; weight: number }[]): number | null {
+  if (samples.length === 0) return null;
+  const sorted = [...samples].sort((a, b) => a.value - b.value);
+  const total = sorted.reduce((s, x) => s + x.weight, 0);
+  let acc = 0;
+  for (const s of sorted) {
+    acc += s.weight;
+    if (acc >= total / 4) return s.value;
+  }
+  return sorted[sorted.length - 1].value;
+}
+
 /** Finds sudden moisture jumps, i.e. waterings (logged or not). */
 export function detectRises(series: HourPoint[]): Rise[] {
   const pts = points(series);
@@ -184,12 +205,32 @@ export function measureWatering(series: HourPoint[], ts: number): { before: numb
 export function learnMlPerPoint(period: PotPeriod, now: number): { value: number | null; samples: number } {
   const samples: { value: number; weight: number }[] = [];
   for (const w of period.waterings) {
-    if (w.during_vacation || w.amount_ml === null) continue;
+    if (w.during_vacation || w.runoff || w.amount_ml === null) continue;
     const m = measureWatering(period.series, w.ts);
     if (!m || m.peak - m.before < 3) continue;
     samples.push({ value: w.amount_ml / (m.peak - m.before), weight: sampleWeight(w.ts, now) });
   }
-  return { value: weightedMedian(samples), samples: samples.length };
+  return { value: weightedLowerQuartile(samples), samples: samples.length };
+}
+
+/** How full the pot can get: the lowest peak after a watering that ran out of the bottom. */
+export function saturationOf(period: PotPeriod): number | null {
+  const peaks = period.waterings
+    .filter((w) => w.runoff)
+    .map((w) => measureWatering(period.series, w.ts)?.peak)
+    .filter((p): p is number => p !== undefined);
+  return peaks.length === 0 ? null : Math.min(...peaks);
+}
+
+/** Fill only three quarters of the way from min to max: rather water again a bit earlier. */
+const FILL_SHARE = 0.75;
+/** Stay this many points below the moisture at which water ran out. */
+const SATURATION_MARGIN = 2;
+
+/** Moisture a watering should reach: below the maximum and below the pot's saturation point. */
+export function fillTarget(min: number, max: number, saturation: number | null): number {
+  const top = saturation === null ? max : Math.min(max, saturation - SATURATION_MARGIN);
+  return Math.max(min + 1, min + FILL_SHARE * (top - min));
 }
 
 /** Drying rate in points per day, from the stretches between waterings. */
@@ -244,6 +285,8 @@ function formulaMlPerPoint(pot: Pot): number | null {
 const POT_WATER_SHARE = 0.3;
 /** With few measured waterings, recommend at most this multiple of the largest logged amount. */
 const FEW_SAMPLES_FACTOR = 1.5;
+/** After water ran out of the bottom, recommend at most this share of that amount. */
+const RUNOFF_FACTOR = 0.8;
 
 /**
  * Upper limit for one watering. A single measurement must not be extrapolated far: 1 litre that
@@ -254,8 +297,10 @@ const FEW_SAMPLES_FACTOR = 1.5;
 export function maxMl(period: PotPeriod, samples: number): number | null {
   const limits: number[] = [];
   if (period.pot.volume_l !== null) limits.push(period.pot.volume_l * 1000 * POT_WATER_SHARE);
-  const amounts = period.waterings.filter((w) => !w.during_vacation && w.amount_ml !== null).map((w) => w.amount_ml!);
+  const amounts = period.waterings.filter((w) => !w.during_vacation && !w.runoff && w.amount_ml !== null).map((w) => w.amount_ml!);
   if (samples <= 2 && amounts.length > 0) limits.push(Math.max(...amounts) * FEW_SAMPLES_FACTOR);
+  const overflowed = period.waterings.filter((w) => w.runoff && w.amount_ml !== null).map((w) => w.amount_ml!);
+  if (overflowed.length > 0) limits.push(Math.min(...overflowed) * RUNOFF_FACTOR);
   return limits.length === 0 ? null : roundTo10(Math.min(...limits));
 }
 
@@ -318,6 +363,7 @@ export function learn(input: PlantInput): Learning {
     confidence: confidenceOf(own.samples),
     pot_since: current.pot.started_at,
     max_ml: maxMl(current, own.samples),
+    saturation: saturationOf(current),
   };
 }
 
@@ -344,8 +390,9 @@ export function summarize(input: PlantInput): PlantSummary {
     else if (nextAt !== null && nextAt - now <= 2 * DAY) status = "water_soon";
     else status = "ok";
 
-    if (status !== "ok" && learning.ml_per_point !== null && moisture < max) {
-      recommended = Math.min(roundTo10((max - moisture) * learning.ml_per_point), learning.max_ml ?? Infinity);
+    const target = fillTarget(min, max, learning.saturation);
+    if (status !== "ok" && learning.ml_per_point !== null && moisture < target) {
+      recommended = Math.min(roundTo10((target - moisture) * learning.ml_per_point), learning.max_ml ?? Infinity);
     }
   }
 

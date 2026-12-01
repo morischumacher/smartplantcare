@@ -33,7 +33,7 @@ export async function getWaterings(plantId: string, limit = 20) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("waterings")
-    .select("id, ts, amount_ml, source, during_vacation")
+    .select("id, ts, amount_ml, source, during_vacation, runoff")
     .eq("plant_id", plantId)
     .order("ts", { ascending: false })
     .limit(limit);

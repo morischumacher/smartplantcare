@@ -17,7 +17,7 @@ import { compactSummary } from "../_shared/compact.ts";
 import { plantDetail, roomDetail } from "../_shared/detail.ts";
 import { seasonTargets, winterNote } from "../_shared/season.ts";
 import { applyRoutine, wateringDays } from "../_shared/schedule.ts";
-import { type HourPoint, type PlantInput, type PlantSummary, type Pot, type PotPeriod, potVolumeL, summarize } from "../_shared/watering.ts";
+import { type HourPoint, type PlantInput, type PlantSummary, type Pot, type PotPeriod, fillTarget, potVolumeL, summarize } from "../_shared/watering.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -105,11 +105,11 @@ async function buildSummary(now: number, history: History = new Map()) {
 
     const [hourly, waterings] = await Promise.all([
       query(supabase.rpc("plant_hourly", { p_plant_id: plant.id, p_since: new Date(from).toISOString() })),
-      query(supabase.from("waterings").select("ts, amount_ml, during_vacation").eq("plant_id", plant.id).gte("ts", new Date(from).toISOString())),
+      query(supabase.from("waterings").select("ts, amount_ml, during_vacation, runoff").eq("plant_id", plant.id).gte("ts", new Date(from).toISOString())),
     ]) as [{ hour: string; moisture: number | null; light: number | null }[], { ts: string; amount_ml: number | null; during_vacation: boolean }[]];
 
     const series: HourPoint[] = hourly.map((h) => ({ hour: ms(h.hour), moisture: num(h.moisture) }));
-    const ws = waterings.map((w) => ({ ts: ms(w.ts), amount_ml: w.amount_ml, during_vacation: w.during_vacation }));
+    const ws = waterings.map((w) => ({ ts: ms(w.ts), amount_ml: w.amount_ml, during_vacation: w.during_vacation, runoff: w.runoff }));
     history.set(plant.id, { series, waterings: ws });
     const lastWatering = ws.reduce<(typeof ws)[number] | null>((a, w) => (a && a.ts > w.ts ? a : w), null);
     const slice = (a: number, b: number): Pick<PotPeriod, "series" | "waterings"> => ({
@@ -164,6 +164,7 @@ async function buildSummary(now: number, history: History = new Map()) {
       dry_rate_per_day: s.learning.dry_rate_per_day,
       ml_per_point: s.learning.ml_per_point,
       max_ml: s.learning.max_ml,
+      fill_to: fillTarget(input.moisture_min, input.moisture_max, s.learning.saturation),
       hints: s.hints,
     }, days, now);
     s.status = routine.status as PlantSummary["status"];

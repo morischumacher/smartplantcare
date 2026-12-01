@@ -63,6 +63,8 @@ export async function logWatering(input: {
   amountMl: number | null;
   ts?: string;
   source?: "manual" | "detected";
+  /** water ran out of the bottom into the saucer */
+  runoff?: boolean;
 }): Promise<ActionResult> {
   if (input.amountMl === null ? input.source !== "detected" : !Number.isFinite(input.amountMl) || input.amountMl <= 0 || input.amountMl > 20000) {
     return { ok: false, error: "Bitte eine Menge zwischen 1 und 20000 ml eingeben." };
@@ -76,6 +78,7 @@ export async function logWatering(input: {
       amount_ml: input.amountMl === null ? null : Math.round(input.amountMl),
       source: input.source ?? "manual",
       during_vacation: await duringVacation(ts),
+      runoff: input.runoff ?? false,
     });
     if (error) throw error;
   } catch (e) {
@@ -83,6 +86,15 @@ export async function logWatering(input: {
   }
   refresh();
   return { ok: true, message: input.amountMl === null ? "Als gegossen eingetragen" : `${Math.round(input.amountMl)} ml eingetragen` };
+}
+
+/** Marks a logged watering as "ran out of the bottom" (or not), also afterwards. */
+export async function setWateringRunoff(id: string, runoff: boolean): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("waterings").update({ runoff }).eq("id", id);
+  if (error) return fail(error);
+  refresh();
+  return { ok: true };
 }
 
 export async function deleteWatering(id: string): Promise<ActionResult> {

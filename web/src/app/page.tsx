@@ -82,7 +82,7 @@ async function Overview() {
                     </span>
                   </span>
                 </Link>
-                {p.status === "water_now" && p.recommended_ml ? (
+                {p.recommended_ml ? (
                   <QuickWater plantId={p.id} ml={p.recommended_ml} />
                 ) : (
                   <ChevronIcon className="size-4 shrink-0 text-stone-400" />

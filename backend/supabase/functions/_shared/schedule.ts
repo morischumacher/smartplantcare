@@ -17,6 +17,8 @@ export interface SchedulePlant {
   ml_per_point: number | null;
   /** upper limit for one watering (see maxMl), null = none */
   max_ml?: number | null;
+  /** moisture a watering should reach (see fillTarget), default: max */
+  fill_to?: number;
   /** own estimate when the plant reaches its minimum (ms), null without data */
   next_at: number | null;
 }
@@ -61,7 +63,8 @@ export function planPlant(p: SchedulePlant, days: number[], now: number): PlantP
   if (p.moisture === null || !p.dry_rate_per_day || days.length === 0) return null;
   const rate = p.dry_rate_per_day;
   const at = (t: number) => p.moisture! - (rate * Math.max(0, t - now)) / DAY;
-  const lastsDays = (p.max - p.min) / rate;
+  const top = p.fill_to ?? p.max;
+  const lastsDays = (top - p.min) / rate;
 
   for (let i = 0; i < days.length; i++) {
     const day = days[i];
@@ -80,8 +83,9 @@ export function planPlant(p: SchedulePlant, days: number[], now: number): PlantP
 }
 
 function amount(p: SchedulePlant, moistureThen: number): number | null {
-  if (p.ml_per_point === null || moistureThen >= p.max) return null;
-  return Math.min(roundTo10((p.max - moistureThen) * p.ml_per_point), p.max_ml ?? Infinity);
+  const top = p.fill_to ?? p.max;
+  if (p.ml_per_point === null || moistureThen >= top) return null;
+  return Math.min(roundTo10((top - moistureThen) * p.ml_per_point), p.max_ml ?? Infinity);
 }
 
 /** Same Berlin calendar day? */
@@ -99,6 +103,7 @@ export interface RoutineInput {
   dry_rate_per_day: number | null;
   ml_per_point: number | null;
   max_ml?: number | null;
+  fill_to?: number;
   hints: { code: string; severity: "info" | "warning"; message: string }[];
 }
 
@@ -114,7 +119,7 @@ export interface RoutineResult {
 export function applyRoutine(p: RoutineInput, days: number[], now: number): RoutineResult {
   const unchanged = { status: p.status, next_watering_at: p.next_watering_at, recommended_ml: p.recommended_ml, routine: null, hints: p.hints };
   if (days.length === 0 || p.status === "no_data" || p.hints.some((h) => h.code === "just_watered")) return unchanged;
-  const plan = planPlant({ moisture: p.moisture, min: p.min, max: p.max, dry_rate_per_day: p.dry_rate_per_day, ml_per_point: p.ml_per_point, max_ml: p.max_ml, next_at: p.next_watering_at }, days, now);
+  const plan = planPlant({ moisture: p.moisture, min: p.min, max: p.max, dry_rate_per_day: p.dry_rate_per_day, ml_per_point: p.ml_per_point, max_ml: p.max_ml, fill_to: p.fill_to, next_at: p.next_watering_at }, days, now);
   if (!plan) return unchanged;
 
   const hints = [...p.hints];

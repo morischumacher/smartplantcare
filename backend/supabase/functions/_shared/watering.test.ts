@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   detectRises,
+  fillTarget,
   type HourPoint,
   learn,
   learnDryRate,
@@ -240,4 +241,32 @@ test("the pot size caps one watering at what the soil can hold", () => {
   const s = summarize(plant(period(series, [watering(16 * 24, 1000)], 4), { moisture_min: 15, moisture_max: 50 }));
   assert.equal(s.learning.max_ml, 1200); // 30 % of 4 l
   assert.ok(s.recommended_ml! <= 1200);
+});
+
+test("water ran out of the bottom: not learned from, marks how full the pot gets, caps the next amount", () => {
+  // 1 l: 20 → 30 (honest), later 3 l with runoff: 18 → 38
+  const series = simulate({ hours: 20 * 24, start: 22, rate: 1, waterings: [{ hoursAgo: 18 * 24, to: 30 }, { hoursAgo: 6 * 24, to: 38 }] });
+  const ws = [watering(18 * 24, 1000), { ...watering(6 * 24, 3000), runoff: true }];
+  const s = summarize(plant(period(series, ws, null), { moisture_min: 15, moisture_max: 50 }));
+  assert.equal(s.learning.samples, 1, "the runoff watering is not a sample");
+  assert.ok(Math.abs(s.learning.ml_per_point! - 100) < 15, `≈ 1 l / 10 points, got ${s.learning.ml_per_point}`);
+  assert.equal(s.learning.saturation, 38);
+  assert.equal(s.learning.max_ml, 1500); // min(1.5 × 1 l, 0.8 × 3 l)
+});
+
+test("fill target: three quarters of the way, below the saturation point", () => {
+  assert.equal(fillTarget(20, 40, null), 35);
+  assert.equal(fillTarget(15, 50, 39), 15 + 0.75 * (37 - 15));
+  assert.equal(fillTarget(15, 50, 15), 16); // never at or below the minimum
+});
+
+test("several samples: the smaller ml per point wins (too much water is not honest)", () => {
+  // two waterings of 1 l: rises of 10 and 5 points → 100 and 200 ml per point
+  const series = simulate({ hours: 20 * 24, start: 25, rate: 0.5, waterings: [{ hoursAgo: 16 * 24, to: 32 }, { hoursAgo: 8 * 24, to: 33 }] });
+  const ws = [watering(16 * 24, 1000), watering(8 * 24, 1000)];
+  const s = summarize(plant(period(series, ws, null)));
+  assert.equal(s.learning.samples, 2);
+  const m1 = 1000 / (32 - (25 - 0.5 * 4));
+  const m2 = 1000 / (33 - (32 - 0.5 * 8));
+  assert.ok(Math.abs(s.learning.ml_per_point! - Math.min(m1, m2)) < 2, `expected ≈ ${Math.min(m1, m2)}, got ${s.learning.ml_per_point}`);
 });

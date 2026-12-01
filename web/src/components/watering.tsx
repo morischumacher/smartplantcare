@@ -2,13 +2,14 @@
 
 import { ConfirmButton } from "@/components/confirm-button";
 import { useState, useTransition } from "react";
-import { deleteWatering, logWatering, type ActionResult } from "@/app/actions";
+import { deleteWatering, logWatering, setWateringRunoff, type ActionResult } from "@/app/actions";
 import { FormStatus } from "@/components/form-status";
 import { dateTime, num } from "@/lib/format";
 
 export function WateringForm({ plantId, recommended }: { plantId: string; recommended: number | null }) {
   const [amount, setAmount] = useState(String(recommended ?? 250));
   const [when, setWhen] = useState("");
+  const [runoff, setRunoff] = useState(false);
   const [state, setState] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -17,9 +18,12 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await logWatering({ plantId, amountMl: Number(amount), ts: when ? new Date(when).toISOString() : undefined });
+          const r = await logWatering({ plantId, amountMl: Number(amount), ts: when ? new Date(when).toISOString() : undefined, runoff });
           setState(r);
-          if (r.ok) setWhen("");
+          if (r.ok) {
+            setWhen("");
+            setRunoff(false);
+          }
         });
       }}
     >
@@ -48,6 +52,13 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
           </button>
         ))}
       </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-0.5 size-4 accent-emerald-700" checked={runoff} onChange={(e) => setRunoff(e.target.checked)} />
+        <span>
+          Lief unten raus
+          <span className="block text-xs text-stone-500">Wasser im Übertopf: Die App merkt sich, dass der Topf voll war, und schlägt beim nächsten Mal weniger vor.</span>
+        </span>
+      </label>
       <details className="text-xs text-stone-500">
         <summary className="cursor-pointer">Anderer Zeitpunkt</summary>
         <input type="datetime-local" className="input mt-2" value={when} onChange={(e) => setWhen(e.target.value)} />
@@ -110,7 +121,7 @@ function PendingItem({ plantId, item, estimate }: { plantId: string; item: { ts:
   );
 }
 
-export function WateringHistory({ items }: { items: { id: string; ts: string; amount_ml: number | null; source: string; during_vacation: boolean }[] }) {
+export function WateringHistory({ items }: { items: { id: string; ts: string; amount_ml: number | null; source: string; during_vacation: boolean; runoff: boolean }[] }) {
   const [pending, start] = useTransition();
   if (items.length === 0) return <p className="text-sm text-stone-500">Noch nichts eingetragen.</p>;
   return (
@@ -121,6 +132,16 @@ export function WateringHistory({ items }: { items: { id: string; ts: string; am
           <span className="font-medium tabular-nums">{w.amount_ml === null ? "Menge ?" : `${num(w.amount_ml)} ml`}</span>
           {w.source === "detected" && <span className="rounded-full bg-sky-100 px-2 text-xs text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">erkannt</span>}
           {w.during_vacation && <span className="rounded-full bg-stone-100 px-2 text-xs dark:bg-stone-800">Urlaub</span>}
+          <button
+            type="button"
+            disabled={pending}
+            aria-pressed={w.runoff}
+            title={w.runoff ? "Markiert: Wasser lief unten raus. Tippen zum Entfernen." : "Lief Wasser unten raus? Tippen zum Markieren."}
+            onClick={() => start(async () => void (await setWateringRunoff(w.id, !w.runoff)))}
+            className={`rounded-full px-2 text-xs transition ${w.runoff ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200" : "text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800"}`}
+          >
+            {w.runoff ? "lief raus" : "lief raus?"}
+          </button>
           <span className="ml-auto">
             <ConfirmButton
               className="text-xs text-stone-400 hover:text-rose-600"
