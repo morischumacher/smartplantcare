@@ -55,7 +55,6 @@ const PENDING = new Set<string>([
   "src/app/species/page.tsx",
   "src/components/candidates.tsx",
   "src/components/charts.tsx",
-  "src/components/plant-card.tsx",
   "src/components/ui.tsx",
   "src/components/confirm-button.tsx",
   "src/components/floor-plan.tsx",
@@ -69,7 +68,6 @@ const PENDING = new Set<string>([
   "src/lib/ifc-plan.ts",
   "src/lib/image.ts",
   "src/lib/sitter.ts",
-  "src/lib/todos.ts",
 ]);
 
 const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?|Feuchte|Bodenfeuchte|Standort|Erde|Gerade)\b/;

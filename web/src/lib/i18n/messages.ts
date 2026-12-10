@@ -70,6 +70,18 @@ const de = {
     manual: "Manuell",
   },
   time: { justNow: "gerade eben" },
+  todo: {
+    waterNowMl: "Jetzt ca. {ml} ml gießen",
+    waterNow: "Jetzt gießen",
+    waterIn: "Gießen {when}",
+    noReadings: "Noch keine Messwerte",
+    confirmOne: "Erkanntes Gießen bestätigen",
+    confirmMany: "{n}× erkanntes Gießen bestätigen",
+    photoDue: "Tagebuch-Foto fällig",
+    justWatered: "✓ Gerade gegossen",
+    moistureOk: "Feuchte ok",
+    moistureAria: "Bodenfeuchte {value} %, {status}",
+  },
   common: { notSignedIn: "Nicht angemeldet", error: "Fehler" },
 };
 
@@ -144,6 +156,18 @@ const en: Shape<Messages> = {
     manual: "Manual",
   },
   time: { justNow: "just now" },
+  todo: {
+    waterNowMl: "Water about {ml} ml now",
+    waterNow: "Water now",
+    waterIn: "Water {when}",
+    noReadings: "No readings yet",
+    confirmOne: "Confirm detected watering",
+    confirmMany: "Confirm {n}× detected watering",
+    photoDue: "Diary photo due",
+    justWatered: "✓ Just watered",
+    moistureOk: "Moisture ok",
+    moistureAria: "Soil moisture {value} %, {status}",
+  },
   common: { notSignedIn: "Not signed in", error: "Error" },
 };
 

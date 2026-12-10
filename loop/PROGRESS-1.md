@@ -290,3 +290,8 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
   Foto-Anlass-Beschriftungen in die Wörterbücher; `components/labels.tsx` zeigt sie in Server- und Client-Komponenten.
 - Der Deutsch-Detektor übersah Wörter wie „Bodenfeuchte“ ⇒ Wortliste erweitert; `plant-card.tsx`, `ui.tsx` dadurch neu
   auf `PENDING` (Liste vorher zu klein – *Restrisiko:* der Detektor ist eine Heuristik, nicht vollständig).
+
+### I29 (2026-12-10) – Englisch Paket 3: Aufgaben-Zeilen
+- `todos.ts` (Gießen, bestätigen, Tagebuch-Foto …) und `plant-card.tsx` (jetzt Client-Komponente) zweisprachig.
+- *Restrisiko/Auslegung:* Hinweise aus dem Backend (`hints[].message`, z. B. „Luft zu feucht (65 %) – lüften“) kommen
+  als fertiger deutscher Text mit Werten; Englisch dafür braucht Parameter vom Backend ⇒ nächste Schleife.

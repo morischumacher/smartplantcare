@@ -6,6 +6,7 @@ import { STATUS, lightCategory, num } from "@/lib/format";
 import { plantTodos } from "@/lib/todos";
 import type { FloorPlan, PlantSummary } from "@/lib/types";
 import { LightLabel, StatusLabel } from "@/components/labels";
+import { useLocale } from "@/lib/i18n/client";
 
 // Abstract top-down room map (robot-vacuum style): walls, windows, doors, heaters, furniture
 // and plants as status-coloured pins with a light halo. Hover/tap a pin for details and to-dos.
@@ -466,7 +467,7 @@ function PlantTooltip({
   top: number;
   onClose: () => void;
 }) {
-  const todos = plantTodos(plant);
+  const todos = plantTodos(plant, useLocale());
   const light = lightCategory(plant.light_peak_7d);
   const below = top < 45;
   const align = left < 30 ? "0%" : left > 70 ? "-100%" : "-50%";
