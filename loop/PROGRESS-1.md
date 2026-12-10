@@ -283,3 +283,4 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
   Plant Care erweitert (Tests vorher 5 rot); `apps.json` `live: true`. „Live“ auf dem Branch: genau 1 Befund – Startseite
   verlinkt Plant Care noch nicht (kommt mit dem Merge) – zugleich Gegenprobe der Kachel-Prüfung.
 - Kontingent 79 %.
+- Moritz: Supabase-Passkeys eingestellt – RP-ID `plantcare.momacher.com`, Origin `https://plantcare.momacher.com` (laut Kopie aus dem Dashboard); Display Name `smartplantcare` ⇒ Vorschlag `Plant Care`.
