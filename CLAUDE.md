@@ -1,6 +1,31 @@
 # Smart Plant Monitor
 
 Eigenes System zur Pflanzenüberwachung: BLE-Sensoren → ESPHome-Gateway → Supabase → Web-App, iPhone-Widget, Garmin-Glance. Der vollständige Projektplan steht in [PLAN.md](PLAN.md) – bei Fragen zu Features und Reihenfolge dort nachsehen.
+Die App folgt **Mo’s Standard** (M1–M16 + Frontend-Checkliste); gearbeitet wird in Schleifen (`loop/LOOP-<n>.md` +
+`loop/PROGRESS-<n>.md`) nach dem Skill `loop-engineering`.
+
+## Leitplanken (gelten immer, gehen Bequemlichkeit und Design vor)
+
+- **Einstufung:** nicht sensibel – Pflanzen, Räume, Messwerte, keine Personen. Bedingung: Fotos zeigen nur Pflanzen.
+- **L1 Datenort:** Messwerte, Pflanzen, Räume, Fotos und Raumscans liegen in Supabase (EU, eu-west-1), die Web-App auf
+  Vercel. Kein eigener Server. Diese Dienste und Anthropic sind die einzigen Empfänger.
+- **L2 Wer sieht die Daten:** nur das eine Konto. Konten nur auf Einladung (Registrierung aus; Test
+  `backend/tests/auth.int.test.mjs`, täglich gemessen vom Workflow „Live“). RLS auf allen Tabellen; jede Server Action
+  prüft zuerst `requireUser()`. Der Secret Key existiert nur in den Edge Functions.
+- **L3 Cloud-KI:** Claude bekommt Pflanzenfotos, Raumfotos/-scans und Artnamen – sonst nichts. Agenten und Tests
+  arbeiten nur mit Fake-Daten, nie mit echten Messwerten oder Fotos.
+- **L4 Fake-Daten:** `backend/supabase/demo/demo.sql` (Aufräumen: `demo_cleanup.sql`), in Tests erfundene Werte.
+  **Das Repo ist öffentlich:** keine Secrets, Tokens, echten MAC-Adressen oder Messwerte, keine internen Details
+  anderer Apps (Leck-Scan `tools/check-leaks.mjs`, gitleaks).
+- **L5 Unveränderlich:** deployte Migrationen nie ändern; Rohmesswerte (`readings`) nicht nachträglich ändern; im
+  gehosteten Projekt nichts löschen oder migrieren ohne Moritz. **Nie auf `main` pushen** – `main` deployt sofort.
+- **L6 Formate:** Zeit als `timestamptz` in UTC, Anzeige in Europe/Vienna; Datum in Daten `YYYY-MM-DD`; Einheiten im
+  Spaltennamen (`pot_volume_l`, `amount_ml`).
+- **Logs:** nur über `backend/supabase/functions/_shared/log.ts` (Feld-Allowlist) – nie Namen, Freitext, Fehlertexte.
+- **Login:** Supabase-Passwort (Ausnahme „Stufe 1“ für nicht sensible Apps), Cookies host-only, keine geteilten
+  Sitzungen mit anderen Apps; Passkeys folgen.
+- **Gilt nicht (mit Grund):** Garmin-Build im Prüfbefehl (kein Connect-IQ-SDK in der CI); Englisch nur in der
+  Web-App – Push (ntfy, derzeit ungenutzt), Scriptable-Widget und Garmin bleiben Deutsch (Platz auf der Uhr, ungenutzt).
 
 ## Ziele (Kernfunktionen)
 
@@ -57,11 +82,16 @@ Govee H5075 ─────────────┼─ BLE ─▶ Atom Lite /
 ## Befehle
 
 ```bash
+make check                                 # Prüfsignal jeder Schleife: gitleaks, Leck-Scan, alle Teil-Stacks, Build, Server-Test, Integration (Docker)
+make hooks                                 # einmalig: gitleaks vor jedem Commit
+```
+
+```bash
 cd backend
-npx supabase start                         # lokale Supabase (Docker)
-npx supabase db reset                      # Migrationen neu anwenden
-npx supabase functions serve --env-file supabase/functions/.env
-node --test supabase/functions/           # Unit-Tests (ingest-Validierung, Gieß-Logik)
+npx supabase@3.5.0 start                   # lokale Supabase (Docker)
+npx supabase@3.5.0 db reset                # Migrationen neu anwenden
+npx supabase@3.5.0 functions serve --env-file supabase/functions/.env
+node --test 'supabase/functions/**/*.test.ts'   # Unit-Tests (Glob nötig ab Node 22)
 ```
 
 ```bash
@@ -75,6 +105,12 @@ cd web
 npm run dev                                # http://localhost:3000, braucht web/.env.local
 npm run build && npm run lint && npm test   # test: IFC-Umrechnung (src/lib/*.test.ts)
 ```
+
+## Umgebung (Cloud-Sitzungen)
+
+- `gh` nur als `env -u GH_TOKEN gh api …` (REST). Kein Docker-Daemon ⇒ `check-integration` wird lokal übersprungen und
+  läuft in der CI (`REQUIRE_DOCKER=1`). Vercel- und Supabase-Hosts sind gesperrt ⇒ Messungen gegen das echte Projekt
+  nur im Workflow „Live“. Die Mac-Hooks in `.claude/settings.json` (graphify) gibt es dort nicht.
 
 ## Stand
 

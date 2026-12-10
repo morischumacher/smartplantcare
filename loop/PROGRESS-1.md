@@ -13,7 +13,8 @@
 | P7 Cookies/Origin/Rate-Limit | offen | – |
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
-| P9, P11–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
+| P11–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
@@ -118,3 +119,8 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   Voreinstellung: bleibt, schadet nicht.
 - Alte Schlüssel: Freigabe an Moritz zum **Deaktivieren** (nicht Löschen); alle 6 Functions nutzen denselben Helper,
   zwei davon (`analyze-photo`, `ingest`) live bestätigt.
+
+### I10 (2026-12-10) – Leitplanken (M1/M11)
+- Kontingent vor der Iteration: 73 % (frisch gemessen 11:08 UTC).
+- CLAUDE.md: Abschnitt „Leitplanken“ zuerst; Befehle (`make check`, Supabase-CLI gepinnt, Glob für Node 22) und
+  „Umgebung (Cloud-Sitzungen)“. Root-`AGENTS.md` verweist auf CLAUDE.md. Test gegen die alte Fassung: 11 Probleme.
