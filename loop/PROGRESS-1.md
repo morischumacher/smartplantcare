@@ -9,7 +9,7 @@
 | P3 CI | ~ | `.github/workflows/ci.yml`; CI-Lauf siehe I2; Branch-Schutz = Checkliste Moritz |
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
 | P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
-| P6 Signups aus (L-6) | ~ | lokal aus (`config.toml`), Test `backend/tests/auth.int.test.mjs` in CI; gehostet: Workflow „Live“ wartet auf Variable (Checkliste) |
+| P6 Signups aus (L-6) | ~ | lokal aus (`config.toml`), Test in CI; gehostet **aus laut Screenshot Moritz (2026-12-10)**: Signups, Manual Linking, Anonymous aus, Confirm email an, nichts ungespeichert; Messung „Live“ wartet auf die Variable |
 | P7 Cookies/Origin/Rate-Limit | offen | – |
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
