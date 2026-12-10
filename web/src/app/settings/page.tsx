@@ -93,7 +93,6 @@ async function Menu() {
           icon={<BellIcon className="size-5" />}
           title={t.notifications}
           detail={notify?.ntfy_topic ? t.notifyOn : t.notifyOff}
-          warn={!notify?.ntfy_topic}
         />
         <SettingsRow
           href="/settings/vacation"
