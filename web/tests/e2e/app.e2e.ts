@@ -1,0 +1,76 @@
+// Seiten hinter dem Login, angemeldet, Fake-Daten: CSP (P10), Cookies (P7), Überlauf (F25), axe (F1, Ausgangsmessung).
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+
+const ids = JSON.parse(readFileSync("tests/e2e/.auth/ids.json", "utf8")) as { plant: string; room: string; species: string | null };
+
+const PAGES = [
+  "/",
+  `/plants/${ids.plant}`,
+  `/plants/${ids.plant}/settings`,
+  "/plants/new",
+  `/rooms/${ids.room}`,
+  "/settings",
+  "/settings/ai",
+  "/settings/archive",
+  "/settings/notifications",
+  "/settings/rooms",
+  "/settings/sensors",
+  "/settings/vacation",
+  "/settings/watering",
+  "/species",
+  ...(ids.species ? [`/species/${ids.species}`] : []),
+];
+
+// Breite Ersatzschrift (Mo’s Standard M7): die CI hat andere Schriften als ein Mac.
+const WIDE_FONT = `*{font-family:"DejaVu Sans",Verdana,sans-serif !important}`;
+
+async function open(page: Page, path: string) {
+  const violations: string[] = [];
+  page.on("console", (m) => {
+    if (/Content Security Policy|Refused to/.test(m.text())) violations.push(m.text().slice(0, 200));
+  });
+  const res = await page.goto(path, { waitUntil: "networkidle" });
+  return { res, violations };
+}
+
+for (const path of PAGES) {
+  test(`${path}: lädt angemeldet, 0 CSP-Verstöße`, async ({ page }) => {
+    const { res, violations } = await open(page, path);
+    expect(res?.status(), "Status").toBeLessThan(400);
+    expect(new URL(page.url()).pathname).toBe(path);
+    expect(violations).toEqual([]);
+  });
+
+  test(`${path}: kein seitliches Scrollen (Ersatzschrift)`, async ({ page }) => {
+    await open(page, path);
+    await page.addStyleTag({ content: WIDE_FONT }).catch(() => {});
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    // F1: Ziel 0 Verstöße. Bis die Oberfläche überarbeitet ist (P11/P15), wird gemessen und gemeldet, nicht verlangt.
+    test(`${path}: axe ${scheme} (Ausgangsmessung)`, async ({ page }, info) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await open(page, path);
+      const result = await new AxeBuilder({ page }).analyze();
+      const ids = result.violations.map((v) => `${v.id}×${v.nodes.length}`);
+      info.annotations.push({ type: "axe", description: `${info.project.name} ${scheme} ${path}: ${ids.join(", ") || "0"}` });
+      console.log(`AXE ${info.project.name} ${scheme} ${path} ${result.violations.length} ${ids.join(",")}`);
+    });
+  }
+}
+
+test("Sitzungs-Cookies: host-only, Secure, SameSite=Lax", async ({ page, context }) => {
+  await page.goto("/");
+  const sb = (await context.cookies()).filter((c) => c.name.startsWith("sb-"));
+  expect(sb.length).toBeGreaterThan(0);
+  for (const c of sb) {
+    expect(c.domain, c.name).toBe("127.0.0.1"); // ohne führenden Punkt = host-only
+    expect(c.secure, c.name).toBe(true);
+    expect(c.sameSite, c.name).toBe("Lax");
+    expect(c.path, c.name).toBe("/");
+  }
+});

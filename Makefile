@@ -2,7 +2,6 @@
 # Garmin gilt nicht (kein Connect-IQ-SDK in CI, siehe CLAUDE.md).
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
-SUPABASE := npx --yes supabase@3.5.0
 FAKE_ENV := NEXT_PUBLIC_SUPABASE_URL=$${NEXT_PUBLIC_SUPABASE_URL:-http://127.0.0.1:54321} \
 	NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-sb_publishable_fake}
 
@@ -37,12 +36,7 @@ check-web:
 
 # Gegen ein lokales Supabase (Docker). Ohne Docker-Daemon übersprungen – außer REQUIRE_DOCKER=1 (CI).
 check-integration:
-	if ! docker info >/dev/null 2>&1; then \
-		if [ "$${REQUIRE_DOCKER:-}" = 1 ]; then echo "check-integration: kein Docker" >&2; exit 1; fi; \
-		echo "check-integration: übersprungen (kein Docker-Daemon; läuft in der CI)"; exit 0; fi; \
-	cd backend && $(SUPABASE) start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,realtime,mailpit >/dev/null && \
-	eval "$$($(SUPABASE) status -o env | grep -E '^(API_URL|ANON_KEY)=')" && \
-	SUPABASE_URL="$$API_URL" SUPABASE_ANON_KEY="$$ANON_KEY" node --test 'tests/*.int.test.mjs'
+	bash scripts/integration.sh
 
 hooks:
 	git config core.hooksPath .githooks

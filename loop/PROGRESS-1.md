@@ -10,10 +10,12 @@
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
 | P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
 | P6 Signups aus (L-6) | ✓ | lokal aus + Test in CI (Gegenprobe rot, I3); gehostet gemessen: Workflow „Live“ Lauf 48516380752 (2026-12-10) `disable_signup: true`, `anonymous_users: false` |
-| P7 Cookies/Origin/Rate-Limit | offen | – |
+| P7 Cookies/Origin/Rate-Limit | ✓ | Cookie-Optionen zentral + Unit-Test; **E2E nach echter Anmeldung**: alle `sb-`-Cookies host-only, Secure, Lax, `/` (I16); Origin: Next prüft Server Actions selbst; Rate-Limit Supabase 30/5 Min je IP (*Auslegung* I11) |
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
-| P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
-| P9, P11–P19 | offen | – |
+| P10 Header | ✓ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP mit Nonce** je Aufruf (I13); E2E (I16): alle 15 Seiten angemeldet, beide Größen, 0 CSP-Verstöße |
+| P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
+| P11 E2E + axe (M7) | ~ | E2E-Gerüst grün (122 Tests, CI-Lauf I16): Laden, CSP, Überlauf mit Ersatzschrift, Cookies; **axe-Ausgangsmessung: 60/60 Ansichten mit Verstößen** – color-contrast 59, region 30, select-name 8 ⇒ Ziel 0 |
+| P12–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
@@ -24,8 +26,10 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 | # | Frage | Voreinstellung |
 |---|---|---|
 | – | (alle Startfragen am 2026-12-10 mit Voreinstellung bestätigt) | – |
+| 1 ✓ A (Moritz, 2026-12-10) | CSP: strenge Regel mit Nonces (Teil-Vorrendern/„Cache Components“ aus, jede Seite rendert pro Aufruf) oder Teil-Vorrendern behalten und Skripte mit `unsafe-inline` erlauben? | Nonces (A) – die Seiten holen ihre Daten ohnehin pro Aufruf (`connection()` in 14 Dateien, kein `use cache`) |
 
 ## Checkliste für Moritz (Anbieter-Klicks)
+0. *(später, keine Eile)* Supabase → Authentication → Sign In / Providers → **Email**: Mindestlänge Passwort auf 12 (lokal schon 12). Erfolg: Feld zeigt 12.
 1. **Supabase → Projekt → Authentication → (Configuration) Sign In / Providers**, oben „User Signups“ (belegt: Supabase-Doku „General configuration“, 2026-12-10; Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/auth/providers`): „Allow new users to sign up“ **aus**, „Allow anonymous sign-ins“ aus lassen, speichern. Erfolg: Workflow „Live“ wird grün.
 2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Tab „Variables“ → „New repository variable“** (keine Environment-Variable – der Workflow nutzt kein Environment): Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key (`sb_publishable_…`) aus Supabase → Project Settings → API Keys → Tab „Publishable and secret API keys“ (Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/settings/api-keys`; belegt durch Supabase-Doku, 2026-12-10). Gibt es dort nur „Create new API keys“: anlegen ist laut Doku gefahrlos, die alten Schlüssel laufen weiter. Erfolg: Workflow „Live“ läuft durch.
 4. **Vor dem Merge von Etappe 1b:** Supabase → Edge Functions → **Secrets**: steht dort `SUPABASE_SECRET_KEYS`? (Doku: wird angelegt, sobald die neuen API-Schlüssel existieren.) Erfolg: Eintrag sichtbar.
@@ -35,6 +39,9 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 ## Neue Abhängigkeiten
 | Paket | Grund |
 |---|---|
+| `@playwright/test` 1.63.0 (dev, exakt) | Browser-Tests (CSP, E2E, M7); passt zum vorinstallierten Chromium |
+| `@axe-core/playwright` 4.14.1 (dev, exakt) | axe-Prüfung im E2E (M7/F1) |
+| `playwright-core` 1.63.0 (dev, exakt) | sonst zieht axe 1.65.2 nach (Typfehler, zwei Browser-Versionen) |
 
 ## Iterationslog
 ### I1 (2026-12-10) – Spec, Ausgangsmessung
@@ -102,3 +109,75 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 ### I8 (2026-12-10) – Ruleset, Secret vorhanden
 - Moritz: `SUPABASE_SECRET_KEYS` steht in den Function-Secrets (Default-Secret). Ruleset per API belegt aktiv.
 - PR #7 `mergeable_state: clean`. Abschalten der alten Schlüssel: nach dem Merge und einem Tag ohne Fehler.
+
+### I9 (2026-12-10) – PR #7 gemergt
+- Merge 09:52 UTC, CI auf `main` grün (`c9fb5f9`). Moritz: „durch die App geklickt, alles funktioniert“.
+  Nach dem Deploy (Moritz): Foto-Check ausgewertet ⇒ `analyze-photo` mit neuem Schlüssel ✓; Atom Lite zeigt beim
+  Knopfdruck grün (= `ingest` hat angenommen) ✓. Widget nutzt Moritz nicht (`summary` damit ungetestet, Garmin nutzt
+  ihn auch). Offen: eine Push-Nachricht (`notify`), dann alte Schlüssel abschalten (Frist 2026-12-31).
+- Rückmeldung Moritz: das Scriptable-Widget ist „hässlich“ und ungenutzt – Frage für später: verbessern oder streichen?
+  Voreinstellung: bleibt unverändert, nicht Teil dieser Schleife.
+- Moritz: Sensoren senden, App zeigt „gerade eben“ ⇒ `ingest` bestätigt. Neuer Wunsch ⇒ P21 (Auto-Reload bzw. Ziehen
+  zum Neuladen; Ursache: PWA im Modus `standalone` hat kein Browser-Ziehen, die App lädt nirgends von selbst neu).
+- Moritz: Push über ntfy **nicht in Gebrauch** (ntfy-App bräuchte Premium). `notify` läuft weiter per pg_cron, nutzt
+  denselben `secretKey()` wie die geprüften Functions. Folgen: Push-Hinweistexte nicht übersetzen (P14), ntfy in der
+  Datenschutzerklärung nur als „optional, derzeit nicht genutzt“ (P17). Frage für später: `notify` + Cron entfernen?
+  Voreinstellung: bleibt, schadet nicht.
+- Alte Schlüssel: Freigabe an Moritz zum **Deaktivieren** (nicht Löschen); alle 6 Functions nutzen denselben Helper,
+  zwei davon (`analyze-photo`, `ingest`) live bestätigt.
+
+### I10 (2026-12-10) – Leitplanken (M1/M11)
+- Kontingent vor der Iteration: 73 % (frisch gemessen 11:08 UTC).
+- CLAUDE.md: Abschnitt „Leitplanken“ zuerst; Befehle (`make check`, Supabase-CLI gepinnt, Glob für Node 22) und
+  „Umgebung (Cloud-Sitzungen)“. Root-`AGENTS.md` verweist auf CLAUDE.md. Test gegen die alte Fassung: 11 Probleme.
+
+### I11 (2026-12-10) – Cookies (L-3a)
+- `@supabase/ssr` setzt standardmäßig kein `Secure`. Jetzt `COOKIE_OPTIONS` (Secure, Lax, `/`, ohne `domain`) in
+  Proxy, Server- und Browser-Client; Test prüft Optionen und dass jeder Client sie übergibt (vorher 3 rot).
+  *Restrisiko:* Safari nimmt `Secure`-Cookies über `http://localhost` evtl. nicht an – lokale Entwicklung in Chrome.
+- Lokales Mindest-Passwort 6 → 12 (`config.toml`); gehostet = Checkliste Punkt 0.
+- L-7 „Sperre nach Fehlversuchen“: Supabase sperrt keine Konten, nur Rate-Limit je IP (30/5 Min) – *Auslegung:*
+  genügt für ein Ein-Personen-Konto bis Passkeys (P7 bleibt ~ bis zum E2E-Beleg der Cookies).
+
+### I12 (2026-12-10) – CSP-Messung
+- Versuch: CSP `script-src 'self'` + Next-SRI (`experimental.sri`, laut Next-Doku Weg ohne Nonces). Gemessen in
+  Chromium gegen `next start`: `/login` hydriert **nicht** – 8 Inline-Skripte (RSC-Daten `self.__next_f`) blockiert,
+  dazu 2 Inline-Styles. SRI deckt nur externe Dateien (7/11 mit `integrity`). Versuch zurückgenommen, nichts committet;
+  Entwurf `buildCsp()` liegt in der Sitzung bereit.
+- Wege: (A) Nonce je Aufruf über den Proxy – Next hängt ihn an seine Skripte, verlangt aber dynamisches Rendern;
+  Teil-Vorrendern (PPR/`cacheComponents`) ist laut Next-Doku damit **nicht vereinbar**. (B) `unsafe-inline` für
+  Skripte – verstößt gegen P10/Mo’s Standard. Inline-`style`-Attribute (14 Stellen, Recharts) brauchen in beiden
+  Wegen `style-src-attr 'unsafe-inline'` (keine Skriptausführung möglich) – *Auslegung*, im Test erlaubt.
+- Frage 1 an Moritz (Voreinstellung A).
+
+### I13 (2026-12-10) – CSP mit Nonce (Weg A)
+- Moritz: Weg A. `cacheComponents`/`partialPrefetching` aus; Root-Layout liest `headers()` ⇒ alle Seiten dynamisch.
+  Proxy erzeugt je Aufruf einen Nonce (`src/lib/csp.ts`), setzt CSP auf Anfrage und Antwort (auch Umleitungen).
+  `script-src 'self' 'nonce-…' 'strict-dynamic' 'wasm-unsafe-eval'`, `style-src-attr 'unsafe-inline'` (*Auslegung* I12).
+- `web/tests/csp.int.test.mjs` (Chromium gegen `next start`): vorher rot (statisches `/login` ohne Nonce), danach
+  grün. Gegenprobe Nonce aus `script-src` entfernt ⇒ Browser-Test rot; dabei Test 1 als zu weich erkannt (fand den
+  Nonce in `style-src`) und auf `script-src` verschärft. CI installiert Chromium (`playwright install`).
+
+### I14 (2026-12-10) – E2E-Gerüst gegen lokales Supabase
+- `scripts/integration.sh` (aus `make check-integration`): Supabase 3.5.0 mit Edge Runtime (nötig: Startseite liest
+  `summary`), Fake-`.env` für Functions, Backend-Integration, `demo.sql`, Build gegen das lokale Projekt, Playwright.
+- `web/playwright.config.ts` (handy 390×844 mit Touch, laptop 1280×800, gebauter Server), `global-setup.ts`
+  (Test-Konto per Admin-API, Login über die echte Seite), `app.e2e.ts`: je Seite Laden ohne CSP-Verstoß, kein
+  Überlauf mit Ersatzschrift, axe hell/dunkel als **Ausgangsmessung** (gemeldet, noch nicht verlangt), Cookie-Attribute.
+- Lokal nicht ausführbar (kein Docker) ⇒ erster Lauf in der CI.
+
+### I15 (2026-12-10) – E2E-Login: Fehler aus I3 gefunden
+- E2E-Anmeldung scheiterte: `422 email_provider_disabled`. Ursache: in I3 hatte ich `[auth.email] enable_signup` auf
+  `false` gesetzt – lokal schaltet das die **E-Mail-Anmeldung ganz ab**, nicht nur die Registrierung. Zurück auf `true`;
+  die Registrierung sperrt weiterhin `[auth] enable_signup = false` (Gegenprobe I3). Gehostet nicht betroffen
+  („Live“: `external.email: true`, `disable_signup: true`).
+- `auth.int.test.mjs` prüft jetzt zusätzlich `external.email = true`. Erst der E2E-Test über die echte Anmeldung hat
+  den Fehler gezeigt – die Einzeltests waren grün.
+- Weitere Fixes im Setup: gültige Test-E-Mail (`.invalid` wird abgelehnt), 422 nur bei „existiert schon“ hinnehmen,
+  direkte Anmeldung als Vorbedingung mit Fehlercode.
+
+### I16 (2026-12-10) – E2E grün, axe-Ausgangsmessung
+- CI grün: 122 E2E (15 Seiten × handy/laptop: angemeldet laden ohne CSP-Verstoß, kein Überlauf; Cookie-Test).
+- axe (Standard-Regelsatz), 15 Seiten × 2 Größen × hell/dunkel = 60 Ansichten, **keine ohne Verstoß**:
+  `color-contrast` in 59, `region` (Inhalt außerhalb von Landmarken) in 30, `select-name` (Auswahl ohne Namen) in 8.
+  Schwelle bleibt 0 (F1); die Tests melden bis dahin nur. Kontrast hängt am Design-Umbau (P12), daher dort beheben.

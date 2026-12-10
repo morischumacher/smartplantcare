@@ -16,8 +16,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Kein Teil-Vorrendern (cacheComponents/PPR): verträgt sich nicht mit der Nonce-CSP (Entscheidung Moritz, 2026-12-10).
   turbopack: {
     rules: {
       "*.css": {
