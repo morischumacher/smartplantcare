@@ -41,18 +41,26 @@ function Live() {
   useEffect(() => {
     const supabase = createClient();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const channel = supabase
-      .channel("readings-live")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "readings" }, () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => refresh("realtime"), 2000);
-      })
-      .subscribe((status) => {
-        document.documentElement.dataset.realtime = status;
-      });
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+    let cancelled = false;
+    // Erst die Sitzung aus dem Cookie laden: sonst abonniert der Kanal als „anonym“, und RLS liefert nichts.
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled || !data.session) return;
+      await supabase.realtime.setAuth(data.session.access_token);
+      channel = supabase
+        .channel("readings-live")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "readings" }, () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => refresh("realtime"), 2000);
+        })
+        .subscribe((status) => {
+          document.documentElement.dataset.realtime = status;
+        });
+    });
     return () => {
+      cancelled = true;
       clearTimeout(timer);
-      void supabase.removeChannel(channel);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [refresh]);
 
@@ -74,15 +82,15 @@ function Live() {
 
   // 3. Ziehen nach unten
   useEffect(() => {
-    const standalone =
+    // Je Berührung geprüft: im Browser-Tab zieht der Browser selbst, nur die installierte Web-App braucht die Geste.
+    const standalone = () =>
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true ||
       document.documentElement.dataset.pullRefresh === "on"; // nur für E2E
-    if (!standalone) return;
     let y0: number | null = null;
     let dist = 0;
     const onStart = (e: TouchEvent) => {
-      y0 = window.scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+      y0 = standalone() && window.scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
       dist = 0;
     };
     const onMove = (e: TouchEvent) => {

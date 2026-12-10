@@ -64,8 +64,8 @@ async function drag(page: Page, dy: number) {
 
 test("Ziehen nach unten lädt neu, kleine Bewegung nicht (installierte Web-App)", async ({ page }, info) => {
   test.skip(info.project.name !== "handy", "Geste nur am Handy");
-  await page.addInitScript(() => document.documentElement.setAttribute("data-pull-refresh", "on"));
   await ready(page);
+  await page.evaluate(() => document.documentElement.setAttribute("data-pull-refresh", "on"));
   const before = await count(page);
   await drag(page, 20);
   await page.waitForTimeout(500);
