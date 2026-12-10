@@ -14,8 +14,8 @@
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ✓ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP mit Nonce** je Aufruf (I13); E2E (I16): alle 15 Seiten angemeldet, beide Größen, 0 CSP-Verstöße |
 | P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
-| P11 E2E + axe (M7) | ~ | E2E-Gerüst grün (122 Tests, CI-Lauf I16): Laden, CSP, Überlauf mit Ersatzschrift, Cookies; **axe-Ausgangsmessung: 60/60 Ansichten mit Verstößen** – color-contrast 59, region 30, select-name 8 ⇒ Ziel 0 |
-| P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; **offen:** Kontrast eigener Paare (axe) |
+| P11 E2E + axe (M7) | ✓ | 122 E2E in der CI: 15 Seiten × handy/laptop angemeldet, CSP, Überlauf mit Ersatzschrift, Cookies; **axe 0 Verstöße in allen 60 Ansichten, Pflicht** (I19/I20, Gegenprobe Branch `claude/gegenprobe-axe`) |
+| P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
 | P13–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
@@ -207,3 +207,4 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   dunkler Knopf: weiße Schrift auf `#348152` (4,76:1) statt `#0b2115` (3,54:1), Hover dunkler statt heller.
 - `region` (30): Tab-Leiste unten ist jetzt `<nav aria-label="Hauptnavigation">`; `select-name` (8): Pflanzenart-Auswahl
   mit `aria-label`.
+- Ergebnis CI (6a2aceb): **0 von 60 Ansichten mit Verstößen**. axe ab jetzt Pflicht (`expect(ids).toEqual([])`).

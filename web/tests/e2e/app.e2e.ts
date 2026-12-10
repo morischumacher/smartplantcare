@@ -51,8 +51,8 @@ for (const path of PAGES) {
   });
 
   for (const scheme of ["light", "dark"] as const) {
-    // F1: Ziel 0 Verstöße. Bis die Oberfläche überarbeitet ist (P11/P15), wird gemessen und gemeldet, nicht verlangt.
-    test(`${path}: axe ${scheme} (Ausgangsmessung)`, async ({ page }, info) => {
+    // F1: 0 Verstöße (Standard-Regelsatz), Pflicht seit 2026-12-10.
+    test(`${path}: axe ${scheme} – 0 Verstöße`, async ({ page }, info) => {
       await page.emulateMedia({ colorScheme: scheme });
       await open(page, path);
       const result = await new AxeBuilder({ page }).analyze();
@@ -68,6 +68,7 @@ for (const path of PAGES) {
           else console.log(`AXEN ${v.id} ${where}`);
         }
       }
+      expect(ids).toEqual([]);
     });
   }
 }
