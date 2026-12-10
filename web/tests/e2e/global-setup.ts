@@ -44,8 +44,21 @@ export default async function globalSetup(config: FullConfig) {
   await page.goto(`${baseURL}/login`);
   await page.getByLabel(/E-Mail/i).fill(E2E_USER.email);
   await page.getByLabel(/Passwort/i).fill(E2E_USER.password);
+  const logs: string[] = [];
+  page.on("console", (m) => logs.push(`${m.type()}: ${m.text().slice(0, 200)}`));
+  page.on("response", (r) => {
+    if (r.status() >= 400) logs.push(`HTTP ${r.status()} ${new URL(r.url()).pathname}`);
+  });
   await page.getByRole("button", { name: /anmelden/i }).click();
-  await page.waitForURL(`${baseURL}/`, { timeout: 30_000 });
+  try {
+    await page.waitForURL(`${baseURL}/`, { timeout: 30_000 });
+  } catch (e) {
+    // Diagnose ohne Geheimnisse: Adresse, sichtbarer Text, Namen der Cookies, Konsole.
+    const text = (await page.locator("main").innerText().catch(() => "")).slice(0, 300);
+    const cookies = (await page.context().cookies()).map((c) => `${c.name}(secure=${c.secure})`);
+    console.error(`E2E-Login gescheitert: url=${page.url()}\ntext=${text}\ncookies=${cookies.join(",")}\n${logs.join("\n")}`);
+    throw e;
+  }
   await page.context().storageState({ path: "tests/e2e/.auth/state.json" });
   await browser.close();
 }
