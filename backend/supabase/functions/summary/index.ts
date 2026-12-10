@@ -10,7 +10,7 @@
 // Per room: current climate from its hygrometer. Per plant: current values, watering status,
 // recommended amount, forecast, what was learned, unconfirmed waterings, hints and photo requests.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { secretsMatch } from "../ingest/validate.ts";
 import { climateAlerts, plantTemperatureHint } from "../_shared/climate.ts";
 import { compactSummary } from "../_shared/compact.ts";
@@ -18,6 +18,7 @@ import { plantDetail, roomDetail } from "../_shared/detail.ts";
 import { seasonTargets, winterNote } from "../_shared/season.ts";
 import { applyRoutine, wateringDays } from "../_shared/schedule.ts";
 import { type HourPoint, type PlantInput, type PlantSummary, type Pot, type PotPeriod, fillTarget, potVolumeL, summarize } from "../_shared/watering.ts";
+import { logError } from "../_shared/log.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -335,7 +336,7 @@ Deno.serve(async (req) => {
     }
     return json(200, summary);
   } catch (e) {
-    console.error("summary failed", e);
+    logError("failed", { fn: "summary", error: e });
     return json(500, { error: "database error" });
   }
 });

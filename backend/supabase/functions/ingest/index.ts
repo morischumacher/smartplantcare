@@ -8,8 +8,9 @@
 // Unknown MACs are registered as new sensors so they show up in the database for assignment.
 // Sensors on the ignore list (ignored_at set) are not re-registered and their readings are dropped.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { type Reading, secretsMatch, validatePayload } from "./validate.ts";
+import { logError } from "../_shared/log.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -124,7 +125,7 @@ Deno.serve(async (req) => {
     const ok = rows.length > 0 || ignored.size > 0;
     return json(ok ? 200 : 400, { inserted: rows.length, ignored: ignored.size, errors });
   } catch (e) {
-    console.error("ingest failed", e);
+    logError("failed", { fn: "ingest", error: e });
     return json(500, { error: "database error" });
   }
 });

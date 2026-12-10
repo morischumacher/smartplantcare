@@ -1,0 +1,16 @@
+title = "smartplantcare"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generierte Verzeichnisse und Werkzeuge"
+paths = [
+	'''(^|/)node_modules/''',
+	'''(^|/)\.next/''',
+	'''(^|/)build/''',
+	'''(^|/)\.tools/''',
+	'''(^|/)test-results/''',
+	'''(^|/)playwright-report/''',
+	'''(^|/)\.git/''',
+]

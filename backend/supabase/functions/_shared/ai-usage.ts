@@ -1,7 +1,8 @@
 // Writes one row per Claude call to ai_usage, so the web app can show what the AI costs
 // and how much the AI copies of photos save. Logging never fails the request.
 
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
+import { logError } from "./log.ts";
 
 type Usage = {
   input_tokens?: number | null;
@@ -29,5 +30,5 @@ export async function logUsage(
     image_tokens: images.length ? sum("tokens") : null,
     image_tokens_full: images.length ? sum("fullTokens") : null,
   });
-  if (error) console.error("ai_usage insert failed", error.message);
+  if (error) logError("ai_usage_insert_failed", { fn: "ai-usage", code: error.code });
 }

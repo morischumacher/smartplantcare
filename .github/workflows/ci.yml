@@ -1,0 +1,26 @@
+# Mo’s Standard M3: führt genau den Prüfbefehl aus, den auch Menschen und Agenten lokal nutzen.
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: make check
+        env:
+          REQUIRE_DOCKER: "1"
+      - run: npm audit --audit-level=high
+        working-directory: web

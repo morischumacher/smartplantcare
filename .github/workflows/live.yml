@@ -1,0 +1,30 @@
+# Prüfung von außen gegen das gehostete Projekt – nur lesend, ohne Konto (PLAN L-6, Mo’s Standard M10).
+# Braucht die Actions-Variable SUPABASE_PUBLISHABLE_KEY (öffentlich, steht ohnehin im Browser-Bundle).
+name: Live
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/live.yml
+permissions:
+  contents: read
+jobs:
+  signups:
+    name: Registrierung abgeschaltet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://zvymcgkkjrfxqoartwrp.supabase.co
+      KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: disable_signup muss true sein
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Actions-Variable SUPABASE_PUBLISHABLE_KEY fehlt (Checkliste Moritz, loop/PROGRESS-1.md)"
+            exit 1
+          fi
+          body="$(curl -fsS --max-time 20 "$SUPABASE_URL/auth/v1/settings" -H "apikey: $KEY")"
+          echo "$body" | jq '{disable_signup, external: {email: .external.email, phone: .external.phone, anonymous_users: .external.anonymous_users}}'
+          test "$(echo "$body" | jq -r '.disable_signup')" = "true" || { echo "::error::Registrierung ist offen"; exit 1; }

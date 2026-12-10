@@ -10,12 +10,13 @@
 //   { "action": "images", "limit": 10 }
 //       → { checked, found }   (Wikimedia lookup for species without one yet)
 
-import Anthropic from "npm:@anthropic-ai/sdk@1";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { logUsage } from "../_shared/ai-usage.ts";
 import { HttpError, isSignedIn, json, loadImageForAi, type AiImage } from "../_shared/images.ts";
 import { matchSpecies, type SpeciesName } from "../_shared/species.ts";
 import { findSpeciesImage } from "../_shared/wikimedia.ts";
+import { logError } from "../_shared/log.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -123,7 +124,7 @@ async function ensure(name: string) {
   const aliases = [...new Set([...p.aliases, name].filter((a) => a.toLowerCase() !== p.scientific_name.toLowerCase()))];
   const { data, error } = await supabase.from("species").insert({ ...fields, aliases, source: "ai" }).select("*").single();
   if (error) throw error;
-  await attachImage(data).catch((e) => console.error("image lookup failed", e));
+  await attachImage(data).catch((e) => logError("image_lookup_failed", { fn: "plant-species", error: e }));
   return getSpecies(data.id);
 }
 
@@ -220,10 +221,10 @@ Deno.serve(async (req) => {
     if (e instanceof HttpError) return json(e.status, { error: e.message });
     if (e instanceof Anthropic.RateLimitError) return json(503, { error: "AI rate limit, try again later" });
     if (e instanceof Anthropic.APIError) {
-      console.error("anthropic error", e.status, e.message);
+      logError("anthropic_error", { fn: "plant-species", status: e.status });
       return json(502, { error: "AI request failed" });
     }
-    console.error("plant-species failed", e);
+    logError("failed", { fn: "plant-species", error: e });
     return json(500, { error: "internal error" });
   }
 });

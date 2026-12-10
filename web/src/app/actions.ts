@@ -28,6 +28,13 @@ function fail(e: unknown): ActionResult {
 
 // --- Auth ------------------------------------------------------------------
 
+/** Every action except signIn/signOut calls this first: actions are reachable via any route, also /login. */
+async function requireUser() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) redirect("/login");
+}
+
 export async function signIn(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
@@ -66,6 +73,7 @@ export async function logWatering(input: {
   /** water ran out of the bottom into the saucer */
   runoff?: boolean;
 }): Promise<ActionResult> {
+  await requireUser();
   if (input.amountMl === null ? input.source !== "detected" : !Number.isFinite(input.amountMl) || input.amountMl <= 0 || input.amountMl > 20000) {
     return { ok: false, error: "Bitte eine Menge zwischen 1 und 20000 ml eingeben." };
   }
@@ -90,6 +98,7 @@ export async function logWatering(input: {
 
 /** Marks a logged watering as "ran out of the bottom" (or not), also afterwards. */
 export async function setWateringRunoff(id: string, runoff: boolean): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("waterings").update({ runoff }).eq("id", id);
   if (error) return fail(error);
@@ -98,6 +107,7 @@ export async function setWateringRunoff(id: string, runoff: boolean): Promise<Ac
 }
 
 export async function deleteWatering(id: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("waterings").delete().eq("id", id);
   if (error) return fail(error);
@@ -117,6 +127,7 @@ function potFields(fd: FormData) {
 }
 
 export async function savePlant(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
   const id = str(fd, "id");
   const fields = {
     name: str(fd, "name"),
@@ -178,6 +189,7 @@ export async function savePlant(_prev: ActionResult | null, fd: FormData): Promi
 
 /** Hides a plant but keeps its history; its sensor becomes free for another plant. */
 export async function archivePlant(id: string) {
+  await requireUser();
   const supabase = await createClient();
   await supabase.from("plants").update({ archived_at: new Date().toISOString() }).eq("id", id);
   await supabase.from("plant_sensors").delete().eq("plant_id", id);
@@ -185,6 +197,7 @@ export async function archivePlant(id: string) {
 }
 
 export async function restorePlant(id: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("plants").update({ archived_at: null }).eq("id", id);
   if (error) return fail(error);
@@ -194,6 +207,7 @@ export async function restorePlant(id: string): Promise<ActionResult> {
 
 /** Deletes a plant with all its data (waterings, pots, photos, sensor links). */
 export async function deletePlant(id: string): Promise<ActionResult> {
+  await requireUser();
   try {
     const supabase = await createClient();
     const { data: photos } = await supabase.from("plant_photos").select("storage_path").eq("plant_id", id);
@@ -217,6 +231,7 @@ export async function createPlantOnMap(input: {
   y: number;
   h: number | null;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  await requireUser();
   if (!input.name.trim()) return { ok: false, error: "Bitte einen Namen eingeben." };
   try {
     const supabase = await createClient();
@@ -247,6 +262,7 @@ export async function createPlantOnMap(input: {
 }
 
 export async function repot(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
   const plantId = str(fd, "plant_id");
   const date = str(fd, "started_at");
   if (!plantId) return { ok: false, error: "Pflanze fehlt." };
@@ -273,6 +289,7 @@ export async function repot(_prev: ActionResult | null, fd: FormData): Promise<A
 
 /** Registers an uploaded diary photo and runs the AI health check on it. */
 export async function registerPhoto(input: { plantId: string; path: string; reason: string | null }): Promise<ActionResult> {
+  await requireUser();
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -295,6 +312,7 @@ export async function registerPhoto(input: { plantId: string; path: string; reas
 }
 
 export async function reanalyzePhoto(photoId: string): Promise<ActionResult> {
+  await requireUser();
   try {
     await callFunction("analyze-photo", { body: { photo_id: photoId } });
   } catch (e) {
@@ -305,6 +323,7 @@ export async function reanalyzePhoto(photoId: string): Promise<ActionResult> {
 }
 
 export async function deletePhoto(photoId: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { data } = await supabase.from("plant_photos").select("storage_path").eq("id", photoId).single();
   if (data) await supabase.storage.from("plant-photos").remove(withAiCopies([data.storage_path]));
@@ -317,6 +336,7 @@ export async function deletePhoto(photoId: string): Promise<ActionResult> {
 // --- Rooms & floor plan ----------------------------------------------------
 
 export async function saveRoom(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
   const id = str(fd, "id");
   const fields = {
     name: str(fd, "name"),
@@ -347,6 +367,7 @@ export async function saveRoom(_prev: ActionResult | null, fd: FormData): Promis
 }
 
 export async function deleteRoom(id: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("rooms").delete().eq("id", id);
   if (error) return fail(error);
@@ -355,6 +376,7 @@ export async function deleteRoom(id: string): Promise<ActionResult> {
 }
 
 export async function setRoomPhotos(roomId: string, paths: string[]): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { data: room } = await supabase.from("rooms").select("photo_paths").eq("id", roomId).single();
   const removed = ((room?.photo_paths as string[]) ?? []).filter((p) => !paths.includes(p));
@@ -372,6 +394,7 @@ export type PlanSuggestion = {
 };
 
 export async function suggestFloorPlan(roomId: string): Promise<{ ok: true; suggestion: PlanSuggestion } | { ok: false; error: string }> {
+  await requireUser();
   try {
     return { ok: true, suggestion: await callFunction<PlanSuggestion>("plan-room", { body: { room_id: roomId } }) };
   } catch (e) {
@@ -381,6 +404,7 @@ export async function suggestFloorPlan(roomId: string): Promise<{ ok: true; sugg
 
 /** Searches the room photos for plants again, keeping the saved floor plan as it is. */
 export async function rescanPlants(roomId: string): Promise<ActionResult> {
+  await requireUser();
   try {
     const r = await callFunction<PlanSuggestion>("plan-room", { body: { room_id: roomId, mode: "plants" } });
     const supabase = await createClient();
@@ -422,6 +446,7 @@ export async function saveFloorPlan(input: {
   /** Plants the AI spotted that are not set up yet; replaces the room's open candidates. */
   candidates?: CandidateSuggestion[];
 }): Promise<ActionResult> {
+  await requireUser();
   try {
     const supabase = await createClient();
     const { error } = await supabase.from("rooms").update({ floor_plan: input.floorPlan }).eq("id", input.roomId);
@@ -460,6 +485,7 @@ export async function saveFloorPlan(input: {
 // --- Sensors & vacations ---------------------------------------------------
 
 export async function saveSensor(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
   const id = str(fd, "id");
   if (!id) return { ok: false, error: "Sensor fehlt." };
   const supabase = await createClient();
@@ -470,6 +496,7 @@ export async function saveSensor(_prev: ActionResult | null, fd: FormData): Prom
 }
 
 export async function deleteSensor(id: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("sensors").delete().eq("id", id);
   if (error) return fail(error);
@@ -479,6 +506,7 @@ export async function deleteSensor(id: string): Promise<ActionResult> {
 
 /** Puts a sensor on the ignore list (e.g. a neighbour's): ingest drops its readings and it leaves plant and room. */
 export async function ignoreSensor(id: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error: linkError } = await supabase.from("plant_sensors").delete().eq("sensor_id", id);
   if (linkError) return fail(linkError);
@@ -489,6 +517,7 @@ export async function ignoreSensor(id: string): Promise<ActionResult> {
 }
 
 export async function unignoreSensor(id: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("sensors").update({ ignored_at: null }).eq("id", id);
   if (error) return fail(error);
@@ -497,6 +526,7 @@ export async function unignoreSensor(id: string): Promise<ActionResult> {
 }
 
 export async function addVacation(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
   const starts = str(fd, "starts_on");
   const ends = str(fd, "ends_on");
   if (!starts || !ends || ends < starts) return { ok: false, error: "Bitte gültigen Zeitraum wählen." };
@@ -508,6 +538,7 @@ export async function addVacation(_prev: ActionResult | null, fd: FormData): Pro
 }
 
 export async function deleteVacation(id: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("vacations").delete().eq("id", id);
   if (error) return fail(error);
@@ -518,6 +549,7 @@ export async function deleteVacation(id: string): Promise<ActionResult> {
 // --- Watering routine ------------------------------------------------------
 
 export async function saveWateringDays(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
   const days = fd.getAll("day").map(Number).filter((d) => Number.isInteger(d) && d >= 1 && d <= 7);
   const supabase = await createClient();
   const { error } = await supabase
@@ -535,6 +567,7 @@ const NTFY_SERVER = "https://ntfy.sh";
 const TOPIC = /^[A-Za-z0-9_-]{1,64}$/;
 
 export async function saveNotifySettings(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
   const topic = str(fd, "ntfy_topic");
   if (topic && !TOPIC.test(topic)) return { ok: false, error: "Topic: nur Buchstaben, Ziffern, - und _ (max. 64 Zeichen)." };
   const hour = (key: string) => {
@@ -552,6 +585,7 @@ export async function saveNotifySettings(_prev: ActionResult | null, fd: FormDat
 }
 
 export async function sendTestPush(topic: string): Promise<ActionResult> {
+  await requireUser();
   if (!TOPIC.test(topic)) return { ok: false, error: "Erst ein gültiges Topic eintragen." };
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
@@ -565,6 +599,7 @@ export async function sendTestPush(topic: string): Promise<ActionResult> {
 }
 
 export async function setRoomScan(roomId: string, path: string | null): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { data: room } = await supabase.from("rooms").select("scan_path").eq("id", roomId).single();
   if (room?.scan_path && room.scan_path !== path) await supabase.storage.from("plant-photos").remove([room.scan_path]);
@@ -576,6 +611,7 @@ export async function setRoomScan(roomId: string, path: string | null): Promise<
 
 /** Exact geometry from an IFC scan: kept as scan_plan and shown as the room's map right away. */
 export async function setRoomScanPlan(roomId: string, plan: FloorPlan | null): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase
     .from("rooms")
@@ -590,6 +626,7 @@ export async function setRoomScanPlan(roomId: string, plan: FloorPlan | null): P
 
 /** Existing species matching `name`, or a new profile written by Claude. */
 export async function ensureSpecies(name: string): Promise<{ ok: true; species: Species } | { ok: false; error: string }> {
+  await requireUser();
   try {
     const { species } = await callFunction<{ species: Species }>("plant-species", { body: { action: "ensure", name } });
     refresh();
@@ -600,6 +637,7 @@ export async function ensureSpecies(name: string): Promise<{ ok: true; species: 
 }
 
 export async function loadSpeciesImages(): Promise<ActionResult> {
+  await requireUser();
   try {
     const r = await callFunction<{ checked: number; found: number }>("plant-species", { body: { action: "images", limit: 30 } });
     refresh();
@@ -610,6 +648,7 @@ export async function loadSpeciesImages(): Promise<ActionResult> {
 }
 
 export async function saveSpecies(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
   const id = str(fd, "id");
   if (!id) return { ok: false, error: "Art fehlt." };
   const fields = {
@@ -644,6 +683,7 @@ export async function saveSpecies(_prev: ActionResult | null, fd: FormData): Pro
 export async function identifyPhoto(path: string): Promise<
   { ok: true; species: Species | null; name: string | null; confidence: "high" | "medium" | "low"; reasoning: string } | { ok: false; error: string }
 > {
+  await requireUser();
   try {
     const r = await callFunction<{
       guess: string | null;
@@ -661,6 +701,7 @@ export async function identifyPhoto(path: string): Promise<
 
 /** Takes a close-up of a detected plant and lets Claude identify the species. */
 export async function identifyCandidate(candidateId: string, closeupPath: string): Promise<ActionResult> {
+  await requireUser();
   try {
     const supabase = await createClient();
     await supabase.from("plant_candidates").update({ closeup_path: closeupPath }).eq("id", candidateId);
@@ -686,6 +727,7 @@ export async function identifyCandidate(candidateId: string, closeupPath: string
 
 /** Creates a plant from a detected candidate, with the species' care values as targets. */
 export async function acceptCandidate(input: { candidateId: string; name: string; speciesId: string | null }): Promise<ActionResult> {
+  await requireUser();
   if (!input.name.trim()) return { ok: false, error: "Bitte einen Namen eingeben." };
   try {
     const supabase = await createClient();
@@ -722,6 +764,7 @@ export async function acceptCandidate(input: { candidateId: string; name: string
 }
 
 export async function dismissCandidate(id: string): Promise<ActionResult> {
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("plant_candidates").update({ status: "dismissed" }).eq("id", id);
   if (error) return fail(error);

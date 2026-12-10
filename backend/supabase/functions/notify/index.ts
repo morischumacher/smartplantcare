@@ -7,9 +7,10 @@
 // warnings, climate alerts, silent sensors), decides what is new or due again and publishes it to
 // the ntfy topic from `notify_settings`. Quiet hours and vacations hold back all but critical events.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { secretsMatch } from "../ingest/validate.ts";
 import { collectEvents, decide, inQuietHours, type NotifyEvent, type NotifyInput } from "../_shared/notify.ts";
+import { logError } from "../_shared/log.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const supabase = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -36,7 +37,10 @@ async function publish(topic: string, webUrl: string, e: NotifyEvent): Promise<b
     headers: { "Content-Type": "application/json", ...(NTFY_TOKEN ? { Authorization: `Bearer ${NTFY_TOKEN}` } : {}) },
     body: JSON.stringify({ topic, title: e.title, message: e.message, priority: e.priority, tags: e.tags, click: webUrl + e.path }),
   });
-  if (!res.ok) console.error("ntfy failed", res.status, await res.text());
+  if (!res.ok) {
+    logError("ntfy_failed", { fn: "notify", status: res.status });
+    await res.body?.cancel();
+  }
   return res.ok;
 }
 
@@ -93,7 +97,7 @@ Deno.serve(async (req) => {
 
     return json(200, { events: events.length, sent: result.send.length - failed.size, failed: failed.size });
   } catch (e) {
-    console.error("notify failed", e);
+    logError("failed", { fn: "notify", error: e });
     return json(500, { error: "notify failed" });
   }
 });

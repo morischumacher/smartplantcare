@@ -1,6 +1,6 @@
 // Shared helpers for Edge Functions that send photos from the plant-photos bucket to Claude.
 
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
 import { aiCopyPath, displayTokensFromCopy, imageSize, visualTokens } from "./tokens.ts";
 
 export const BUCKET = "plant-photos";

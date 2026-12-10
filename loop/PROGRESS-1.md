@@ -1,0 +1,88 @@
+# Progress Loop 1
+
+## Stand
+| Punkt | Status | Beleg |
+|---|---|---|
+| P0 Branch statt `main` | ✓ | Branch `claude/homebase-aufnahme`; `/ship` und CLAUDE.md „Arbeitsweise“ auf Branch + PR |
+| P1 Abhängigkeiten | ✓ | web: `npm audit` 0 (CI-Schritt `--audit-level=high`), Lockfile; Deno-Importe exakt (`tools/deno-pins.test.mjs`, rot vor dem Pin) |
+| P2 Prüfbefehl | ~ | `make check` grün; Gegenprobe je Stufe rot (I2); Format-Stufe fehlt noch |
+| P3 CI | ~ | `.github/workflows/ci.yml`; CI-Lauf siehe I2; Branch-Schutz = Checkliste Moritz |
+| P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
+| P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
+| P6 Signups aus (L-6) | ~ | lokal aus (`config.toml`), Test in CI; gehostet **aus laut Screenshot Moritz (2026-12-10)**: Signups, Manual Linking, Anonymous aus, Confirm email an, nichts ungespeichert; Messung „Live“ wartet auf die Variable |
+| P7 Cookies/Origin/Rate-Limit | offen | – |
+| P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
+| P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
+| P9, P11–P19 | offen | – |
+| **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | offen, **dringend** | alle 6 Edge Functions lesen `SUPABASE_SERVICE_ROLE_KEY`; Doku „Migrating to publishable and secret API keys“: alte Schlüssel gelten bis Ende 2026 |
+
+## Nächster Schritt
+Etappe 1 als Pull Request #6 (Moritz merged). Danach **zuerst P20** (Frist), dann Etappe 2: P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
+CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mit Fake-Daten (Login-Konto per Admin-API).
+
+## Fragen an Moritz (mit Voreinstellung)
+| # | Frage | Voreinstellung |
+|---|---|---|
+| – | (alle Startfragen am 2026-12-10 mit Voreinstellung bestätigt) | – |
+
+## Checkliste für Moritz (Anbieter-Klicks)
+1. **Supabase → Projekt → Authentication → (Configuration) Sign In / Providers**, oben „User Signups“ (belegt: Supabase-Doku „General configuration“, 2026-12-10; Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/auth/providers`): „Allow new users to sign up“ **aus**, „Allow anonymous sign-ins“ aus lassen, speichern. Erfolg: Workflow „Live“ wird grün.
+2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Tab „Variables“ → „New repository variable“** (keine Environment-Variable – der Workflow nutzt kein Environment): Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key (`sb_publishable_…`) aus Supabase → Project Settings → API Keys → Tab „Publishable and secret API keys“ (Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/settings/api-keys`; belegt durch Supabase-Doku, 2026-12-10). Gibt es dort nur „Create new API keys“: anlegen ist laut Doku gefahrlos, die alten Schlüssel laufen weiter. Erfolg: Workflow „Live“ läuft durch.
+3. **GitHub → Settings → Rules → Rulesets → New branch ruleset** für `main`: Pflicht-Check `check`, kein Force-Push, keine Löschung, Pull Request nötig (öffentliches Repo ⇒ kostenlos). Erfolg: Push auf `main` wird abgelehnt.
+
+## Neue Abhängigkeiten
+| Paket | Grund |
+|---|---|
+
+## Iterationslog
+### I1 (2026-12-10) – Spec, Ausgangsmessung
+- Spec angelegt; Ausgangsmessung siehe LOOP „Eingabe“. Befunde: `node --test supabase/functions/` scheitert unter
+  Node 22 (Verzeichnis statt Glob) ⇒ im Prüfbefehl Glob verwenden; `tsc` braucht vorher `next typegen`;
+  Deno-Importe nur auf Major gepinnt (`npm:@supabase/supabase-js@2`, `npm:@anthropic-ai/sdk@1`) ⇒ P1.
+
+### I2 (2026-12-10) – Prüfbefehl, CI, gitleaks, Leck-Scan, `/ship`
+- `make check` (gitleaks → Leck-Scan → Backend → Scriptable → Firmware → Web: ESLint 0 Warnungen, `next typegen` +
+  `tsc`, Unit, Build mit Fake-Env). Garmin gilt nicht (kein SDK in CI).
+- Gegenprobe je Stufe, jeweils rot aus dem richtigen Grund: gitleaks (Fake-GitHub-Token, 2 Funde), Leck-Scan
+  (Fake-`sb_secret_`), Backend und Scriptable (rot-Test), Web `tsc` (TS2322), Web ESLint (`no-unused-vars`),
+  Firmware (Exit-Code 1). Ein eigener Test war zuerst rot aus falschem Grund (Pfad `secrets.yaml` ist selbst
+  verboten) – Testpfad korrigiert.
+- Keine neue Abhängigkeit (gitleaks als gepinntes Binary, nicht als Paket).
+
+### I3 (2026-12-10) – L-6 Registrierung, Zugriff ohne Anmeldung
+- Lokal `[auth.email] enable_signup = false` (war `true`). Integrationstest gegen lokales Supabase (CLI 3.5.0,
+  gepinnt über `npx`): `/auth/v1/settings` meldet `disable_signup`, `signUp` scheitert, 7 Tabellen liefern ohne
+  Anmeldung nichts. Stufe `check-integration`: ohne Docker übersprungen, in der CI Pflicht (`REQUIRE_DOCKER=1`) –
+  *Auslegung*: die Cloud-Sitzung hat keinen Docker-Daemon, der Prüfbefehl bleibt derselbe.
+- Gehostet: Workflow „Live“ (täglich) liest `disable_signup` ohne Konto; braucht die Variable aus der Checkliste.
+- CI grün (Lauf 48511845879). „Live“ rot aus dem erwarteten Grund: Variable fehlt (Lauf 48511845952).
+- Gegenprobe auf Branch `claude/gegenprobe-signup` (nicht mergen; Moritz darf ihn löschen):
+  1. `[auth.email] enable_signup = true` ⇒ CI **grün** (48511867171). Kein zahnloser Test: der Hauptschalter
+     `[auth] enable_signup = false` hält die Registrierung zu – die Gegenprobe hatte den falschen Schalter.
+  2. `[auth] enable_signup = true` ⇒ CI **rot**, genau „Registrierung abgeschaltet“ und „signUp scheitert“
+     (48512305107). ✓
+- Lehre: maßgeblich ist der Hauptschalter (im Dashboard „Allow new users to sign up“); „Live“ misst genau ihn.
+
+### I4 (2026-12-10) – Deno-Importe gepinnt (M13)
+- Test `tools/deno-pins.test.mjs` (läuft in `check-leaks`): vorher rot mit 11 losen Importen, danach grün.
+- `@supabase/supabase-js@2.118.0` (= Web-Lockfile), `@anthropic-ai/sdk@1.14.0` (neueste 1.x, die ≥ 2 Wochen alt ist;
+  `fallbacks` in `messages.d.ts` vorhanden). *Hinweis für Moritz:* nach dem Merge laufen die Edge Functions mit
+  diesen Versionen (bisher die jeweils neueste 1.x/2.x) – einmal Foto-Check ausprobieren.
+
+### I5 (2026-12-10) – Logger mit Allowlist (M6)
+- Vorher: `console.error` mit ganzen Fehlerobjekten, Anthropic-Fehlertexten und dem Antworttext von ntfy (kann
+  Pflanzennamen enthalten). Jetzt nur noch `logError(event, {fn, status, code, error})` → eine JSON-Zeile ohne Meldung.
+- Test „keine Edge Function loggt an log.ts vorbei“ war rot (12 Stellen), danach grün. Gegenprobe: Meldung absichtlich
+  ins Log ⇒ 3 Tests rot. Web-App loggt nicht (`console.` kommt in `web/src` nicht vor).
+- Antworten an Clients enthalten nur feste Texte (`HttpError` mit eigenen Meldungen, sonst „internal error“).
+
+### I6 (2026-12-10) – ohne Anmeldung nichts (M14), Sicherheits-Header
+- Befund: Server Actions sind über jede Route aufrufbar, auch über `/login`, die der Proxy ohne Sitzung durchlässt.
+  Daten schützte bisher nur RLS. Jetzt prüft jede Action außer `signIn`/`signOut` zuerst `requireUser()`
+  (`getClaims`, sonst Umleitung). Test über den TypeScript-Parser: vorher rot (36 fehlend), jetzt grün.
+- `web/tests/server.int.test.mjs` gegen `next start` mit Fake-Env: alle Seiten ohne Anmeldung → `/login`, `/login` 200,
+  7 Header auf `/login` und `/`. Header-Tests vorher rot (14), danach grün. Gegenprobe Proxy (`/settings` offen) ⇒
+  8 Tests rot.
+- Falle: `server.kill()` beendet nur `npx`, `next-server` lief weiter und bediente den alten Build ⇒ Test startet den
+  Server in eigener Prozessgruppe und bricht ab, wenn der Port schon belegt ist.
+- CSP ohne `unsafe-*` braucht bei Next 16 Nonces (dynamisches Rendern) oder Hashes – eigener Schritt (P10 bleibt ~).
