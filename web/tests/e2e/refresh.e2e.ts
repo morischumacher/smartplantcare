@@ -74,3 +74,14 @@ test("Ziehen nach unten lädt neu, kleine Bewegung nicht (installierte Web-App)"
   await expect.poll(() => count(page)).toBeGreaterThan(before);
   expect(await reason(page)).toBe("pull");
 });
+
+test("Sprachwechsel: gleiche Seite, lang und Texte wechseln (F34)", async ({ page }) => {
+  await page.goto("/settings", { waitUntil: "networkidle" });
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect(new URL(page.url()).pathname).toBe("/settings");
+  await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
+  await page.getByRole("button", { name: "Deutsch" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+});

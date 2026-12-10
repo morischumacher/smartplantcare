@@ -18,7 +18,8 @@
 | P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
 | P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
 | P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
-| P14–P19 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| P14 Sprachen EN/DE (M9) | ~ | Grundgerüst (I24): Wörterbücher `src/lib/i18n/messages.ts` (TypeScript erzwingt gleiche Schlüssel), Sprache aus Cookie/Gerät/Englisch, Umschalter DE/EN in der Kopfzeile (gleiche Seite); Rahmen übersetzt; **32 Dateien offen** (Liste `PENDING` in `i18n.test.ts`, darf nur schrumpfen) |
+| P15–P19 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
@@ -235,3 +236,16 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 ### I23 (2026-12-10) – Gegenprobe F39
 - Branch `claude/gegenprobe-refresh` (ohne Realtime-Migration, Auslöser 10 px statt 70): CI rot, genau die 3 erwarteten
   Tests (Realtime handy/laptop, Ziehen „kleine Bewegung nicht“). Branch darf gelöscht werden.
+
+### I24 (2026-12-10) – Englisch: Grundgerüst + Rahmen (P14)
+- Moritz: PR #9 gemergt, Auto-Reload funktioniert, Gegenprobe-Branches gelöscht. Domain-Checkliste (P16) liegt im
+  privaten Homebase-Repo (`docs/research/plantcare-domain-checkliste.md`, Registrar per RDAP + Vercel-Doku belegt).
+- Eigenes kleines i18n statt Bibliothek (keine neue Abhängigkeit): `locale.ts` (Cookie `lang` > Accept-Language >
+  Englisch), `messages.ts` (de + en, Typ erzwingt gleiche Struktur), `server.ts`/`client.tsx`, `setLocale` (ohne
+  `requireUser`, setzt nur das Sprach-Cookie, auch auf der Anmeldeseite). `<html lang>` folgt der Sprache.
+- Übersetzt: Layout, Kopfzeile + Tab-Leiste, Anmeldung (auch die Fehlermeldung der Action), Fehler- und 404-Seite,
+  Lader, Auto-Reload, Manifest (nur EN, nicht sprachabhängig).
+- `i18n.test.ts`: Sprachwahl, Platzhalter, gleiche Schlüssel, keine deutschen Texte außerhalb der Wörterbücher –
+  32 Dateien als `PENDING`; Gegenprobe (deutscher Text in übersetzter Datei) ⇒ rot. E2E Sprachwechsel neu.
+- *Auslegung:* Hinweise aus dem Backend (Gießen, Klima) zeigt die Web-App später über ihren `code` übersetzt; Push,
+  Widget, Garmin bleiben Deutsch (Spec).

@@ -9,7 +9,7 @@ export function newNonce(): string {
 }
 
 export function buildCsp(nonce: string, supabaseUrl: string, isDev = false): string {
-  if (!/^[A-Za-z0-9+/=]{16,}$/.test(nonce)) throw new Error("ungültiger Nonce");
+  if (!/^[A-Za-z0-9+/=]{16,}$/.test(nonce)) throw new Error("invalid nonce");
   const supabase = new URL(supabaseUrl);
   const wss = `${supabase.protocol === "https:" ? "wss" : "ws"}://${supabase.host}`;
   const directives: Record<string, string[]> = {

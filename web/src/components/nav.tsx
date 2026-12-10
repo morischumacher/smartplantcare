@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { setLocale } from "@/app/locale-action";
+import { useLocale, useMessages } from "@/lib/i18n/client";
+import type { Messages } from "@/lib/i18n/messages";
 import { signOut } from "@/app/actions";
 import { NAV_BACK } from "@/components/page-transition";
 import { BookIcon, ChevronIcon, GearIcon, HomeIcon } from "@/components/icons";
@@ -11,20 +15,45 @@ import { RefreshButton } from "@/components/live-refresh";
 // Top bar on every size; on phones the sections move into a tab bar at the bottom (thumb reach,
 // like a native app), on larger screens they sit in the top bar.
 
-const LINKS = [
-  { href: "/", label: "Pflanzen", Icon: HomeIcon },
-  { href: "/species", label: "Arten", Icon: BookIcon },
-  { href: "/settings", label: "Einstellungen", Icon: GearIcon },
+const links = (m: Messages) => [
+  { href: "/", label: m.nav.plants, Icon: HomeIcon },
+  { href: "/species", label: m.nav.species, Icon: BookIcon },
+  { href: "/settings", label: m.nav.settings, Icon: GearIcon },
 ];
 
 // Where the back button of a sub-page leads (phones show it in place of the logo, like an iOS nav bar).
-function backLink(path: string): { href: string; label: string } | null {
+function backLink(path: string, m: Messages): { href: string; label: string } | null {
   const parts = path.split("/").filter(Boolean);
-  if (parts[0] === "plants" && parts.length === 3) return { href: `/plants/${parts[1]}`, label: "Pflanze" };
-  if (parts[0] === "plants" || parts[0] === "rooms") return { href: "/", label: "Pflanzen" };
-  if (parts[0] === "species" && parts.length === 2) return { href: "/species", label: "Arten" };
-  if (parts[0] === "settings" && parts.length === 2) return { href: "/settings", label: "Einstellungen" };
+  if (parts[0] === "plants" && parts.length === 3) return { href: `/plants/${parts[1]}`, label: m.nav.plant };
+  if (parts[0] === "plants" || parts[0] === "rooms") return { href: "/", label: m.nav.plants };
+  if (parts[0] === "species" && parts.length === 2) return { href: "/species", label: m.nav.species };
+  if (parts[0] === "settings" && parts.length === 2) return { href: "/settings", label: m.nav.settings };
   return null;
+}
+
+/** Sprachwahl DE/EN: Wahl im Cookie, gleiche Seite neu geladen (F34). */
+function LanguageSwitch() {
+  const locale = useLocale();
+  const m = useMessages();
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const other = locale === "de" ? "en" : "de";
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      lang={other}
+      aria-label={other === "en" ? "English" : "Deutsch"}
+      title={m.nav.language}
+      onClick={() => start(async () => {
+        await setLocale(other);
+        router.refresh();
+      })}
+      className="pressable rounded-full px-3 py-1.5 font-medium text-stone-500 uppercase hover:bg-stone-200/60 dark:hover:bg-stone-800"
+    >
+      {other}
+    </button>
+  );
 }
 
 function BackLink({ href, label }: { href: string; label: string }) {
@@ -57,8 +86,9 @@ export function NavFallback() {
 
 export function Nav() {
   const path = usePathname();
+  const m = useMessages();
   const signedOut = path === "/login";
-  const back = backLink(path);
+  const back = backLink(path, m);
   return (
     <nav className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-4 text-sm">
       {back && <BackLink {...back} />}
@@ -66,7 +96,7 @@ export function Nav() {
       {!signedOut && (
         <>
           <div className="hidden items-center gap-1 sm:flex">
-            {LINKS.map(({ href, label }) => (
+            {links(m).map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
@@ -81,10 +111,13 @@ export function Nav() {
             <RefreshButton />
           </div>
           <form action={signOut} className="hidden sm:block">
-            <button className="pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800">Abmelden</button>
+            <button className="pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800">{m.nav.signOut}</button>
           </form>
         </>
       )}
+      <div className={signedOut ? "ml-auto" : ""}>
+        <LanguageSwitch />
+      </div>
     </nav>
   );
 }
@@ -92,15 +125,16 @@ export function Nav() {
 /** Rendered outside the header: its backdrop filter would make `fixed` relative to the header. */
 export function TabBar() {
   const path = usePathname();
+  const m = useMessages();
   if (path === "/login") return null;
   return (
     <nav
-      aria-label="Hauptnavigation"
+      aria-label={m.nav.main}
       className="bar-material fixed inset-x-0 bottom-0 z-40 border-t border-stone-200/80 sm:hidden dark:border-stone-800"
       style={{ paddingBottom: "env(safe-area-inset-bottom)", viewTransitionName: "tab-bar" }}
     >
       <div className="grid grid-cols-3">
-        {LINKS.map(({ href, label, Icon }) => {
+        {links(m).map(({ href, label, Icon }) => {
           const active = isActive(path, href);
           return (
             <Link

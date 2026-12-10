@@ -9,6 +9,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Loader } from "@/components/loader";
+import { useMessages } from "@/lib/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 
 const PULL_TRIGGER = 70; // px
@@ -22,6 +23,7 @@ export function LiveRefresh() {
 
 function Live() {
   const router = useRouter();
+  const m = useMessages();
   const [pending, startTransition] = useTransition();
   const [pull, setPull] = useState(0);
   const last = useRef(0);
@@ -121,14 +123,14 @@ function Live() {
       {pull > 0 && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center" style={{ paddingTop: `calc(env(safe-area-inset-top) + ${pull / 2}px)` }}>
           <span className="rounded-full bg-white/90 px-3 py-1 text-xs text-stone-500 shadow dark:bg-stone-900/90">
-            {pull >= PULL_TRIGGER ? "Loslassen zum Aktualisieren" : "Zum Aktualisieren ziehen"}
+            {pull >= PULL_TRIGGER ? m.live.release : m.live.pull}
           </span>
         </div>
       )}
       {pending && (
         <div className="pointer-events-none fixed inset-x-0 z-50 flex justify-center" style={{ top: "calc(env(safe-area-inset-top) + 0.5rem)" }}>
           <div className="rounded-full bg-white/90 px-3 py-1 shadow dark:bg-stone-900/90">
-            <Loader inline label="Aktualisiere …" />
+            <Loader inline label={m.live.refreshing} />
           </div>
         </div>
       )}
@@ -138,13 +140,14 @@ function Live() {
 
 /** Knopf in der Kopfzeile – gleichwertig zum Ziehen (Mo’s Standard F4/F39). */
 export function RefreshButton() {
+  const m = useMessages();
   return (
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))}
       className="pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800"
     >
-      Aktualisieren
+      {m.nav.refresh}
     </button>
   );
 }
