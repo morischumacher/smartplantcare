@@ -85,7 +85,7 @@ async function Overview() {
                 {p.recommended_ml ? (
                   <QuickWater plantId={p.id} ml={p.recommended_ml} />
                 ) : (
-                  <ChevronIcon className="size-4 shrink-0 text-stone-400" />
+                  <ChevronIcon className="size-4 shrink-0 text-stone-500" />
                 )}
               </li>
             ))}
@@ -107,7 +107,7 @@ async function Overview() {
                 : summary.routine.plants.map((p) => (p.ml ? `${p.name} ca. ${num(p.ml)} ml` : p.name)).join(" · ")}
             </span>
           </span>
-          <ChevronIcon className="size-4 shrink-0 text-stone-400" />
+          <ChevronIcon className="size-4 shrink-0 text-stone-500" />
         </Link>
       )}
 
@@ -137,7 +137,7 @@ function RoomSection({ room }: { room: RoomSummary }) {
         {room.id ? (
           <Link href={`/rooms/${room.id}`} transitionTypes={NAV_FORWARD} className="group flex items-center gap-1">
             <h2 className="h2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{room.name}</h2>
-            <ChevronIcon className="size-4 text-stone-400" />
+            <ChevronIcon className="size-4 text-stone-500" />
           </Link>
         ) : (
           <h2 className="h2">{room.name}</h2>
@@ -188,7 +188,7 @@ function Welcome({ hasRooms }: { hasRooms: boolean }) {
                 <span className="block font-medium">{s.title}</span>
                 <span className="block text-xs text-stone-500">{s.text}</span>
               </span>
-              <ChevronIcon className="size-4 text-stone-400" />
+              <ChevronIcon className="size-4 text-stone-500" />
             </Link>
           </li>
         ))}

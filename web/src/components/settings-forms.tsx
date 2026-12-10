@@ -115,7 +115,7 @@ export function VacationForm() {
 export function DeleteVacation({ id }: { id: string }) {
   const [pending, start] = useTransition();
   return (
-    <button className="text-xs text-stone-400 hover:text-rose-600" disabled={pending} onClick={() => start(async () => void (await deleteVacation(id)))}>
+    <button className="text-xs text-stone-500 hover:text-rose-600" disabled={pending} onClick={() => start(async () => void (await deleteVacation(id)))}>
       Löschen
     </button>
   );

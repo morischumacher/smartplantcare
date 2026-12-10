@@ -521,7 +521,7 @@ function PlantTooltip({
             ))}
           </ul>
         )}
-        <button onClick={onClose} className="absolute top-1 right-1 hidden rounded p-1 text-stone-400 [@media(hover:none)]:block" aria-label="Schließen">
+        <button onClick={onClose} className="absolute top-1 right-1 hidden rounded p-1 text-stone-500 [@media(hover:none)]:block" aria-label="Schließen">
           ×
         </button>
       </div>

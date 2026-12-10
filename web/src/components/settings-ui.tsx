@@ -12,7 +12,7 @@ export function SettingsRow({ href, title, detail, warn, icon }: { href: string;
         <span className="block font-medium">{title}</span>
         <span className={`block truncate text-sm ${warn ? "text-amber-700 dark:text-amber-300" : "text-stone-500"}`}>{detail}</span>
       </span>
-      <ChevronIcon className="size-4 shrink-0 text-stone-400" />
+      <ChevronIcon className="size-4 shrink-0 text-stone-500" />
     </Link>
   );
 }

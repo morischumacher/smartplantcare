@@ -36,7 +36,7 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
             aria-label="Menge in ml"
           />
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-stone-400">ml</span>
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-stone-500">ml</span>
         </div>
         <button className="btn" disabled={pending || !amount}>{pending ? "…" : "Gegossen"}</button>
       </div>
@@ -138,13 +138,13 @@ export function WateringHistory({ items }: { items: { id: string; ts: string; am
             aria-pressed={w.runoff}
             title={w.runoff ? "Markiert: Wasser lief unten raus. Tippen zum Entfernen." : "Lief Wasser unten raus? Tippen zum Markieren."}
             onClick={() => start(async () => void (await setWateringRunoff(w.id, !w.runoff)))}
-            className={`rounded-full px-2 text-xs transition ${w.runoff ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200" : "text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800"}`}
+            className={`rounded-full px-2 text-xs transition ${w.runoff ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200" : "text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"}`}
           >
             {w.runoff ? "lief raus" : "lief raus?"}
           </button>
           <span className="ml-auto">
             <ConfirmButton
-              className="text-xs text-stone-400 hover:text-rose-600"
+              className="text-xs text-stone-500 hover:text-rose-600"
               disabled={pending}
               question="Eintrag löschen?"
               onConfirm={() => start(async () => void (await deleteWatering(w.id)))}

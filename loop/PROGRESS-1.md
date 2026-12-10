@@ -199,3 +199,11 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - Name nach PLAN §1 (E13): „Plant Care“ statt „Mo'sSmartPlantCare“ in Kopfzeile, Titel, Manifest, Test-Push; Test.
 - Gegenprobe Name-Test (beim ersten Lauf grün): alter Kurzname im Manifest ⇒ genau dieser Test rot. E2E gibt jetzt je
   axe-Fund Farbpaar/Verhältnis/Selektor aus (Grundlage für die Kontrast-Behebung).
+
+### I19 (2026-12-10) – Kontrast und Landmarken (axe)
+- Auswertung der axe-Details (615 Kontrast-Funde): fast alle `#7a7568` (stone-500, Zweittext) – liegt genau in der Mitte,
+  zu dunkel im Dunklen (bis 3,03:1) und zu hell im Hellen (3,91:1). Fix: stone-500 hell `#68635a` (min. 5,09:1 auf allen
+  gemessenen hellen Flächen), im Dunkeln `#a09b8e` (min. 5,03:1); 19× `text-stone-400` (2,61:1 auf Weiß) → `text-stone-500`;
+  dunkler Knopf: weiße Schrift auf `#348152` (4,76:1) statt `#0b2115` (3,54:1), Hover dunkler statt heller.
+- `region` (30): Tab-Leiste unten ist jetzt `<nav aria-label="Hauptnavigation">`; `select-name` (8): Pflanzenart-Auswahl
+  mit `aria-label`.

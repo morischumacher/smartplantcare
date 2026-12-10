@@ -156,7 +156,7 @@ export function PlantForm({
         <legend className="label">Bodenfeuchte-Ziel (%)</legend>
         <div className="flex items-center gap-2">
           <input className="input" name="moisture_min" type="number" min="0" max="100" defaultValue={plant?.moisture_min ?? 20} aria-label="Minimum" />
-          <span className="text-stone-400">bis</span>
+          <span className="text-stone-500">bis</span>
           <input className="input" name="moisture_max" type="number" min="0" max="100" defaultValue={plant?.moisture_max ?? 50} aria-label="Maximum" />
         </div>
         <p className="mt-1 text-xs text-stone-500">Unter dem Minimum wird gegossen, bis zum Maximum aufgefüllt.</p>
@@ -199,7 +199,7 @@ export function PlantForm({
                 <input type="checkbox" name="sensor_ids" value={s.id} defaultChecked={plant?.sensor_ids.includes(s.id)} className="size-5 accent-emerald-600" />
                 <span>
                   {s.name}
-                  {s.taken_by && <span className="block text-xs text-stone-400">steckt gerade in „{s.taken_by}“ – wird umgezogen</span>}
+                  {s.taken_by && <span className="block text-xs text-stone-500">steckt gerade in „{s.taken_by}“ – wird umgezogen</span>}
                 </span>
               </label>
             ))}

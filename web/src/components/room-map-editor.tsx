@@ -387,7 +387,7 @@ export function RoomMapEditor({
           <details className="group">
             <summary className="card flex cursor-pointer list-none items-center justify-between p-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
               Fotos, Scan und KI-Grundriss
-              <ChevronIcon className="size-4 text-stone-400 transition group-open:rotate-90" />
+              <ChevronIcon className="size-4 text-stone-500 transition group-open:rotate-90" />
             </summary>
             <div className="mt-4 space-y-4">{tools}</div>
           </details>
@@ -653,7 +653,7 @@ function ManualStart({ onStart }: { onStart: (w: number, d: number) => void }) {
       <p className="mb-2 text-xs text-stone-500">Oder ohne KI: Rechteck mit Maßen</p>
       <div className="flex gap-2">
         <input className="input" value={w} onChange={(e) => setW(e.target.value)} aria-label="Breite in m" />
-        <span className="self-center text-stone-400">×</span>
+        <span className="self-center text-stone-500">×</span>
         <input className="input" value={d} onChange={(e) => setD(e.target.value)} aria-label="Tiefe in m" />
         <button className="btn-ghost" onClick={() => onStart(Number(w.replace(",", ".")) || 4, Number(d.replace(",", ".")) || 3.5)}>
           Los
@@ -777,7 +777,7 @@ function RoomScan({
 
   return (
     <div className="card space-y-3 p-4 text-sm">
-      <h2 className="font-medium">iPhone-Scan <span className="font-normal text-stone-400">(optional)</span></h2>
+      <h2 className="font-medium">iPhone-Scan <span className="font-normal text-stone-500">(optional)</span></h2>
       <p className="text-xs text-stone-500">
         Aus einer LiDAR-App (z. B. ezSpace, Polycam, magicplan). <strong>IFC</strong> wird exakt übernommen; PDF, Bild oder Screenshot
         liest die KI. Heizungen und Pflanzen kommen in beiden Fällen aus den Fotos.

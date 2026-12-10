@@ -20,7 +20,7 @@
   --color-stone-200: #e3e0d5;
   --color-stone-300: #cfcbbd;
   --color-stone-400: #a5a091;
-  --color-stone-500: #7a7568;
+  --color-stone-500: #68635a; /* Zweittext: ≥ 4,5:1 auf allen hellen Flächen (axe) */
   --color-stone-600: #5c584d;
   --color-stone-700: #45423a;
   --color-stone-800: #2e2c27;
@@ -86,6 +86,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --halo-text: #143a24;
+    /* Zweittext im Dunkeln heller: ≥ 4,5:1 auf allen dunklen Flächen (axe, 2026-12-10) */
+    --color-stone-500: #a09b8e;
   }
 }
 
@@ -130,7 +132,7 @@ h1,
 }
 
 .btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white pressable select-none hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 dark:bg-emerald-500 dark:text-emerald-950 dark:hover:bg-emerald-400;
+  @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white pressable select-none hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 dark:bg-emerald-500 dark:text-white dark:hover:bg-emerald-600;
 }
 
 .btn-ghost {

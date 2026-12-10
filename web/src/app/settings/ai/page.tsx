@@ -115,7 +115,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
     <div className="card p-4">
       <p className="text-xs text-stone-500">{label}</p>
       <p className="mt-1 font-display text-xl tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-stone-400">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
     </div>
   );
 }

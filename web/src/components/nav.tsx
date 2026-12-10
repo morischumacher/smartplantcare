@@ -90,7 +90,8 @@ export function TabBar() {
   const path = usePathname();
   if (path === "/login") return null;
   return (
-    <div
+    <nav
+      aria-label="Hauptnavigation"
       className="bar-material fixed inset-x-0 bottom-0 z-40 border-t border-stone-200/80 sm:hidden dark:border-stone-800"
       style={{ paddingBottom: "env(safe-area-inset-bottom)", viewTransitionName: "tab-bar" }}
     >
@@ -110,6 +111,6 @@ export function TabBar() {
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 }
