@@ -25,7 +25,7 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 | – | (alle Startfragen am 2026-12-10 mit Voreinstellung bestätigt) | – |
 
 ## Checkliste für Moritz (Anbieter-Klicks)
-1. **Supabase → Projekt → Authentication → Sign In / Providers** *(Menüpfad aus dem Gedächtnis, unsicher)*: „Allow new users to sign up“ **aus**. Erfolg: Workflow „Live“ wird grün.
+1. **Supabase → Projekt → Authentication → (Configuration) Sign In / Providers**, oben „User Signups“ (belegt: Supabase-Doku „General configuration“, 2026-12-10; Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/auth/providers`): „Allow new users to sign up“ **aus**, „Allow anonymous sign-ins“ aus lassen, speichern. Erfolg: Workflow „Live“ wird grün.
 2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Variables → New repository variable**: Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key aus Supabase (Project Settings → API Keys; ist öffentlich). Erfolg: Workflow „Live“ läuft durch.
 3. **GitHub → Settings → Rules → Rulesets → New branch ruleset** für `main`: Pflicht-Check `check`, kein Force-Push, keine Löschung, Pull Request nötig (öffentliches Repo ⇒ kostenlos). Erfolg: Push auf `main` wird abgelehnt.
 
