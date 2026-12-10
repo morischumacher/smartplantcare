@@ -31,6 +31,18 @@ export default async function globalSetup(config: FullConfig) {
     if (!(created.status === 422 && /exists/.test(code))) throw new Error(`Test-Konto: Status ${created.status} ${code}`);
   }
 
+  // Vorbedingung: Anmeldung direkt gegen Supabase (mit dem Schlüssel, den auch die App nutzt).
+  const pub = env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+  const direct = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: pub, "Content-Type": "application/json" },
+    body: JSON.stringify(E2E_USER),
+  });
+  if (!direct.ok) {
+    const body = (await direct.json().catch(() => ({}))) as { error_code?: string; code?: string; msg?: string };
+    throw new Error(`Direkte Anmeldung: Status ${direct.status} ${body.error_code ?? body.code ?? ""} ${(body.msg ?? "").slice(0, 120)}`);
+  }
+
   const get = async (path: string) => {
     const res = await fetch(`${url}/rest/v1/${path}`, { headers: h });
     if (!res.ok) throw new Error(`${path}: Status ${res.status}`);
