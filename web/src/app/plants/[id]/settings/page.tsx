@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { archivePlant } from "@/app/actions";
 import { DeletePlantButton, PlantForm, RepotForm } from "@/components/plant-forms";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getPlant, getRooms, getSensors, getSpeciesList } from "@/lib/data";
 import { SOIL_TYPES, date, isUuid, num } from "@/lib/format";
 import { sensorOptions } from "@/lib/sensors";
@@ -20,7 +20,7 @@ export default function PlantSettingsPage({ params }: PageProps<"/plants/[id]/se
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl">
-        <Suspense fallback={<Skeleton className="h-[40rem]" />}>
+        <Suspense fallback={<Loader className="h-[40rem]" />}>
           <Settings params={params} />
         </Suspense>
       </div>

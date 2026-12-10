@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RoomForm } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getRooms, getSensors } from "@/lib/data";
 import { PageTransition } from "@/components/page-transition";
 
@@ -13,7 +13,7 @@ export default function RoomsSettingsPage() {
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-5">
         <SettingsHeader title="Räume">Pflanzen in einem Raum teilen sich das Raumklima. Pro Raum misst ein Hygrometer Luftfeuchte und Temperatur.</SettingsHeader>
-        <Suspense fallback={<Skeleton className="h-64" />}>
+        <Suspense fallback={<Loader className="h-64" />}>
           <Rooms />
         </Suspense>
       </div>

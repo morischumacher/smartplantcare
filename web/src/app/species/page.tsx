@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SpeciesBrowser } from "@/components/species-ui";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getSpeciesList } from "@/lib/data";
 import { PageTransition } from "@/components/page-transition";
 
@@ -17,7 +17,7 @@ export default function SpeciesPage() {
             Pflegeprofile mit Zielwerten – sie sind die Startwerte für neue Pflanzen. Fehlt eine Art, such danach und lass sie von der KI anlegen.
           </p>
         </div>
-        <Suspense fallback={<Skeleton className="h-96" />}>
+        <Suspense fallback={<Loader className="h-96" />}>
           <List />
         </Suspense>
       </div>

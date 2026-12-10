@@ -315,3 +315,27 @@ h1,
     transition-property: opacity, content-visibility;
   }
 }
+
+/* Lader L2 (components/loader.tsx, Mo’s Standard E1): erst nach --mos-loader-delay sichtbar (kein Flackern bei
+   schnellen Antworten), bei reduzierter Bewegung das stille Zeichen statt der Animation. */
+.mos-loader {
+  opacity: 0;
+  animation: mos-loader-in var(--mos-dur-2) var(--mos-ease) var(--mos-loader-delay) forwards;
+}
+.mos-loader .still {
+  display: none;
+}
+@keyframes mos-loader-in {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mos-loader .anim { display: none; }
+  .mos-loader .still {
+    display: block;
+  }
+  .mos-loader {
+    animation-duration: 0ms;
+  }
+}

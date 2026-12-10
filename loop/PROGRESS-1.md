@@ -16,7 +16,8 @@
 | P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
 | P11 E2E + axe (M7) | ✓ | 122 E2E in der CI: 15 Seiten × handy/laptop angemeldet, CSP, Überlauf mit Ersatzschrift, Cookies; **axe 0 Verstöße in allen 60 Ansichten, Pflicht** (I19/I20, Gegenprobe Branch `claude/gegenprobe-axe`) |
 | P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
-| P13–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
+| P14–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
@@ -209,3 +210,12 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   mit `aria-label`.
 - Ergebnis CI (6a2aceb): **0 von 60 Ansichten mit Verstößen**. axe ab jetzt Pflicht (`expect(ids).toEqual([])`).
 - Gegenprobe axe (Branch `claude/gegenprobe-axe`, alter Zweittext `#7a7568` hell): CI **rot, 29 Tests** (die hellen axe-Tests); `a6311cb` mit Fix: 122/122 grün.
+
+### I21 (2026-12-10) – Lader L2
+- Vorher: graue pulsierende Skelette (`Skeleton`, 16 Stellen) und pulsierende Texte bei KI-Schritten. Jetzt **ein** Lader
+  `Loader` (L2 „Wachsen“ nach `design/prototyp.html` der Homebase, Blatt-Form, Farbe Grün), mit Text, `role="status"`;
+  reservierte Höhe bleibt (`className`). Test `loader.test.ts`: vorher 3 rot, jetzt grün.
+- Selbst angesehen (Komponente einzeln gerendert, Bilder bei 100/700/1100/1700 ms): unsichtbar bis 300 ms, dann Umriss
+  und wachsende Ringe mit Text.
+- *Auslegung:* „mindestens 600 ms sichtbar“ lässt sich bei Suspense-Platzhaltern nicht erzwingen (React tauscht sie,
+  sobald die Daten da sind); gilt für Abläufe, die die App selbst steuert. Knöpfe mit „…“ statt Verb ⇒ P15.

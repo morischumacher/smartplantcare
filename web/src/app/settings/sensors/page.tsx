@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SensorForm, UnignoreSensor } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
-import { Empty, Skeleton } from "@/components/ui";
+import { Empty } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getIgnoredSensors, getRooms, getSensors } from "@/lib/data";
 import { relTime } from "@/lib/format";
 import { silentSensors } from "@/lib/sensors";
@@ -18,7 +19,7 @@ export default function SensorsPage() {
         <SettingsHeader title="Sensoren">
           Neue Sensoren tauchen automatisch auf, sobald das Gateway sie empfängt. Gib ihnen einen Namen, den du am Sensor wiedererkennst. Welcher Sensor in welcher Pflanze steckt, legst du bei der Pflanze unter „Bearbeiten“ fest. Sensoren, die nicht dir gehören (z. B. beim Nachbarn), kannst du ignorieren.
         </SettingsHeader>
-        <Suspense fallback={<Skeleton className="h-64" />}>
+        <Suspense fallback={<Loader className="h-64" />}>
           <Sensors />
         </Suspense>
         <Suspense>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { NotifyForm } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getNotifySettings } from "@/lib/data";
 import { PageTransition } from "@/components/page-transition";
 
@@ -21,7 +21,7 @@ export default function NotificationsPage() {
           <li>In ntfy auf „+“ tippen und das kopierte Topic abonnieren</li>
           <li>„Test senden“ – die Nachricht sollte in ntfy ankommen</li>
         </ol>
-        <Suspense fallback={<Skeleton className="h-40" />}>
+        <Suspense fallback={<Loader className="h-40" />}>
           <Form />
         </Suspense>
       </div>

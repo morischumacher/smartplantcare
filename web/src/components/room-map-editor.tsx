@@ -19,6 +19,7 @@ import { CameraIcon, ChevronIcon, SparkIcon } from "@/components/icons";
 import { SpeciesSelect } from "@/components/species-ui";
 import { uploadPhoto, uploadScan } from "@/lib/image";
 import type { Candidate, CandidateSuggestion, FloorPlan, PlantSummary, Species } from "@/lib/types";
+import { Loader } from "@/components/loader";
 
 type Pos = { x: number; y: number; h?: number | null };
 type Positions = Record<string, Pos | null>;
@@ -209,7 +210,7 @@ export function RoomMapEditor({
             Pflanzen neu suchen
           </button>
         )}
-        {busy && <p className="animate-pulse text-xs text-stone-500">{busy}</p>}
+        {busy && <Loader inline label={busy} />}
         {photos.length === 0 && <p className="text-xs text-stone-500">Dafür zuerst Raumfotos hochladen.</p>}
         <p className="text-xs text-stone-500">
           Erkennt dabei auch Pflanzen, die noch nicht angelegt sind

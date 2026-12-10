@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DeleteVacation, SitterList, VacationForm } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getSummary, getVacations } from "@/lib/data";
 import { date } from "@/lib/format";
 import { sitterText } from "@/lib/sitter";
@@ -17,7 +17,7 @@ export default function VacationPage() {
         <SettingsHeader title="Urlaub">
           In dieser Zeit fließt Gießen nicht ins Lernen ein und es kommen nur kritische Benachrichtigungen. Wer für dich gießt, bekommt die Gießliste – per WhatsApp, Mail oder ausgedruckt.
         </SettingsHeader>
-        <Suspense fallback={<Skeleton className="h-64" />}>
+        <Suspense fallback={<Loader className="h-64" />}>
           <Vacation />
         </Suspense>
       </div>

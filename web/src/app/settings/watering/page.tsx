@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { WateringDaysForm } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getCareSettings } from "@/lib/data";
 import { PageTransition } from "@/components/page-transition";
 
@@ -17,7 +17,7 @@ export default function WateringDaysPage() {
           Pflanze Wasser, die nicht bis zum nächsten Gießtag durchhält – und zwar so viel, dass sie möglichst lange reicht. Eine
           Pflanze, die vorher zu trocken würde, bekommt einen Extra-Hinweis. Keinen Tag gewählt = wie bisher.
         </SettingsHeader>
-        <Suspense fallback={<Skeleton className="h-32" />}>
+        <Suspense fallback={<Loader className="h-32" />}>
           <Form />
         </Suspense>
       </div>

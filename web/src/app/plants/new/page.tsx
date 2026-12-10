@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PlantForm } from "@/components/plant-forms";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getRooms, getSensors, getSpeciesList } from "@/lib/data";
 import { sensorOptions } from "@/lib/sensors";
 import { PageTransition } from "@/components/page-transition";
@@ -14,7 +14,7 @@ export default function NewPlantPage() {
       <div className="mx-auto max-w-2xl">
         <h1 className="mb-5">Neue Pflanze</h1>
         <div className="card p-5">
-          <Suspense fallback={<Skeleton className="h-96" />}>
+          <Suspense fallback={<Loader className="h-96" />}>
             <Form />
           </Suspense>
         </div>
