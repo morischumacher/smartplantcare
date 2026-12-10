@@ -19,7 +19,7 @@
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
-Etappe 1 als Pull Request #6 (Moritz merged). Danach **zuerst P20** (Frist), dann Etappe 2: P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
+PR #6, #7, #8 gemergt. Als Nächstes Etappe 2b: P12 Design (`vendor/mos-design/`, Tokens, Kontrast) zusammen mit axe → 0 (P11), dann P13 Lader L2 und P21/F39. Vorher (erledigt): P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
 CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mit Fake-Daten (Login-Konto per Admin-API).
 
 ## Fragen an Moritz (mit Voreinstellung)
@@ -181,3 +181,9 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - axe (Standard-Regelsatz), 15 Seiten × 2 Größen × hell/dunkel = 60 Ansichten, **keine ohne Verstoß**:
   `color-contrast` in 59, `region` (Inhalt außerhalb von Landmarken) in 30, `select-name` (Auswahl ohne Namen) in 8.
   Schwelle bleibt 0 (F1); die Tests melden bis dahin nur. Kontrast hängt am Design-Umbau (P12), daher dort beheben.
+
+### I17 (2026-12-10) – PR #8 gemergt
+- Merge 11:52 UTC (von Moritz geöffnet, ohne Beschreibung), CI auf `main` grün (`287acb5`).
+- Moritz nach dem Deploy: gegossen und eingetragen (Server Action mit `requireUser()` + CSP im Echtbetrieb ✓),
+  durchgeklickt, „passt alles“. Nicht ausdrücklich bestätigt: HEIC-Upload, IFC-Scan, Wikimedia-Bilder – Restrisiko,
+  bis Moritz sie einmal nutzt (Symptom wäre „Refused to …“ in der Konsole).
