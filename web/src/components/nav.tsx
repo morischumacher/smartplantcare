@@ -43,7 +43,6 @@ function LanguageSwitch() {
       type="button"
       disabled={pending}
       lang={other}
-      aria-label={other === "en" ? "English" : "Deutsch"}
       title={m.nav.language}
       onClick={() => start(async () => {
         await setLocale(other);
@@ -52,6 +51,7 @@ function LanguageSwitch() {
       className="pressable rounded-full px-3 py-1.5 font-medium text-stone-500 uppercase hover:bg-stone-200/60 dark:hover:bg-stone-800"
     >
       {other}
+      <span className="sr-only"> – {other === "en" ? "English" : "Deutsch"}</span>
     </button>
   );
 }
