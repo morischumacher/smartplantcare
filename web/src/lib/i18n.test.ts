@@ -39,9 +39,7 @@ test("de und en: gleiche Schlüssel, keine leeren Texte, gleiche Platzhalter", (
 const PENDING = new Set<string>([
   "src/app/actions.ts",
   "src/app/settings/ai/page.tsx",
-  "src/components/candidates.tsx",
   "src/components/floor-plan.tsx",
-  "src/components/photos.tsx",
   "src/components/plant-forms.tsx",
   "src/components/room-map-editor.tsx",
   "src/components/settings-forms.tsx",
