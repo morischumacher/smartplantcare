@@ -8,12 +8,19 @@
 | P2 Prüfbefehl | ~ | `make check` grün; Gegenprobe je Stufe rot (I2); Format-Stufe fehlt noch |
 | P3 CI | ~ | `.github/workflows/ci.yml`; CI-Lauf siehe I2; Branch-Schutz = Checkliste Moritz |
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
-| P5–P19 | offen | – |
+| P5 Logs | offen | – |
+| P6 Signups aus (L-6) | ~ | lokal aus (`config.toml`), Test `backend/tests/auth.int.test.mjs` in CI; gehostet: Workflow „Live“ wartet auf Variable (Checkliste) |
+| P7–P19 | offen | – |
 
 ## Fragen an Moritz (mit Voreinstellung)
 | # | Frage | Voreinstellung |
 |---|---|---|
 | – | (alle Startfragen am 2026-12-10 mit Voreinstellung bestätigt) | – |
+
+## Checkliste für Moritz (Anbieter-Klicks)
+1. **Supabase → Projekt → Authentication → Sign In / Providers** *(Menüpfad aus dem Gedächtnis, unsicher)*: „Allow new users to sign up“ **aus**. Erfolg: Workflow „Live“ wird grün.
+2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Variables → New repository variable**: Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key aus Supabase (Project Settings → API Keys; ist öffentlich). Erfolg: Workflow „Live“ läuft durch.
+3. **GitHub → Settings → Rules → Rulesets → New branch ruleset** für `main`: Pflicht-Check `check`, kein Force-Push, keine Löschung, Pull Request nötig (öffentliches Repo ⇒ kostenlos). Erfolg: Push auf `main` wird abgelehnt.
 
 ## Neue Abhängigkeiten
 | Paket | Grund |
@@ -33,3 +40,11 @@
   Firmware (Exit-Code 1). Ein eigener Test war zuerst rot aus falschem Grund (Pfad `secrets.yaml` ist selbst
   verboten) – Testpfad korrigiert.
 - Keine neue Abhängigkeit (gitleaks als gepinntes Binary, nicht als Paket).
+
+### I3 (2026-12-10) – L-6 Registrierung, Zugriff ohne Anmeldung
+- Lokal `[auth.email] enable_signup = false` (war `true`). Integrationstest gegen lokales Supabase (CLI 3.5.0,
+  gepinnt über `npx`): `/auth/v1/settings` meldet `disable_signup`, `signUp` scheitert, 7 Tabellen liefern ohne
+  Anmeldung nichts. Stufe `check-integration`: ohne Docker übersprungen, in der CI Pflicht (`REQUIRE_DOCKER=1`) –
+  *Auslegung*: die Cloud-Sitzung hat keinen Docker-Daemon, der Prüfbefehl bleibt derselbe.
+- Gehostet: Workflow „Live“ (täglich) liest `disable_signup` ohne Konto; braucht die Variable aus der Checkliste.
+- Gegenprobe: Branch `claude/gegenprobe-signup` mit `enable_signup = true` (siehe I3-Ergebnis).

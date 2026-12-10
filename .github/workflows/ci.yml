@@ -20,5 +20,7 @@ jobs:
       - run: npm ci
         working-directory: web
       - run: make check
+        env:
+          REQUIRE_DOCKER: "1"
       - run: npm audit --audit-level=high
         working-directory: web
