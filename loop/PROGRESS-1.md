@@ -8,7 +8,7 @@
 | P2 Prüfbefehl | ~ | `make check` grün; Gegenprobe je Stufe rot (I2); Format-Stufe fehlt noch |
 | P3 CI | ~ | `.github/workflows/ci.yml`; CI-Lauf siehe I2; Branch-Schutz = Checkliste Moritz |
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
-| P5 Logs | offen | – |
+| P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
 | P6 Signups aus (L-6) | ~ | lokal aus (`config.toml`), Test `backend/tests/auth.int.test.mjs` in CI; gehostet: Workflow „Live“ wartet auf Variable (Checkliste) |
 | P7–P19 | offen | – |
 
@@ -60,3 +60,10 @@
 - `@supabase/supabase-js@2.118.0` (= Web-Lockfile), `@anthropic-ai/sdk@1.14.0` (neueste 1.x, die ≥ 2 Wochen alt ist;
   `fallbacks` in `messages.d.ts` vorhanden). *Hinweis für Moritz:* nach dem Merge laufen die Edge Functions mit
   diesen Versionen (bisher die jeweils neueste 1.x/2.x) – einmal Foto-Check ausprobieren.
+
+### I5 (2026-12-10) – Logger mit Allowlist (M6)
+- Vorher: `console.error` mit ganzen Fehlerobjekten, Anthropic-Fehlertexten und dem Antworttext von ntfy (kann
+  Pflanzennamen enthalten). Jetzt nur noch `logError(event, {fn, status, code, error})` → eine JSON-Zeile ohne Meldung.
+- Test „keine Edge Function loggt an log.ts vorbei“ war rot (12 Stellen), danach grün. Gegenprobe: Meldung absichtlich
+  ins Log ⇒ 3 Tests rot. Web-App loggt nicht (`console.` kommt in `web/src` nicht vor).
+- Antworten an Clients enthalten nur feste Texte (`HttpError` mit eigenen Meldungen, sonst „internal error“).

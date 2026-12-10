@@ -21,6 +21,7 @@ import { logUsage } from "../_shared/ai-usage.ts";
 import { HttpError, isSignedIn, json, loadImageForAi, type AiImage, loadScan } from "../_shared/images.ts";
 import { dedupeDetections } from "../_shared/candidates.ts";
 import { matchSpecies } from "../_shared/species.ts";
+import { logError } from "../_shared/log.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -389,10 +390,10 @@ Deno.serve(async (req) => {
     if (e instanceof HttpError) return json(e.status, { error: e.message });
     if (e instanceof Anthropic.RateLimitError) return json(503, { error: "AI rate limit, try again later" });
     if (e instanceof Anthropic.APIError) {
-      console.error("anthropic error", e.status, e.message);
+      logError("anthropic_error", { fn: "plan-room", status: e.status });
       return json(502, { error: "AI request failed" });
     }
-    console.error("plan-room failed", e);
+    logError("failed", { fn: "plan-room", error: e });
     return json(500, { error: "internal error" });
   }
 });

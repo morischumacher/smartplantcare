@@ -18,6 +18,7 @@ import { plantDetail, roomDetail } from "../_shared/detail.ts";
 import { seasonTargets, winterNote } from "../_shared/season.ts";
 import { applyRoutine, wateringDays } from "../_shared/schedule.ts";
 import { type HourPoint, type PlantInput, type PlantSummary, type Pot, type PotPeriod, fillTarget, potVolumeL, summarize } from "../_shared/watering.ts";
+import { logError } from "../_shared/log.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -335,7 +336,7 @@ Deno.serve(async (req) => {
     }
     return json(200, summary);
   } catch (e) {
-    console.error("summary failed", e);
+    logError("failed", { fn: "summary", error: e });
     return json(500, { error: "database error" });
   }
 });

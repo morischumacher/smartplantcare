@@ -12,6 +12,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { logUsage } from "../_shared/ai-usage.ts";
 import { HttpError, isSignedIn, json, loadImageForAi } from "../_shared/images.ts";
 import { seasonOf } from "../_shared/watering.ts";
+import { logError } from "../_shared/log.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -172,10 +173,10 @@ Deno.serve(async (req) => {
     if (e instanceof HttpError) return json(e.status, { error: e.message });
     if (e instanceof Anthropic.RateLimitError) return json(503, { error: "AI rate limit, try again later" });
     if (e instanceof Anthropic.APIError) {
-      console.error("anthropic error", e.status, e.message);
+      logError("anthropic_error", { fn: "analyze-photo", status: e.status });
       return json(502, { error: "AI analysis failed" });
     }
-    console.error("analyze-photo failed", e);
+    logError("failed", { fn: "analyze-photo", error: e });
     return json(500, { error: "internal error" });
   }
 });
