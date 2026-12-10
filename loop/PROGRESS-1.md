@@ -15,6 +15,10 @@
 | P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
 | P9, P11–P19 | offen | – |
 
+## Nächster Schritt
+Etappe 1 als Pull Request #6 (Moritz merged). Danach Etappe 2: P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
+CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mit Fake-Daten (Login-Konto per Admin-API).
+
 ## Fragen an Moritz (mit Voreinstellung)
 | # | Frage | Voreinstellung |
 |---|---|---|
