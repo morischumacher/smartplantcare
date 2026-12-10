@@ -7,6 +7,7 @@ import { CameraIcon } from "@/components/icons";
 import { SpeciesImage, SpeciesSelect } from "@/components/species-ui";
 import { uploadPhoto } from "@/lib/image";
 import type { Box, Candidate, Species } from "@/lib/types";
+import { Loader } from "@/components/loader";
 
 // Review list for plants the AI spotted on room photos: confirm (optionally correcting name and
 // species), take a close-up to identify an uncertain one, or dismiss it.
@@ -194,7 +195,7 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
           Keine Pflanze / ignorieren
         </button>
       </div>
-      {step && <p className="animate-pulse text-xs text-stone-500">{step}</p>}
+      {step && <Loader inline label={step} />}
       <FormStatus state={state} />
     </div>
   );

@@ -5,9 +5,9 @@ SHELL := bash
 FAKE_ENV := NEXT_PUBLIC_SUPABASE_URL=$${NEXT_PUBLIC_SUPABASE_URL:-http://127.0.0.1:54321} \
 	NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-sb_publishable_fake}
 
-.PHONY: check check-secrets check-leaks check-backend check-scriptable check-firmware check-web check-integration hooks
+.PHONY: check check-secrets check-leaks check-design check-backend check-scriptable check-firmware check-web check-integration hooks
 
-check: check-secrets check-leaks check-backend check-scriptable check-firmware check-web check-integration
+check: check-secrets check-leaks check-design check-backend check-scriptable check-firmware check-web check-integration
 	@echo "check: alles grün"
 
 check-secrets:
@@ -17,6 +17,10 @@ check-secrets:
 check-leaks:
 	node --test 'tools/*.test.mjs'
 	node tools/check-leaks.mjs
+
+check-design:
+	node tools/check-design.mjs
+	node tools/make-icon.mjs
 
 check-backend:
 	cd backend && node --test 'supabase/functions/**/*.test.ts'

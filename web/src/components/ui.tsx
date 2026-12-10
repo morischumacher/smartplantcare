@@ -30,9 +30,6 @@ export function MoistureBar({ value, min, max, status }: { value: number | null;
   );
 }
 
-export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-2xl bg-stone-200/70 dark:bg-stone-800/70 ${className}`} />;
-}
 
 export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500 dark:border-stone-700">{children}</div>;

@@ -6,7 +6,7 @@ import { MapLegend } from "@/components/floor-plan";
 import { CandidateList } from "@/components/candidates";
 import { PlantList } from "@/components/plant-card";
 import { RoomMapEditor } from "@/components/room-map-editor";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getCandidates, getRoom, getSpeciesList, getSummary, signedUrls } from "@/lib/data";
 import { isUuid, num } from "@/lib/format";
 import type { FloorPlan } from "@/lib/types";
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/rooms/[id]">): Pr
 export default function RoomPage({ params }: PageProps<"/rooms/[id]">) {
   return (
     <PageTransition>
-      <Suspense fallback={<Skeleton className="h-[32rem]" />}>
+      <Suspense fallback={<Loader className="h-[32rem]" />}>
         <Room params={params} />
       </Suspense>
     </PageTransition>

@@ -25,7 +25,7 @@ export function SpeciesImage({ species, className = "" }: { species: Pick<Specie
 export function ImageCredit({ species }: { species: Species }) {
   if (!species.image_url) return null;
   return (
-    <p className="text-[11px] text-stone-400">
+    <p className="text-[11px] text-stone-500">
       Foto:{" "}
       <a href={species.image_source_url ?? "#"} target="_blank" rel="noreferrer" className="underline">
         {species.image_author ?? "Wikimedia Commons"}
@@ -163,15 +163,18 @@ export function SpeciesSelect({
   value,
   onChange,
   name,
+  label = "Pflanzenart",
 }: {
   species: Species[];
   value: string | null;
   onChange: (s: Species | null) => void;
   name?: string;
+  label?: string;
 }) {
   return (
     <select
       className="input"
+      aria-label={label}
       name={name}
       value={value ?? ""}
       onChange={(e) => onChange(species.find((s) => s.id === e.target.value) ?? null)}

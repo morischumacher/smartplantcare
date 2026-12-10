@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
 import { NAV_BACK } from "@/components/page-transition";
-import { BookIcon, ChevronIcon, GearIcon, HomeIcon, LeafIcon } from "@/components/icons";
+import { BookIcon, ChevronIcon, GearIcon, HomeIcon } from "@/components/icons";
+import { Mark } from "@/components/mark";
+import { RefreshButton } from "@/components/live-refresh";
 
 // Top bar on every size; on phones the sections move into a tab bar at the bottom (thumb reach,
 // like a native app), on larger screens they sit in the top bar.
@@ -38,10 +40,8 @@ const isActive = (path: string, href: string) => (href === "/" ? path === "/" ||
 function Logo({ className = "" }: { className?: string }) {
   return (
     <Link href="/" className={`mr-4 flex items-center gap-2 ${className}`}>
-      <span className="flex size-8 items-center justify-center rounded-full bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950">
-        <LeafIcon className="size-4.5" />
-      </span>
-      <span className="font-display text-lg font-medium tracking-tight">{"Mo's"}<span className="text-emerald-700 dark:text-emerald-400">SmartPlantCare</span></span>
+      <Mark size={32} />
+      <span className="font-display text-lg font-medium tracking-tight">Plant Care</span>
     </Link>
   );
 }
@@ -77,7 +77,10 @@ export function Nav() {
               </Link>
             ))}
           </div>
-          <form action={signOut} className="ml-auto hidden sm:block">
+          <div className="ml-auto">
+            <RefreshButton />
+          </div>
+          <form action={signOut} className="hidden sm:block">
             <button className="pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800">Abmelden</button>
           </form>
         </>
@@ -91,7 +94,8 @@ export function TabBar() {
   const path = usePathname();
   if (path === "/login") return null;
   return (
-    <div
+    <nav
+      aria-label="Hauptnavigation"
       className="bar-material fixed inset-x-0 bottom-0 z-40 border-t border-stone-200/80 sm:hidden dark:border-stone-800"
       style={{ paddingBottom: "env(safe-area-inset-bottom)", viewTransitionName: "tab-bar" }}
     >
@@ -111,6 +115,6 @@ export function TabBar() {
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 }

@@ -107,7 +107,7 @@ function Panel({ title, unit, small, children }: { title: string; unit: string; 
   return (
     <div>
       <h3 className="mb-1 text-xs font-medium text-stone-500">
-        {title} <span className="text-stone-400">({unit})</span>
+        {title} <span className="text-stone-500">({unit})</span>
       </h3>
       <div className={small ? "h-36" : "h-56"}>
         <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>

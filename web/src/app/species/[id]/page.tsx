@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ImageCredit, SpeciesForm, SpeciesImage } from "@/components/species-ui";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getSpecies } from "@/lib/data";
 import { SOIL_TYPES, isUuid, num } from "@/lib/format";
 import { NAV_BACK, PageTransition } from "@/components/page-transition";
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/species/[id]">): 
 export default function SpeciesDetailPage({ params }: PageProps<"/species/[id]">) {
   return (
     <PageTransition>
-      <Suspense fallback={<Skeleton className="h-[30rem]" />}>
+      <Suspense fallback={<Loader className="h-[30rem]" />}>
         <Detail params={params} />
       </Suspense>
     </PageTransition>

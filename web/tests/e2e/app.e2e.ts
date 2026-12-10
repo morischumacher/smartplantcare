@@ -51,14 +51,24 @@ for (const path of PAGES) {
   });
 
   for (const scheme of ["light", "dark"] as const) {
-    // F1: Ziel 0 Verstöße. Bis die Oberfläche überarbeitet ist (P11/P15), wird gemessen und gemeldet, nicht verlangt.
-    test(`${path}: axe ${scheme} (Ausgangsmessung)`, async ({ page }, info) => {
+    // F1: 0 Verstöße (Standard-Regelsatz), Pflicht seit 2026-12-10.
+    test(`${path}: axe ${scheme} – 0 Verstöße`, async ({ page }, info) => {
       await page.emulateMedia({ colorScheme: scheme });
       await open(page, path);
       const result = await new AxeBuilder({ page }).analyze();
       const ids = result.violations.map((v) => `${v.id}×${v.nodes.length}`);
       info.annotations.push({ type: "axe", description: `${info.project.name} ${scheme} ${path}: ${ids.join(", ") || "0"}` });
       console.log(`AXE ${info.project.name} ${scheme} ${path} ${result.violations.length} ${ids.join(",")}`);
+      // Details für die Behebung: Farbpaar, Verhältnis und Selektor je Kontrast-Fund; Selektor je sonstigem Fund.
+      for (const v of result.violations) {
+        for (const n of v.nodes) {
+          const d = (n.any[0]?.data ?? {}) as { fgColor?: string; bgColor?: string; contrastRatio?: number };
+          const where = String(n.target[0]).slice(0, 90);
+          if (v.id === "color-contrast") console.log(`AXEC ${scheme} ${d.fgColor} ${d.bgColor} ${d.contrastRatio} ${where}`);
+          else console.log(`AXEN ${v.id} ${where}`);
+        }
+      }
+      expect(ids).toEqual([]);
     });
   }
 }

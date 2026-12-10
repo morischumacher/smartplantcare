@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RestorePlant } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
-import { Empty, Skeleton } from "@/components/ui";
+import { Empty } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getArchivedPlants } from "@/lib/data";
 import { date } from "@/lib/format";
 import { PageTransition } from "@/components/page-transition";
@@ -14,7 +15,7 @@ export default function ArchivePage() {
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-5">
         <SettingsHeader title="Archiv">Archivierte Pflanzen mit Verlauf und Fotos. Nach dem Zurückholen den Sensor neu zuordnen.</SettingsHeader>
-        <Suspense fallback={<Skeleton className="h-40" />}>
+        <Suspense fallback={<Loader className="h-40" />}>
           <Archive />
         </Suspense>
       </div>

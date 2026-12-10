@@ -87,3 +87,12 @@ for (const path of ["/login", "/"]) {
     });
   }
 }
+
+test("Name nach PLAN §1: „Plant Care“, ohne „Mo’s“ (Titel und Manifest)", async () => {
+  const html = await (await fetch(`${BASE}/login`)).text();
+  assert.match(html, /<title>[^<]*Plant Care[^<]*<\/title>/);
+  assert.doesNotMatch(html, /Mo['’]s ?Smart|Mo['’]sPlant/);
+  const manifest = await (await fetch(`${BASE}/manifest.webmanifest`)).json();
+  assert.equal(manifest.name, "Plant Care");
+  assert.equal(manifest.short_name, "Plant Care");
+});

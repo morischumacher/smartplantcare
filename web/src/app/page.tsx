@@ -4,7 +4,8 @@ import { AlertIcon, ChevronIcon, DropIcon, MapIcon, PlusIcon } from "@/component
 import { InstallHint } from "@/components/install-hint";
 import { RoomPlants } from "@/components/room-plants";
 import { QuickWater } from "@/components/watering";
-import { Empty, Skeleton } from "@/components/ui";
+import { Empty } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { getSensors, getSummary, getVacations } from "@/lib/data";
 import { silentSensors } from "@/lib/sensors";
 import { date, num, relTime } from "@/lib/format";
@@ -14,7 +15,7 @@ import { NAV_FORWARD, PageTransition } from "@/components/page-transition";
 export default function OverviewPage() {
   return (
     <PageTransition>
-      <Suspense fallback={<OverviewSkeleton />}>
+      <Suspense fallback={<OverviewLoading />}>
         <Overview />
       </Suspense>
     </PageTransition>
@@ -85,7 +86,7 @@ async function Overview() {
                 {p.recommended_ml ? (
                   <QuickWater plantId={p.id} ml={p.recommended_ml} />
                 ) : (
-                  <ChevronIcon className="size-4 shrink-0 text-stone-400" />
+                  <ChevronIcon className="size-4 shrink-0 text-stone-500" />
                 )}
               </li>
             ))}
@@ -107,7 +108,7 @@ async function Overview() {
                 : summary.routine.plants.map((p) => (p.ml ? `${p.name} ca. ${num(p.ml)} ml` : p.name)).join(" · ")}
             </span>
           </span>
-          <ChevronIcon className="size-4 shrink-0 text-stone-400" />
+          <ChevronIcon className="size-4 shrink-0 text-stone-500" />
         </Link>
       )}
 
@@ -137,7 +138,7 @@ function RoomSection({ room }: { room: RoomSummary }) {
         {room.id ? (
           <Link href={`/rooms/${room.id}`} transitionTypes={NAV_FORWARD} className="group flex items-center gap-1">
             <h2 className="h2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{room.name}</h2>
-            <ChevronIcon className="size-4 text-stone-400" />
+            <ChevronIcon className="size-4 text-stone-500" />
           </Link>
         ) : (
           <h2 className="h2">{room.name}</h2>
@@ -188,7 +189,7 @@ function Welcome({ hasRooms }: { hasRooms: boolean }) {
                 <span className="block font-medium">{s.title}</span>
                 <span className="block text-xs text-stone-500">{s.text}</span>
               </span>
-              <ChevronIcon className="size-4 text-stone-400" />
+              <ChevronIcon className="size-4 text-stone-500" />
             </Link>
           </li>
         ))}
@@ -197,13 +198,6 @@ function Welcome({ hasRooms }: { hasRooms: boolean }) {
   );
 }
 
-function OverviewSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Skeleton className="h-12 w-60" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-40" />)}
-      </div>
-    </div>
-  );
+function OverviewLoading() {
+  return <Loader className="min-h-96" label="Pflanzen werden geladen …" />;
 }

@@ -5,7 +5,8 @@ import { Suspense } from "react";
 import { SensorCharts } from "@/components/charts";
 import { CameraIcon, DropIcon, SunIcon, ThermoIcon } from "@/components/icons";
 import { PhotoTimeline, PhotoUpload } from "@/components/photos";
-import { MoistureBar, Skeleton, StatusPill } from "@/components/ui";
+import { MoistureBar, StatusPill } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { PendingWaterings, WateringForm, WateringHistory } from "@/components/watering";
 import { getHourly, getPhotos, getPlant, getSpecies, getSummary, getWaterings } from "@/lib/data";
 import { ImageCredit, SpeciesImage } from "@/components/species-ui";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/plants/[id]">): P
 export default function PlantPage({ params, searchParams }: PageProps<"/plants/[id]">) {
   return (
     <PageTransition>
-      <Suspense fallback={<PlantSkeleton />}>
+      <Suspense fallback={<PlantLoading />}>
         <Plant params={params} searchParams={searchParams} />
       </Suspense>
     </PageTransition>
@@ -284,12 +285,6 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function PlantSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Skeleton className="h-14 w-72" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28" />)}</div>
-      <Skeleton className="h-96" />
-    </div>
-  );
+function PlantLoading() {
+  return <Loader className="min-h-96" label="Pflanze wird geladen …" />;
 }

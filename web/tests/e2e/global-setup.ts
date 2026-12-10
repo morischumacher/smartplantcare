@@ -51,9 +51,10 @@ export default async function globalSetup(config: FullConfig) {
   const [plant] = await get("plants?select=id&limit=1");
   const [room] = await get("rooms?select=id&limit=1");
   const [species] = await get("species?select=id&limit=1");
+  const [sensor] = await get("sensors?select=id&type=eq.flower_care&limit=1");
   if (!plant || !room) throw new Error("Demo-Daten fehlen (demo.sql nicht eingespielt?)");
   mkdirSync("tests/e2e/.auth", { recursive: true });
-  writeFileSync("tests/e2e/.auth/ids.json", JSON.stringify({ plant: plant.id, room: room.id, species: species?.id ?? null }));
+  writeFileSync("tests/e2e/.auth/ids.json", JSON.stringify({ plant: plant.id, room: room.id, species: species?.id ?? null, sensor: sensor?.id ?? null }));
 
   const baseURL = config.projects[0].use.baseURL!;
   const browser = await chromium.launch();

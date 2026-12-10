@@ -14,12 +14,15 @@
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ✓ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP mit Nonce** je Aufruf (I13); E2E (I16): alle 15 Seiten angemeldet, beide Größen, 0 CSP-Verstöße |
 | P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
-| P11 E2E + axe (M7) | ~ | E2E-Gerüst grün (122 Tests, CI-Lauf I16): Laden, CSP, Überlauf mit Ersatzschrift, Cookies; **axe-Ausgangsmessung: 60/60 Ansichten mit Verstößen** – color-contrast 59, region 30, select-name 8 ⇒ Ziel 0 |
-| P12–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
-| **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
+| P11 E2E + axe (M7) | ✓ | 122 E2E in der CI: 15 Seiten × handy/laptop angemeldet, CSP, Überlauf mit Ersatzschrift, Cookies; **axe 0 Verstöße in allen 60 Ansichten, Pflicht** (I19/I20, Gegenprobe Branch `claude/gegenprobe-axe`) |
+| P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
+| P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
+| P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
+| P14–P19 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
-Etappe 1 als Pull Request #6 (Moritz merged). Danach **zuerst P20** (Frist), dann Etappe 2: P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
+PR #6, #7, #8 gemergt. Als Nächstes Etappe 2b: P12 Design (`vendor/mos-design/`, Tokens, Kontrast) zusammen mit axe → 0 (P11), dann P13 Lader L2 und P21/F39. Vorher (erledigt): P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
 CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mit Fake-Daten (Login-Konto per Admin-API).
 
 ## Fragen an Moritz (mit Voreinstellung)
@@ -181,3 +184,54 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - axe (Standard-Regelsatz), 15 Seiten × 2 Größen × hell/dunkel = 60 Ansichten, **keine ohne Verstoß**:
   `color-contrast` in 59, `region` (Inhalt außerhalb von Landmarken) in 30, `select-name` (Auswahl ohne Namen) in 8.
   Schwelle bleibt 0 (F1); die Tests melden bis dahin nur. Kontrast hängt am Design-Umbau (P12), daher dort beheben.
+
+### I17 (2026-12-10) – PR #8 gemergt
+- Merge 11:52 UTC (von Moritz geöffnet, ohne Beschreibung), CI auf `main` grün (`287acb5`).
+- Moritz nach dem Deploy: gegossen und eingetragen (Server Action mit `requireUser()` + CSP im Echtbetrieb ✓),
+  durchgeklickt, „passt alles“. Nicht ausdrücklich bestätigt: HEIC-Upload, IFC-Scan, Wikimedia-Bilder – Restrisiko,
+  bis Moritz sie einmal nutzt (Symptom wäre „Refused to …“ in der Konsole).
+
+### I18 (2026-12-10) – Design-Paket, Zeichen, Name
+- Moritz: HEIC-Upload vom iPhone funktioniert; alte Supabase-Schlüssel **deaktiviert** ⇒ P20 ✓ (Code + Abschalten).
+- `web/vendor/mos-design/` (tokens.css, marks.js, Lock) unverändert kopiert; `tools/check-design.mjs` + Gegenproben
+  (geänderte Datei ⇒ Lock rot; externes `url()` ⇒ Fund trotz passendem Lock). `web/vendor/package.json` (ESM) liegt
+  bewusst **außerhalb** von `mos-design/`, sonst bräche der Lock.
+- Zeichen: `Mark` (React) aus `marks.js`; `icon.svg` erzeugt `tools/make-icon.mjs` (vorher rot: altes Icon), Apple-Icon
+  aus derselben Quelle. Screenshots Login hell/dunkel selbst angesehen: Zeichen klar, Kachel grün.
+- Name nach PLAN §1 (E13): „Plant Care“ statt „Mo'sSmartPlantCare“ in Kopfzeile, Titel, Manifest, Test-Push; Test.
+- Gegenprobe Name-Test (beim ersten Lauf grün): alter Kurzname im Manifest ⇒ genau dieser Test rot. E2E gibt jetzt je
+  axe-Fund Farbpaar/Verhältnis/Selektor aus (Grundlage für die Kontrast-Behebung).
+
+### I19 (2026-12-10) – Kontrast und Landmarken (axe)
+- Auswertung der axe-Details (615 Kontrast-Funde): fast alle `#7a7568` (stone-500, Zweittext) – liegt genau in der Mitte,
+  zu dunkel im Dunklen (bis 3,03:1) und zu hell im Hellen (3,91:1). Fix: stone-500 hell `#68635a` (min. 5,09:1 auf allen
+  gemessenen hellen Flächen), im Dunkeln `#a09b8e` (min. 5,03:1); 19× `text-stone-400` (2,61:1 auf Weiß) → `text-stone-500`;
+  dunkler Knopf: weiße Schrift auf `#348152` (4,76:1) statt `#0b2115` (3,54:1), Hover dunkler statt heller.
+- `region` (30): Tab-Leiste unten ist jetzt `<nav aria-label="Hauptnavigation">`; `select-name` (8): Pflanzenart-Auswahl
+  mit `aria-label`.
+- Ergebnis CI (6a2aceb): **0 von 60 Ansichten mit Verstößen**. axe ab jetzt Pflicht (`expect(ids).toEqual([])`).
+- Gegenprobe axe (Branch `claude/gegenprobe-axe`, alter Zweittext `#7a7568` hell): CI **rot, 29 Tests** (die hellen axe-Tests); `a6311cb` mit Fix: 122/122 grün.
+
+### I21 (2026-12-10) – Lader L2
+- Vorher: graue pulsierende Skelette (`Skeleton`, 16 Stellen) und pulsierende Texte bei KI-Schritten. Jetzt **ein** Lader
+  `Loader` (L2 „Wachsen“ nach `design/prototyp.html` der Homebase, Blatt-Form, Farbe Grün), mit Text, `role="status"`;
+  reservierte Höhe bleibt (`className`). Test `loader.test.ts`: vorher 3 rot, jetzt grün.
+- Selbst angesehen (Komponente einzeln gerendert, Bilder bei 100/700/1100/1700 ms): unsichtbar bis 300 ms, dann Umriss
+  und wachsende Ringe mit Text.
+- *Auslegung:* „mindestens 600 ms sichtbar“ lässt sich bei Suspense-Platzhaltern nicht erzwingen (React tauscht sie,
+  sobald die Daten da sind); gilt für Abläufe, die die App selbst steuert. Knöpfe mit „…“ statt Verb ⇒ P15.
+
+### I22 (2026-12-10) – F39: aktuelle Daten ohne Handgriff (P21)
+- Migration `20261210130000_realtime_readings.sql`: `readings` in die Realtime-Publikation (geht mit dem Merge live;
+  RLS gilt für Realtime genauso). `components/live-refresh.tsx`: Realtime-INSERT ⇒ Neuladen (gebündelt 2 s), Rückkehr in
+  die App nach > 30 s ⇒ Neuladen, Ziehen nach unten (nur als installierte Web-App, ab 70 px), Knopf „Aktualisieren“ in
+  der Kopfzeile. `router.refresh()` lädt nur Server-Daten neu, Getipptes bleibt.
+- E2E `refresh.e2e.ts`: Realtime (Fake-Messwert per Admin-API), Sichtbarkeit, Knopf + Getipptes bleibt, Ziehen (CDP-Touch:
+  20 px ⇒ nichts, 160 px ⇒ Neuladen). Lokal ohne Docker nicht lauffähig ⇒ erster Lauf in der CI.
+- Erster CI-Lauf: 3 rot. Realtime abonnierte vor dem Laden der Sitzung ⇒ als „anonym“, RLS lieferte nichts (Fix:
+  `getSession` + `realtime.setAuth` vor `subscribe`). Ziehen: Testschalter vor Seitenaufbau gesetzt (Fix: Prüfung je
+  Berührung). Danach `136e2d5`: 129 grün, 1 übersprungen (Ziehen nur „handy“).
+
+### I23 (2026-12-10) – Gegenprobe F39
+- Branch `claude/gegenprobe-refresh` (ohne Realtime-Migration, Auslöser 10 px statt 70): CI rot, genau die 3 erwarteten
+  Tests (Realtime handy/laptop, Ziehen „kleine Bewegung nicht“). Branch darf gelöscht werden.

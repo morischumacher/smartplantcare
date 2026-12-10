@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { signOut } from "@/app/actions";
 import { ArchiveIcon, BellIcon, DropIcon, DoorIcon, SensorIcon, SparkIcon, SuitcaseIcon } from "@/components/icons";
 import { SettingsRow } from "@/components/settings-ui";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { summarize, usd } from "@/lib/ai-cost";
 import { getAiUsage, getArchivedPlants, getCareSettings, getNotifySettings, getRooms, getSensors, getVacations } from "@/lib/data";
 import { date } from "@/lib/format";
@@ -17,7 +17,7 @@ export default function SettingsPage() {
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-6">
         <h1>Einstellungen</h1>
-        <Suspense fallback={<Skeleton className="h-80" />}>
+        <Suspense fallback={<Loader className="h-80" />}>
           <Menu />
         </Suspense>
         <form action={signOut} className="sm:hidden">

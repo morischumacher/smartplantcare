@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SettingsHeader } from "@/components/settings-ui";
-import { Skeleton } from "@/components/ui";
+import { Loader } from "@/components/loader";
 import { summarize, usd } from "@/lib/ai-cost";
 import { AI_COPY_BUDGET } from "@/lib/ai-copy";
 import { getAiUsage } from "@/lib/data";
@@ -17,7 +17,7 @@ export default function AiCostPage() {
       <SettingsHeader title="KI-Kosten">
         Jeder KI-Aufruf (Foto-Check, Arten-Erkennung, Raumplan) wird mit seinen Tokens protokolliert. Hier siehst du, was die KI in den letzten {DAYS} Tagen gekostet hat und wie die App Tokens spart.
       </SettingsHeader>
-      <Suspense fallback={<Skeleton className="h-96" />}>
+      <Suspense fallback={<Loader className="h-96" />}>
         <Usage />
       </Suspense>
     </div>
@@ -115,7 +115,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
     <div className="card p-4">
       <p className="text-xs text-stone-500">{label}</p>
       <p className="mt-1 font-display text-xl tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-stone-400">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
     </div>
   );
 }
