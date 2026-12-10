@@ -17,7 +17,8 @@
 | P11 E2E + axe (M7) | ✓ | 122 E2E in der CI: 15 Seiten × handy/laptop angemeldet, CSP, Überlauf mit Ersatzschrift, Cookies; **axe 0 Verstöße in allen 60 Ansichten, Pflicht** (I19/I20, Gegenprobe Branch `claude/gegenprobe-axe`) |
 | P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
 | P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
-| P14–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
+| P14–P19 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
@@ -227,3 +228,10 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   der Kopfzeile. `router.refresh()` lädt nur Server-Daten neu, Getipptes bleibt.
 - E2E `refresh.e2e.ts`: Realtime (Fake-Messwert per Admin-API), Sichtbarkeit, Knopf + Getipptes bleibt, Ziehen (CDP-Touch:
   20 px ⇒ nichts, 160 px ⇒ Neuladen). Lokal ohne Docker nicht lauffähig ⇒ erster Lauf in der CI.
+- Erster CI-Lauf: 3 rot. Realtime abonnierte vor dem Laden der Sitzung ⇒ als „anonym“, RLS lieferte nichts (Fix:
+  `getSession` + `realtime.setAuth` vor `subscribe`). Ziehen: Testschalter vor Seitenaufbau gesetzt (Fix: Prüfung je
+  Berührung). Danach `136e2d5`: 129 grün, 1 übersprungen (Ziehen nur „handy“).
+
+### I23 (2026-12-10) – Gegenprobe F39
+- Branch `claude/gegenprobe-refresh` (ohne Realtime-Migration, Auslöser 10 px statt 70): CI rot, genau die 3 erwarteten
+  Tests (Realtime handy/laptop, Ziehen „kleine Bewegung nicht“). Branch darf gelöscht werden.
