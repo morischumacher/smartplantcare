@@ -1,6 +1,7 @@
 import { num, relTime } from "@/lib/format";
 import { fmt, type Locale } from "@/lib/i18n/locale";
 import { MESSAGES } from "@/lib/i18n/messages";
+import { hintText } from "@/lib/hints";
 import type { PlantSummary } from "@/lib/types";
 
 // Turns a plant's summary into the short list of things to do, used on cards and map tooltips.
@@ -30,8 +31,7 @@ export function plantTodos(p: PlantSummary, locale: Locale = "de"): Todo[] {
       todos.unshift({ level: "done", text: t.justWatered });
       continue;
     }
-    // Hinweise aus dem Backend kommen als fertiger deutscher Text (mit Werten) – Übersetzung bräuchte Parameter vom Backend.
-    todos.push({ level: h.severity === "warning" ? "urgent" : "info", text: h.message });
+    todos.push({ level: h.severity === "warning" ? "urgent" : "info", text: hintText(h, locale) });
   }
   return todos;
 }

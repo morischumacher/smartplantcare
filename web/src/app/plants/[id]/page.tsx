@@ -17,6 +17,7 @@ import { fmt } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
 import { getLocale, getMessages } from "@/lib/i18n/server";
 import { LightLabel } from "@/components/labels";
+import { hintText, photoRequestText } from "@/lib/hints";
 
 export async function generateMetadata({ params }: PageProps<"/plants/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -211,7 +212,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
                   key={h.code}
                   className={`rounded-xl p-3 text-sm ${h.severity === "warning" ? "bg-amber-50 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100" : "bg-sky-50 text-sky-900 dark:bg-sky-500/10 dark:text-sky-100"}`}
                 >
-                  {h.message}
+                  {hintText(h, locale)}
                 </div>
               ))}
             </section>
@@ -227,7 +228,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
           <PhotoUpload plantId={id} reason={s.photo_request?.reason ?? null} />
         </div>
         {s.photo_request && (
-          <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100">{s.photo_request.message}</p>
+          <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100">{photoRequestText(s.photo_request, locale)}</p>
         )}
         <PhotoTimeline key={photos[0]?.id ?? "none"} photos={photos} />
       </section>

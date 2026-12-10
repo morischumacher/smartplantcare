@@ -627,6 +627,23 @@ const de = {
     replaceScan: "Scan ersetzen",
     uploadScan: "Scan hochladen (IFC, PDF, Bild)",
   },
+  hint: {
+    just_watered: "Gerade gegossen – der Sensor zeigt den Anstieg in den nächsten Minuten.",
+    confirm_watering: "Gießen erkannt – bitte Menge eintragen, damit die App daraus lernt.",
+    relearning: "Neuer Topf – die Empfehlungen werden in den nächsten Gießvorgängen neu gelernt.",
+    stays_wet: "Erde ist seit 3 Tagen zu nass – weniger gießen, Staunässe und Wurzelfäule vermeiden.",
+    dries_fast: "Trocknet in unter 2 Tagen aus – größerer Topf oder wasserspeichernde Erde könnte helfen.",
+    no_recovery: "Feuchte ist nach dem Gießen kaum gestiegen – läuft das Wasser durch, oder sitzt der Sensor locker?",
+    too_cold: "Steht zu kalt ({t} °C, mag ab {limit} °C) – weg von Fenster oder Zugluft",
+    too_hot: "Steht zu warm ({t} °C, mag bis {limit} °C) – weg von Heizung oder praller Sonne",
+    too_fast_for_routine: "Trocknet schneller, als die Gießtage es erlauben – ein zweiter Gießtag pro Woche, ein größerer Topf oder wasserspeichernde Erde würde helfen.",
+    extra_watering: "Hält nicht bis zum nächsten Gießtag – einmal zwischendurch gießen.",
+  } as Record<string, string>,
+  photoRequest: {
+    repot: "Neu umgetopft – mach ein Foto als Ausgangspunkt.",
+    anomaly: "Die Messwerte sind auffällig – ein Foto hilft, die Ursache zu finden.",
+    scheduled: "Zeit für ein neues Foto fürs Pflanzentagebuch.",
+  } as Record<string, string>,
   common: { notSignedIn: "Nicht angemeldet", error: "Fehler" },
 };
 
@@ -1258,6 +1275,23 @@ const en: Shape<Messages> = {
     replaceScan: "Replace scan",
     uploadScan: "Upload scan (IFC, PDF, image)",
   },
+  hint: {
+    just_watered: "Just watered – the sensor will show the rise in the next few minutes.",
+    confirm_watering: "Watering detected – please enter the amount so the app can learn from it.",
+    relearning: "New pot – the recommendations will be relearned over the next waterings.",
+    stays_wet: "The soil has been too wet for 3 days – water less to avoid waterlogging and root rot.",
+    dries_fast: "Dries out in under 2 days – a bigger pot or water-retaining soil could help.",
+    no_recovery: "Moisture barely rose after watering – is the water running through, or is the sensor loose?",
+    too_cold: "Too cold here ({t} °C, likes {limit} °C or more) – move away from window or draught",
+    too_hot: "Too warm here ({t} °C, likes up to {limit} °C) – move away from heater or blazing sun",
+    too_fast_for_routine: "Dries out faster than the watering days allow – a second watering day per week, a bigger pot or water-retaining soil would help.",
+    extra_watering: "Won't last until the next watering day – water once in between.",
+  } as Record<string, string>,
+  photoRequest: {
+    repot: "Freshly repotted – take a photo as a starting point.",
+    anomaly: "The readings look unusual – a photo helps find the cause.",
+    scheduled: "Time for a new photo for the plant diary.",
+  } as Record<string, string>,
   common: { notSignedIn: "Not signed in", error: "Error" },
 };
 
