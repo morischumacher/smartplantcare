@@ -15,8 +15,8 @@
 // - the latest diary photo of each plant of the room, to recognise it.
 // Returns a suggestion; the web app shows it and saves floor plan, positions and candidates on confirm.
 
-import Anthropic from "npm:@anthropic-ai/sdk@1";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { logUsage } from "../_shared/ai-usage.ts";
 import { HttpError, isSignedIn, json, loadImageForAi, type AiImage, loadScan } from "../_shared/images.ts";
 import { dedupeDetections } from "../_shared/candidates.ts";

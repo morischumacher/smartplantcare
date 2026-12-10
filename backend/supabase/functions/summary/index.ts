@@ -10,7 +10,7 @@
 // Per room: current climate from its hygrometer. Per plant: current values, watering status,
 // recommended amount, forecast, what was learned, unconfirmed waterings, hints and photo requests.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { secretsMatch } from "../ingest/validate.ts";
 import { climateAlerts, plantTemperatureHint } from "../_shared/climate.ts";
 import { compactSummary } from "../_shared/compact.ts";

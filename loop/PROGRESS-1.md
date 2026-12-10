@@ -4,7 +4,7 @@
 | Punkt | Status | Beleg |
 |---|---|---|
 | P0 Branch statt `main` | ✓ | Branch `claude/homebase-aufnahme`; `/ship` und CLAUDE.md „Arbeitsweise“ auf Branch + PR |
-| P1 Abhängigkeiten | ~ | web: `npm audit` 0; Deno-Importe noch nicht exakt gepinnt |
+| P1 Abhängigkeiten | ✓ | web: `npm audit` 0 (CI-Schritt `--audit-level=high`), Lockfile; Deno-Importe exakt (`tools/deno-pins.test.mjs`, rot vor dem Pin) |
 | P2 Prüfbefehl | ~ | `make check` grün; Gegenprobe je Stufe rot (I2); Format-Stufe fehlt noch |
 | P3 CI | ~ | `.github/workflows/ci.yml`; CI-Lauf siehe I2; Branch-Schutz = Checkliste Moritz |
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
@@ -54,3 +54,9 @@
   2. `[auth] enable_signup = true` ⇒ CI **rot**, genau „Registrierung abgeschaltet“ und „signUp scheitert“
      (48512305107). ✓
 - Lehre: maßgeblich ist der Hauptschalter (im Dashboard „Allow new users to sign up“); „Live“ misst genau ihn.
+
+### I4 (2026-12-10) – Deno-Importe gepinnt (M13)
+- Test `tools/deno-pins.test.mjs` (läuft in `check-leaks`): vorher rot mit 11 losen Importen, danach grün.
+- `@supabase/supabase-js@2.118.0` (= Web-Lockfile), `@anthropic-ai/sdk@1.14.0` (neueste 1.x, die ≥ 2 Wochen alt ist;
+  `fallbacks` in `messages.d.ts` vorhanden). *Hinweis für Moritz:* nach dem Merge laufen die Edge Functions mit
+  diesen Versionen (bisher die jeweils neueste 1.x/2.x) – einmal Foto-Check ausprobieren.

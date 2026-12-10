@@ -8,7 +8,7 @@
 // Unknown MACs are registered as new sensors so they show up in the database for assignment.
 // Sensors on the ignore list (ignored_at set) are not re-registered and their readings are dropped.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { type Reading, secretsMatch, validatePayload } from "./validate.ts";
 
 const supabase = createClient(

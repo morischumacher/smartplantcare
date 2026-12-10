@@ -1,7 +1,7 @@
 // Writes one row per Claude call to ai_usage, so the web app can show what the AI costs
 // and how much the AI copies of photos save. Logging never fails the request.
 
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
 
 type Usage = {
   input_tokens?: number | null;

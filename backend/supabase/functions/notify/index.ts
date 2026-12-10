@@ -7,7 +7,7 @@
 // warnings, climate alerts, silent sensors), decides what is new or due again and publishes it to
 // the ntfy topic from `notify_settings`. Quiet hours and vacations hold back all but critical events.
 
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { secretsMatch } from "../ingest/validate.ts";
 import { collectEvents, decide, inQuietHours, type NotifyEvent, type NotifyInput } from "../_shared/notify.ts";
 

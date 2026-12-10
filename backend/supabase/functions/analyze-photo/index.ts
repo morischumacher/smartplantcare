@@ -7,8 +7,8 @@
 // The web app uploads the image to the `plant-photos` bucket, inserts the plant_photos row and
 // then calls this function. The result is stored in plant_photos.analysis and shown as a hint.
 
-import Anthropic from "npm:@anthropic-ai/sdk@1";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { logUsage } from "../_shared/ai-usage.ts";
 import { HttpError, isSignedIn, json, loadImageForAi } from "../_shared/images.ts";
 import { seasonOf } from "../_shared/watering.ts";

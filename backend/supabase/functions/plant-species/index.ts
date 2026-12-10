@@ -10,8 +10,8 @@
 //   { "action": "images", "limit": 10 }
 //       → { checked, found }   (Wikimedia lookup for species without one yet)
 
-import Anthropic from "npm:@anthropic-ai/sdk@1";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { logUsage } from "../_shared/ai-usage.ts";
 import { HttpError, isSignedIn, json, loadImageForAi, type AiImage } from "../_shared/images.ts";
 import { matchSpecies, type SpeciesName } from "../_shared/species.ts";
