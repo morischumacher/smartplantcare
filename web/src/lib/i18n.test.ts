@@ -37,7 +37,6 @@ test("de und en: gleiche Schlüssel, keine leeren Texte, gleiche Platzhalter", (
 
 // Dateien, die noch deutsche Texte direkt enthalten (Übersetzung läuft in Paketen, P14). Nur löschen, nie ergänzen.
 const PENDING = new Set<string>([
-  "src/app/actions.ts",
   "src/components/floor-plan.tsx",
   "src/components/room-map-editor.tsx",
   "src/lib/ifc-plan.ts",
