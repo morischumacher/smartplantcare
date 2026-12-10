@@ -26,3 +26,11 @@ jobs:
           REQUIRE_DOCKER: "1"
       - run: npm audit --audit-level=high
         working-directory: web
+      - name: Bildschirmfotos (P15)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: web/screens/
+          if-no-files-found: ignore
+          retention-days: 14

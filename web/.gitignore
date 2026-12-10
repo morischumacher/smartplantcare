@@ -48,3 +48,6 @@ next-env.d.ts
 tests/e2e/.auth/
 test-results/
 playwright-report/
+
+# Bildschirmfotos der E2E (P15)
+/screens
