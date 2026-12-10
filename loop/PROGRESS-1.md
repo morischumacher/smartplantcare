@@ -112,3 +112,9 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   Voreinstellung: bleibt unverändert, nicht Teil dieser Schleife.
 - Moritz: Sensoren senden, App zeigt „gerade eben“ ⇒ `ingest` bestätigt. Neuer Wunsch ⇒ P21 (Auto-Reload bzw. Ziehen
   zum Neuladen; Ursache: PWA im Modus `standalone` hat kein Browser-Ziehen, die App lädt nirgends von selbst neu).
+- Moritz: Push über ntfy **nicht in Gebrauch** (ntfy-App bräuchte Premium). `notify` läuft weiter per pg_cron, nutzt
+  denselben `secretKey()` wie die geprüften Functions. Folgen: Push-Hinweistexte nicht übersetzen (P14), ntfy in der
+  Datenschutzerklärung nur als „optional, derzeit nicht genutzt“ (P17). Frage für später: `notify` + Cron entfernen?
+  Voreinstellung: bleibt, schadet nicht.
+- Alte Schlüssel: Freigabe an Moritz zum **Deaktivieren** (nicht Löschen); alle 6 Functions nutzen denselben Helper,
+  zwei davon (`analyze-photo`, `ingest`) live bestätigt.
