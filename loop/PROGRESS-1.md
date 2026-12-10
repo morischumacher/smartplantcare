@@ -18,7 +18,7 @@
 | P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
 | P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
 | P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
-| P14 Sprachen EN/DE (M9) | ~ | Grundgerüst (I24): Wörterbücher `src/lib/i18n/messages.ts` (TypeScript erzwingt gleiche Schlüssel), Sprache aus Cookie/Gerät/Englisch, Umschalter DE/EN in der Kopfzeile (gleiche Seite); Rahmen übersetzt; **7 Dateien offen** (I35) (Liste `PENDING` in `i18n.test.ts`, darf nur schrumpfen) |
+| P14 Sprachen EN/DE (M9) | ✓ | Web-App komplett zweisprachig (I24–I36): Wörterbücher `src/lib/i18n/messages.ts` (gleiche Schlüssel und Platzhalter per Test), Sprache aus Cookie/Gerät/Englisch, Umschalter in der Kopfzeile; Wächter-Test: keine deutschen Texte außerhalb der Wörterbücher (`PENDING` leer). *Rest:* Hinweise aus dem Backend (z. B. „Luft zu feucht – lüften“) und `photo_request.message` kommen fertig deutsch ⇒ nächste Schleife; Push, Widget, Garmin bleiben deutsch (vereinbart) |
 | P15–P19 | offen |
 | P16 Adresse | ~ | `plantcare.momacher.com` live (Live-Workflow: DNS, Zertifikat, `/login` 200); 308 von `*.vercel.app` (nur Produktion) mit Pfad+Query im Proxy + Test (I26); Homebase: `check-live` prüft Login/HSTS/CSP/Umleitung (5 Tests, Live auf Branch: Plant-Care-Teil grün), `apps.json` `live: true` – Homebase-PR #8 |
 | M10 Passkeys | ~ | Code: Anmelden mit Passkey (Login), Einrichten (Einstellungen), RP-ID = `plantcare.momacher.com`; offen: Moritz schaltet in Supabase ein, richtet am iPhone ein | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
@@ -305,3 +305,12 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
 - I33: Einstellungs-Übersicht und Installations-Hinweis zweisprachig. Offen: 25 Dateien (Unterseiten der Einstellungen, Räume, Arten, Formulare, Raumkarte, Fotos, KI-Vorschläge).
 - I34: 10 weitere Dateien zweisprachig (Urlaub, Arten, Neue Pflanze, Archiv, Räume, Benachrichtigungen, Raumseite, Diagramme, Feuchte-Balken, Bildfehler). **Offen: 15 Dateien** – größere Formulare (Pflanze, Raumkarte, Einstellungs-Formulare), Arten-Detail, Sensoren, Gießtage, KI-Kosten, Fotos, KI-Vorschläge, Server-Action-Meldungen.
 - I35: Sensoren, Gießtage, Arten-Detail, Pflanzen-Einstellungen, Fotos, erkannte Pflanzen, KI-Kosten und Gießliste (Urlaub, jetzt in der Sprache der Oberfläche) zweisprachig. `tsconfig`: `allowImportingTsExtensions` (Laufzeit-Importe in `lib/` brauchen `.ts`, damit `node --test` sie lädt). **Offen: 7 Dateien** – Server-Action-Meldungen (`actions.ts`), Pflanzen-Formulare, Einstellungs-Formulare, Arten-Auswahl, Grundriss, Raumkarten-Editor, IFC-Plan.
+- I36: Arten-Auswahl, Einstellungs-Formulare, Pflanzen-Formulare, Server-Aktions-Meldungen, Grundriss, IFC-Import (Möbelnamen in der Sprache der Oberfläche) und Raumkarten-Editor zweisprachig ⇒ **`PENDING` leer, P14 ✓**. Smartplantcare-PR #11 offen.
+
+## Angehalten: Wochenkontingent bei 84 % (kurz vor der 85-%-Grenze)
+Stand: alles gepusht, `make check` grün. Weiter am Sonntag um 14 Uhr – die Sitzung setzt dann automatisch fort.
+Nächster Schritt dann, in dieser Reihenfolge:
+1. CI von PR #11 prüfen (bei Rot zuerst reparieren).
+2. P19 Code-Prüfer (unabhängiger Subagent, Fokus Sicherheit/Auth/RLS) und P15 UI-Prüfer-Runden (Screenshots handy/laptop, DE/EN).
+3. Backend-Hinweise mit Parametern statt fertigem deutschem Text (für Englisch), eigene kleine Schleife.
+4. Zeile „Benachrichtigungen“ in den Einstellungen: ntfy wird nicht genutzt ⇒ keine Warnung mehr zeigen.
