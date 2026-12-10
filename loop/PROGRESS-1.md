@@ -12,7 +12,7 @@
 | P6 Signups aus (L-6) | ✓ | lokal aus + Test in CI (Gegenprobe rot, I3); gehostet gemessen: Workflow „Live“ Lauf 48516380752 (2026-12-10) `disable_signup: true`, `anonymous_users: false` |
 | P7 Cookies/Origin/Rate-Limit | ~ | Cookie-Optionen zentral (host-only, **Secure** – fehlte, Lax, `/`) + Test (vorher 3 rot); Origin: Next prüft Server Actions selbst (Origin = Host), keine `allowedOrigins`; Rate-Limit: Supabase 30 Anmeldungen/5 Min je IP; Laufzeit-Beleg der Cookie-Attribute folgt im E2E (P11) |
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
-| P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
+| P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP: Entscheidung Moritz offen** (I12) |
 | P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
 | P11–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
@@ -25,6 +25,7 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 | # | Frage | Voreinstellung |
 |---|---|---|
 | – | (alle Startfragen am 2026-12-10 mit Voreinstellung bestätigt) | – |
+| 1 | CSP: strenge Regel mit Nonces (Teil-Vorrendern/„Cache Components“ aus, jede Seite rendert pro Aufruf) oder Teil-Vorrendern behalten und Skripte mit `unsafe-inline` erlauben? | Nonces (A) – die Seiten holen ihre Daten ohnehin pro Aufruf (`connection()` in 14 Dateien, kein `use cache`) |
 
 ## Checkliste für Moritz (Anbieter-Klicks)
 0. *(später, keine Eile)* Supabase → Authentication → Sign In / Providers → **Email**: Mindestlänge Passwort auf 12 (lokal schon 12). Erfolg: Feld zeigt 12.
@@ -133,3 +134,14 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - Lokales Mindest-Passwort 6 → 12 (`config.toml`); gehostet = Checkliste Punkt 0.
 - L-7 „Sperre nach Fehlversuchen“: Supabase sperrt keine Konten, nur Rate-Limit je IP (30/5 Min) – *Auslegung:*
   genügt für ein Ein-Personen-Konto bis Passkeys (P7 bleibt ~ bis zum E2E-Beleg der Cookies).
+
+### I12 (2026-12-10) – CSP-Messung
+- Versuch: CSP `script-src 'self'` + Next-SRI (`experimental.sri`, laut Next-Doku Weg ohne Nonces). Gemessen in
+  Chromium gegen `next start`: `/login` hydriert **nicht** – 8 Inline-Skripte (RSC-Daten `self.__next_f`) blockiert,
+  dazu 2 Inline-Styles. SRI deckt nur externe Dateien (7/11 mit `integrity`). Versuch zurückgenommen, nichts committet;
+  Entwurf `buildCsp()` liegt in der Sitzung bereit.
+- Wege: (A) Nonce je Aufruf über den Proxy – Next hängt ihn an seine Skripte, verlangt aber dynamisches Rendern;
+  Teil-Vorrendern (PPR/`cacheComponents`) ist laut Next-Doku damit **nicht vereinbar**. (B) `unsafe-inline` für
+  Skripte – verstößt gegen P10/Mo’s Standard. Inline-`style`-Attribute (14 Stellen, Recharts) brauchen in beiden
+  Wegen `style-src-attr 'unsafe-inline'` (keine Skriptausführung möglich) – *Auslegung*, im Test erlaubt.
+- Frage 1 an Moritz (Voreinstellung A).
