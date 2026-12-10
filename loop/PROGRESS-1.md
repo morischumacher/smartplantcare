@@ -219,3 +219,11 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   und wachsende Ringe mit Text.
 - *Auslegung:* „mindestens 600 ms sichtbar“ lässt sich bei Suspense-Platzhaltern nicht erzwingen (React tauscht sie,
   sobald die Daten da sind); gilt für Abläufe, die die App selbst steuert. Knöpfe mit „…“ statt Verb ⇒ P15.
+
+### I22 (2026-12-10) – F39: aktuelle Daten ohne Handgriff (P21)
+- Migration `20261210130000_realtime_readings.sql`: `readings` in die Realtime-Publikation (geht mit dem Merge live;
+  RLS gilt für Realtime genauso). `components/live-refresh.tsx`: Realtime-INSERT ⇒ Neuladen (gebündelt 2 s), Rückkehr in
+  die App nach > 30 s ⇒ Neuladen, Ziehen nach unten (nur als installierte Web-App, ab 70 px), Knopf „Aktualisieren“ in
+  der Kopfzeile. `router.refresh()` lädt nur Server-Daten neu, Getipptes bleibt.
+- E2E `refresh.e2e.ts`: Realtime (Fake-Messwert per Admin-API), Sichtbarkeit, Knopf + Getipptes bleibt, Ziehen (CDP-Touch:
+  20 px ⇒ nichts, 160 px ⇒ Neuladen). Lokal ohne Docker nicht lauffähig ⇒ erster Lauf in der CI.

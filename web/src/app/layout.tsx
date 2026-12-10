@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
+import { LiveRefresh } from "@/components/live-refresh";
 import { Nav, NavFallback, TabBar } from "@/components/nav";
 import "./globals.css";
 
@@ -40,6 +41,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <main className="pb-tabbar mx-auto w-full max-w-5xl flex-1 px-4 pt-6" style={{ paddingLeft: "max(1rem, env(safe-area-inset-left))", paddingRight: "max(1rem, env(safe-area-inset-right))" }}>{children}</main>
         <Suspense>
           <TabBar />
+        </Suspense>
+        <Suspense>
+          <LiveRefresh />
         </Suspense>
       </body>
     </html>

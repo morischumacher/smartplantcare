@@ -6,6 +6,7 @@ import { signOut } from "@/app/actions";
 import { NAV_BACK } from "@/components/page-transition";
 import { BookIcon, ChevronIcon, GearIcon, HomeIcon } from "@/components/icons";
 import { Mark } from "@/components/mark";
+import { RefreshButton } from "@/components/live-refresh";
 
 // Top bar on every size; on phones the sections move into a tab bar at the bottom (thumb reach,
 // like a native app), on larger screens they sit in the top bar.
@@ -76,7 +77,10 @@ export function Nav() {
               </Link>
             ))}
           </div>
-          <form action={signOut} className="ml-auto hidden sm:block">
+          <div className="ml-auto">
+            <RefreshButton />
+          </div>
+          <form action={signOut} className="hidden sm:block">
             <button className="pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800">Abmelden</button>
           </form>
         </>
