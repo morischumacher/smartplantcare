@@ -37,9 +37,7 @@ test("de und en: gleiche Schlüssel, keine leeren Texte, gleiche Platzhalter", (
 
 // Dateien, die noch deutsche Texte direkt enthalten (Übersetzung läuft in Paketen, P14). Nur löschen, nie ergänzen.
 const PENDING = new Set<string>([
-  "src/components/floor-plan.tsx",
   "src/components/room-map-editor.tsx",
-  "src/lib/ifc-plan.ts",
 ]);
 
 const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?|Feuchte|Bodenfeuchte|Standort|Erde|Gerade)\b/;

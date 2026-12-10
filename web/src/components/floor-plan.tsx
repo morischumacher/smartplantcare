@@ -6,7 +6,9 @@ import { STATUS, lightCategory, num } from "@/lib/format";
 import { plantTodos } from "@/lib/todos";
 import type { FloorPlan, PlantSummary } from "@/lib/types";
 import { LightLabel, StatusLabel } from "@/components/labels";
-import { useLocale } from "@/lib/i18n/client";
+import { useLocale, useMessages } from "@/lib/i18n/client";
+import { fmt, type Locale } from "@/lib/i18n/locale";
+import type { Messages } from "@/lib/i18n/messages";
 
 // Abstract top-down room map (robot-vacuum style): walls, windows, doors, heaters, furniture
 // and plants as status-coloured pins with a light halo. Hover/tap a pin for details and to-dos.
@@ -83,9 +85,10 @@ function inwardNormal(a: Pos, b: Pos, centre: Pos): Pos {
   return n.x * toCentre.x + n.y * toCentre.y >= 0 ? n : { x: -n.x, y: -n.y };
 }
 
-function nearby(pos: PlantPos, plan: FloorPlan) {
+function nearby(pos: PlantPos, plan: FloorPlan, t: Messages["floorPlan"], locale: Locale) {
+  const m = (v: number) => num(v, 1, locale);
   const notes: string[] = [];
-  if (heightLabel(pos.h)) notes.push(`Steht auf ${heightLabel(pos.h)} Höhe`);
+  if (heightLabel(pos.h)) notes.push(fmt(t.height, { h: heightLabel(pos.h)! }));
   const nearest = (kind: string) =>
     Math.min(
       Infinity,
@@ -94,11 +97,11 @@ function nearby(pos: PlantPos, plan: FloorPlan) {
   const heater = nearest("heater");
   const window = nearest("window");
   const door = nearest("door");
-  if (heater < 1) notes.push(`Nah an der Heizung (${num(heater, 1)} m) – trocknet schneller, im Winter trockene Luft`);
-  if (window < 0.8) notes.push(`Direkt am Fenster (${num(window, 1)} m)`);
-  else if (window < 2) notes.push(`${num(window, 1)} m vom Fenster`);
-  else if (window !== Infinity) notes.push(`Weit vom Fenster (${num(window, 1)} m)`);
-  if (door < 1) notes.push("Nah an der Tür – Zugluft möglich");
+  if (heater < 1) notes.push(fmt(t.heater, { m: m(heater) }));
+  if (window < 0.8) notes.push(fmt(t.atWindow, { m: m(window) }));
+  else if (window < 2) notes.push(fmt(t.fromWindow, { m: m(window) }));
+  else if (window !== Infinity) notes.push(fmt(t.farWindow, { m: m(window) }));
+  if (door < 1) notes.push(t.door);
   return notes;
 }
 
@@ -115,6 +118,8 @@ export function FloorPlanMap({
   onMoveFurniture,
   onSelect,
 }: Props) {
+  const t = useMessages().floorPlan;
+  const locale = useLocale();
   const uid = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -199,7 +204,7 @@ export function FloorPlanMap({
           onSelect?.(null);
         }}
         role="img"
-        aria-label="Grundriss des Raums"
+        aria-label={t.label}
       >
         <defs>
           <radialGradient id={`halo-${uid}`}>
@@ -444,7 +449,7 @@ export function FloorPlanMap({
       {shownEntry && !editable && (
         <PlantTooltip
           plant={shownEntry.plant}
-          notes={nearby(shownEntry.pos, plan)}
+          notes={nearby(shownEntry.pos, plan, t, locale)}
           left={((shownEntry.shown.x - vb.x) / vb.w) * 100}
           top={((shownEntry.shown.y - vb.y) / vb.h) * 100}
           onClose={() => setPinned(null)}
@@ -467,7 +472,9 @@ function PlantTooltip({
   top: number;
   onClose: () => void;
 }) {
-  const todos = plantTodos(plant, useLocale());
+  const t = useMessages().floorPlan;
+  const locale = useLocale();
+  const todos = plantTodos(plant, locale);
   const light = lightCategory(plant.light_peak_7d);
   const below = top < 45;
   const align = left < 30 ? "0%" : left > 70 ? "-100%" : "-50%";
@@ -489,29 +496,29 @@ function PlantTooltip({
         </div>
         <dl className="grid grid-cols-3 gap-2 text-center text-xs">
           <div className="rounded-lg bg-stone-100 py-1.5 dark:bg-stone-800">
-            <dt className="text-stone-500">Feuchte</dt>
-            <dd className="font-medium tabular-nums">{num(plant.moisture)} %</dd>
+            <dt className="text-stone-500">{t.moisture}</dt>
+            <dd className="font-medium tabular-nums">{num(plant.moisture, 0, locale)} %</dd>
           </div>
           <div className="rounded-lg bg-stone-100 py-1.5 dark:bg-stone-800">
-            <dt className="text-stone-500">Temp.</dt>
-            <dd className="font-medium tabular-nums">{num(plant.temperature, 1)} °C</dd>
+            <dt className="text-stone-500">{t.temp}</dt>
+            <dd className="font-medium tabular-nums">{num(plant.temperature, 1, locale)} °C</dd>
           </div>
           <div className="rounded-lg bg-stone-100 py-1.5 dark:bg-stone-800">
-            <dt className="text-stone-500">Licht</dt>
+            <dt className="text-stone-500">{t.light}</dt>
             <dd className="font-medium">{light ? <LightLabel light={light.key} /> : "–"}</dd>
           </div>
         </dl>
         {plant.light_peak_7d !== null && (
-          <p className="mt-2 text-xs text-stone-500">Hellste Stunde der letzten 7 Tage: {num(plant.light_peak_7d)} lx</p>
+          <p className="mt-2 text-xs text-stone-500">{fmt(t.peak, { lx: num(plant.light_peak_7d, 0, locale) })}</p>
         )}
         {todos.length > 0 && (
           <ul className="mt-2 space-y-1 border-t border-stone-100 pt-2 text-xs dark:border-stone-800">
-            {todos.map((t) => (
-              <li key={t.text} className="flex gap-1.5">
+            {todos.map((td) => (
+              <li key={td.text} className="flex gap-1.5">
                 <span
-                  className={`mt-1 size-1.5 shrink-0 rounded-full ${t.level === "urgent" ? "bg-rose-500" : t.level === "todo" ? "bg-amber-400" : t.level === "done" ? "bg-emerald-500" : "bg-sky-400"}`}
+                  className={`mt-1 size-1.5 shrink-0 rounded-full ${td.level === "urgent" ? "bg-rose-500" : td.level === "todo" ? "bg-amber-400" : td.level === "done" ? "bg-emerald-500" : "bg-sky-400"}`}
                 />
-                <span className={t.level === "urgent" ? "font-medium" : undefined}>{t.text}</span>
+                <span className={td.level === "urgent" ? "font-medium" : undefined}>{td.text}</span>
               </li>
             ))}
           </ul>
@@ -523,7 +530,7 @@ function PlantTooltip({
             ))}
           </ul>
         )}
-        <button onClick={onClose} className="absolute top-1 right-1 hidden rounded p-1 text-stone-500 [@media(hover:none)]:block" aria-label="Schließen">
+        <button onClick={onClose} className="absolute top-1 right-1 hidden rounded p-1 text-stone-500 [@media(hover:none)]:block" aria-label={t.close}>
           ×
         </button>
       </div>
@@ -533,6 +540,7 @@ function PlantTooltip({
 
 /** Legend explaining map symbols. */
 export function MapLegend() {
+  const t = useMessages().floorPlan;
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
       {(["water_now", "water_soon", "ok", "no_data"] as const).map((s) => (
@@ -540,9 +548,9 @@ export function MapLegend() {
           <span className={`size-2.5 rounded-full ${STATUS[s].dot}`} /> <StatusLabel status={s} />
         </span>
       ))}
-      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-sky-400" /> Fenster</span>
-      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-orange-400" /> Heizung</span>
-      <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-yellow-300/60" /> Licht (Größe = Helligkeit)</span>
+      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-sky-400" /> {t.window}</span>
+      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-orange-400" /> {t.heaterLegend}</span>
+      <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-yellow-300/60" /> {t.lightLegend}</span>
     </div>
   );
 }
