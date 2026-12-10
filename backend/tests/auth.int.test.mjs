@@ -16,6 +16,7 @@ test("Einstellungen melden: Registrierung abgeschaltet", async () => {
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.disable_signup, true, "Signups sind an");
+  assert.equal(body.external?.email, true, "E-Mail-Anmeldung ist abgeschaltet – niemand käme mehr hinein");
 });
 
 test("signUp mit dem anon-Key scheitert", async () => {

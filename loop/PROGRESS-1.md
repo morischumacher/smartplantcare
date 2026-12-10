@@ -164,3 +164,13 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   (Test-Konto per Admin-API, Login über die echte Seite), `app.e2e.ts`: je Seite Laden ohne CSP-Verstoß, kein
   Überlauf mit Ersatzschrift, axe hell/dunkel als **Ausgangsmessung** (gemeldet, noch nicht verlangt), Cookie-Attribute.
 - Lokal nicht ausführbar (kein Docker) ⇒ erster Lauf in der CI.
+
+### I15 (2026-12-10) – E2E-Login: Fehler aus I3 gefunden
+- E2E-Anmeldung scheiterte: `422 email_provider_disabled`. Ursache: in I3 hatte ich `[auth.email] enable_signup` auf
+  `false` gesetzt – lokal schaltet das die **E-Mail-Anmeldung ganz ab**, nicht nur die Registrierung. Zurück auf `true`;
+  die Registrierung sperrt weiterhin `[auth] enable_signup = false` (Gegenprobe I3). Gehostet nicht betroffen
+  („Live“: `external.email: true`, `disable_signup: true`).
+- `auth.int.test.mjs` prüft jetzt zusätzlich `external.email = true`. Erst der E2E-Test über die echte Anmeldung hat
+  den Fehler gezeigt – die Einzeltests waren grün.
+- Weitere Fixes im Setup: gültige Test-E-Mail (`.invalid` wird abgelehnt), 422 nur bei „existiert schon“ hinnehmen,
+  direkte Anmeldung als Vorbedingung mit Fehlercode.

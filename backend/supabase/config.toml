@@ -219,8 +219,9 @@ web3 = 30
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
-# Aus: Konten nur auf Einladung (L-6); Test backend/tests/auth.int.test.mjs.
-enable_signup = false
+# Muss an bleiben: lokal schaltet dieser Wert die E-Mail-Anmeldung ganz ab (CLI 3.5). Die Registrierung sperrt
+# [auth] enable_signup = false oben (L-6); Test backend/tests/auth.int.test.mjs prüft beides.
+enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
