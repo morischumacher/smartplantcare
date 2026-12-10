@@ -13,7 +13,7 @@
 | P7 Cookies/Origin/Rate-Limit | offen | – |
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
-| P9, P11–P19 | offen | – |
+| P9, P11–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
@@ -110,3 +110,5 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   ihn auch). Offen: eine Push-Nachricht (`notify`), dann alte Schlüssel abschalten (Frist 2026-12-31).
 - Rückmeldung Moritz: das Scriptable-Widget ist „hässlich“ und ungenutzt – Frage für später: verbessern oder streichen?
   Voreinstellung: bleibt unverändert, nicht Teil dieser Schleife.
+- Moritz: Sensoren senden, App zeigt „gerade eben“ ⇒ `ingest` bestätigt. Neuer Wunsch ⇒ P21 (Auto-Reload bzw. Ziehen
+  zum Neuladen; Ursache: PWA im Modus `standalone` hat kein Browser-Ziehen, die App lädt nirgends von selbst neu).

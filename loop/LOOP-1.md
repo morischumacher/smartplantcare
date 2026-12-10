@@ -58,6 +58,9 @@ Jeder Punkt wird in PROGRESS abgehakt – mit Beleg. Jede neue Prüfung war einm
 - [ ] P20 **Vor 2026-12-31:** Edge Functions von `SUPABASE_SERVICE_ROLE_KEY` auf den neuen Secret Key
       (`SUPABASE_SECRET_KEYS`) umstellen – laut Supabase-Doku laufen die alten Schlüssel Ende 2026 aus; Test, dass
       kein Code mehr die alten Variablen liest. Abschalten der alten Schlüssel = Checkliste Moritz.
+- [ ] P21 Aktuelle Daten ohne Handgriff (Wunsch Moritz, 2026-12-10): neue Messwerte erscheinen von selbst (Realtime auf
+      neue Messungen, sonst Abruf beim Zurückkehren in die App) **und** Ziehen nach unten lädt neu (die App läuft als
+      PWA `standalone`, dort fehlt das Ziehen des Browsers); E2E je Weg, Lader L2 beim Neuladen.
 - [ ] P19 Frische Prüfer: Code-Prüfer (+ UI-Prüfer) max. 3 Runden, 0 Blocker.
 
 ## Grenzen
