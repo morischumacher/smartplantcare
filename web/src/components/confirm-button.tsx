@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useMessages } from "@/lib/i18n/client";
 
 // Two-step button instead of window.confirm(): the in-app browser and some PWAs never show the
 // native dialog (confirm() returns false right away), so the question is asked inline.
@@ -8,7 +9,7 @@ import { useState } from "react";
 export function ConfirmButton({
   children,
   question,
-  confirmLabel = "Ja, löschen",
+  confirmLabel,
   onConfirm,
   className = "btn-danger",
   disabled,
@@ -20,6 +21,7 @@ export function ConfirmButton({
   className?: string;
   disabled?: boolean;
 }) {
+  const m = useMessages();
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
@@ -39,10 +41,10 @@ export function ConfirmButton({
           onConfirm();
         }}
       >
-        {confirmLabel}
+        {confirmLabel ?? m.confirmButton.yes}
       </button>
       <button type="button" className="min-h-9 rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800" onClick={() => setAsking(false)}>
-        Abbrechen
+        {m.confirmButton.cancel}
       </button>
     </span>
   );

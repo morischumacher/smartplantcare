@@ -37,41 +37,9 @@ test("de und en: gleiche Schlüssel, keine leeren Texte, gleiche Platzhalter", (
 
 // Dateien, die noch deutsche Texte direkt enthalten (Übersetzung läuft in Paketen, P14). Nur löschen, nie ergänzen.
 const PENDING = new Set<string>([
-  "src/app/actions.ts",
-  "src/app/page.tsx",
-  "src/app/plants/[id]/page.tsx",
-  "src/app/plants/[id]/settings/page.tsx",
-  "src/app/plants/new/page.tsx",
-  "src/app/rooms/[id]/page.tsx",
-  "src/app/settings/ai/page.tsx",
-  "src/app/settings/archive/page.tsx",
-  "src/app/settings/notifications/page.tsx",
-  "src/app/settings/page.tsx",
-  "src/app/settings/rooms/page.tsx",
-  "src/app/settings/sensors/page.tsx",
-  "src/app/settings/vacation/page.tsx",
-  "src/app/settings/watering/page.tsx",
-  "src/app/species/[id]/page.tsx",
-  "src/app/species/page.tsx",
-  "src/components/candidates.tsx",
-  "src/components/charts.tsx",
-  "src/components/confirm-button.tsx",
-  "src/components/floor-plan.tsx",
-  "src/components/install-hint.tsx",
-  "src/components/photos.tsx",
-  "src/components/plant-forms.tsx",
-  "src/components/room-map-editor.tsx",
-  "src/components/settings-forms.tsx",
-  "src/components/species-ui.tsx",
-  "src/components/watering.tsx",
-  "src/lib/format.ts",
-  "src/lib/ifc-plan.ts",
-  "src/lib/image.ts",
-  "src/lib/sitter.ts",
-  "src/lib/todos.ts",
 ]);
 
-const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?)\b/;
+const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?|Feuchte|Bodenfeuchte|Standort|Erde|Gerade)\b/;
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
 test("keine fest verdrahteten deutschen Texte außerhalb von messages.ts", () => {

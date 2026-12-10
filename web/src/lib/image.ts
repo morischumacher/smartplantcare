@@ -1,5 +1,9 @@
 import { aiCopyPath, fitToBudget } from "@/lib/ai-copy";
 import { createClient } from "@/lib/supabase/client";
+import { MESSAGES } from "@/lib/i18n/messages";
+
+/** Browser-only helper: the page language from <html lang>. */
+const docLocale = () => (typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "de");
 
 /** Scales a photo down to at most `maxSide` px and re-encodes it as JPEG (keeps uploads and AI calls small). */
 export async function resizeImage(file: File, maxSide = 1600, quality = 0.85): Promise<Blob> {
@@ -16,7 +20,7 @@ function toJpeg(bitmap: ImageBitmap, width: number, height: number, quality: num
   canvas.height = height;
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, width, height);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Bild konnte nicht verarbeitet werden"))), "image/jpeg", quality),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(MESSAGES[docLocale()].image.failed))), "image/jpeg", quality),
   );
 }
 
@@ -29,7 +33,7 @@ async function decode(file: File): Promise<ImageBitmap> {
   } catch (e) {
     const { heicTo, isHeic } = await import("heic-to/next"); // large WASM, only loaded when needed
     if (!looksHeic(file) && !(await isHeic(file))) {
-      throw new Error("Dieses Bildformat kann der Browser nicht lesen – bitte als JPEG oder PNG hochladen.", { cause: e });
+      throw new Error(MESSAGES[docLocale()].image.format, { cause: e });
     }
     return heicTo({ blob: file, type: "bitmap", options: { imageOrientation: "from-image" } });
   }
@@ -62,7 +66,7 @@ export async function uploadPhoto(file: File, folder: string, { aiCopy = true } 
 /** Uploads a room scan: PDFs as they are, images scaled to 2400 px so dimensions stay legible. */
 export async function uploadScan(file: File, folder: string): Promise<string> {
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-  if (isPdf && file.size > 20 * 1024 * 1024) throw new Error("PDF ist größer als 20 MB.");
+  if (isPdf && file.size > 20 * 1024 * 1024) throw new Error(MESSAGES[docLocale()].image.pdfTooBig);
   const blob = isPdf ? file : await resizeImage(file, 2400, 0.9);
   const path = `${folder}/${crypto.randomUUID()}.${isPdf ? "pdf" : "jpg"}`;
   const { error } = await createClient()

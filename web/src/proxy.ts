@@ -53,12 +53,14 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const isLogin = request.nextUrl.pathname.startsWith("/login");
-  if (!data?.claims && !isLogin) {
-    return withCsp(NextResponse.redirect(new URL("/login", request.url)));
-  }
-  if (data?.claims && isLogin) {
-    return withCsp(NextResponse.redirect(new URL("/", request.url)));
-  }
+  // Weiterleitungen behalten die eben erneuerten Sitzungs-Cookies (sonst ginge das neue Refresh-Token verloren)
+  const redirect = (path: string) => {
+    const res = NextResponse.redirect(new URL(path, request.url));
+    for (const c of response.cookies.getAll()) res.cookies.set(c);
+    return withCsp(res);
+  };
+  if (!data?.claims && !isLogin) return redirect("/login");
+  if (data?.claims && isLogin) return redirect("/");
   return response;
 }
 

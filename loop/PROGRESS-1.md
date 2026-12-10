@@ -18,8 +18,9 @@
 | P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
 | P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
 | P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
-| P14 Sprachen EN/DE (M9) | ~ | Grundgerüst (I24): Wörterbücher `src/lib/i18n/messages.ts` (TypeScript erzwingt gleiche Schlüssel), Sprache aus Cookie/Gerät/Englisch, Umschalter DE/EN in der Kopfzeile (gleiche Seite); Rahmen übersetzt; **32 Dateien offen** (Liste `PENDING` in `i18n.test.ts`, darf nur schrumpfen) |
-| P15–P19 | offen |
+| P14 Sprachen EN/DE (M9) | ✓ | Web-App komplett zweisprachig (I24–I36): Wörterbücher `src/lib/i18n/messages.ts` (gleiche Schlüssel und Platzhalter per Test), Sprache aus Cookie/Gerät/Englisch, Umschalter in der Kopfzeile; Wächter-Test: keine deutschen Texte außerhalb der Wörterbücher (`PENDING` leer). *Rest:* Hinweise aus dem Backend (z. B. „Luft zu feucht – lüften“) und `photo_request.message` kommen fertig deutsch ⇒ nächste Schleife; Push, Widget, Garmin bleiben deutsch (vereinbart) |
+| P15 UI-Prüfer | offen | auf Sonntag verschoben (Moritz); Fotos liegen als CI-Artefakt `screens` bereit |
+| P19 Code-Prüfer | ✓ | I37: unabhängiger Subagent, 0 kritisch/hoch, 7 Punkte behoben, RLS nur für Besitzer |
 | P16 Adresse | ~ | `plantcare.momacher.com` live (Live-Workflow: DNS, Zertifikat, `/login` 200); 308 von `*.vercel.app` (nur Produktion) mit Pfad+Query im Proxy + Test (I26); Homebase: `check-live` prüft Login/HSTS/CSP/Umleitung (5 Tests, Live auf Branch: Plant-Care-Teil grün), `apps.json` `live: true` – Homebase-PR #8 |
 | M10 Passkeys | ~ | Code: Anmelden mit Passkey (Login), Einrichten (Einstellungen), RP-ID = `plantcare.momacher.com`; offen: Moritz schaltet in Supabase ein, richtet am iPhone ein | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
@@ -283,3 +284,48 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
   Plant Care erweitert (Tests vorher 5 rot); `apps.json` `live: true`. „Live“ auf dem Branch: genau 1 Befund – Startseite
   verlinkt Plant Care noch nicht (kommt mit dem Merge) – zugleich Gegenprobe der Kachel-Prüfung.
 - Kontingent 79 %.
+- Moritz: Supabase-Passkeys eingestellt – RP-ID `plantcare.momacher.com`, Origin `https://plantcare.momacher.com` (laut Kopie aus dem Dashboard); Display Name `smartplantcare` ⇒ Vorschlag `Plant Care`.
+
+### I28 (2026-12-10) – Englisch Paket 2: Formatierung und Beschriftungen
+- `format.ts` sprachabhängig (Zahlen, Datum, relative Zeit; Zeitzone Europe/Vienna), Status-, Licht-, Erd- und
+  Foto-Anlass-Beschriftungen in die Wörterbücher; `components/labels.tsx` zeigt sie in Server- und Client-Komponenten.
+- Der Deutsch-Detektor übersah Wörter wie „Bodenfeuchte“ ⇒ Wortliste erweitert; `plant-card.tsx`, `ui.tsx` dadurch neu
+  auf `PENDING` (Liste vorher zu klein – *Restrisiko:* der Detektor ist eine Heuristik, nicht vollständig).
+
+### I29 (2026-12-10) – Englisch Paket 3: Aufgaben-Zeilen
+- `todos.ts` (Gießen, bestätigen, Tagebuch-Foto …) und `plant-card.tsx` (jetzt Client-Komponente) zweisprachig.
+- *Restrisiko/Auslegung:* Hinweise aus dem Backend (`hints[].message`, z. B. „Luft zu feucht (65 %) – lüften“) kommen
+  als fertiger deutscher Text mit Werten; Englisch dafür braucht Parameter vom Backend ⇒ nächste Schleife.
+
+### I30 (2026-12-10) – Englisch Paket 4: Übersicht
+- `app/page.tsx` (Übersicht: Zähler, stille Sensoren, Urlaub, „braucht Wasser“, Gießtag, Raumklima, Willkommen)
+  zweisprachig; Lader-Texte per Schlüssel (`LoaderText`). Homebase-PR #8: Kachel-Link-Prüfung nur auf `main`
+  (sonst vergleicht sie die ausgelieferte Seite mit dem Branch-`apps.json`) ⇒ CI + Live grün.
+- I31: Pflanzen-Detailseite zweisprachig (gelernte Werte, Messwerte, Gießen, Tagebuch, Protokoll). Backend-Text `photo_request.message` bleibt deutsch (s. I29).
+- I32: Gieß-Bausteine (`watering.tsx`: Formular, erkanntes Gießen, Protokoll, schnelles Gießen) und `confirm-button.tsx` zweisprachig. Offen: 27 Dateien (Einstellungen, Räume, Arten, Formulare, Raumkarte, Fotos).
+- I33: Einstellungs-Übersicht und Installations-Hinweis zweisprachig. Offen: 25 Dateien (Unterseiten der Einstellungen, Räume, Arten, Formulare, Raumkarte, Fotos, KI-Vorschläge).
+- I34: 10 weitere Dateien zweisprachig (Urlaub, Arten, Neue Pflanze, Archiv, Räume, Benachrichtigungen, Raumseite, Diagramme, Feuchte-Balken, Bildfehler). **Offen: 15 Dateien** – größere Formulare (Pflanze, Raumkarte, Einstellungs-Formulare), Arten-Detail, Sensoren, Gießtage, KI-Kosten, Fotos, KI-Vorschläge, Server-Action-Meldungen.
+- I35: Sensoren, Gießtage, Arten-Detail, Pflanzen-Einstellungen, Fotos, erkannte Pflanzen, KI-Kosten und Gießliste (Urlaub, jetzt in der Sprache der Oberfläche) zweisprachig. `tsconfig`: `allowImportingTsExtensions` (Laufzeit-Importe in `lib/` brauchen `.ts`, damit `node --test` sie lädt). **Offen: 7 Dateien** – Server-Action-Meldungen (`actions.ts`), Pflanzen-Formulare, Einstellungs-Formulare, Arten-Auswahl, Grundriss, Raumkarten-Editor, IFC-Plan.
+- I36: Arten-Auswahl, Einstellungs-Formulare, Pflanzen-Formulare, Server-Aktions-Meldungen, Grundriss, IFC-Import (Möbelnamen in der Sprache der Oberfläche) und Raumkarten-Editor zweisprachig ⇒ **`PENDING` leer, P14 ✓**. Smartplantcare-PR #11 offen.
+
+### I37 (2026-12-10) – Moritz: „heute fertig, auch über 85 %“
+- 85-%-Grenze von Moritz aufgehoben (Nachricht 10.12. nachmittags). UI-Prüfer-Runde mit Bildschirmfotos auf Moritz' Wunsch
+  auf **Sonntag** verschoben (kostet viel); die CI legt die Fotos schon jetzt als Artefakt `screens` ab (alle Seiten, DE/EN, handy/laptop).
+- Benachrichtigungen: ntfy ist optional, keine Warnung mehr in den Einstellungen.
+- Backend-Hinweise auf Englisch: die App formuliert Hinweise über ihren `code` (zu kalt/zu warm mit `params`), Push/Widget/Garmin
+  bleiben deutsch. Test: jeder Code und Foto-Anlass aus dem Backend hat DE+EN-Text (Gegenprobe: ein fehlender EN-Text ⇒ rot).
+- **P19 Code-Prüfer** (unabhängiger Subagent): nichts Kritisches/Hohes. Behoben: Diagramm-Datum in der App-Sprache + Zeitzone,
+  deutsche Reste im Grundriss, Text „Sensor still“, Realtime-Kanal nach Abbau, Neuladen nur nach echter Abwesenheit > 30 s
+  (E2E + Negativfall, Gegenprobe-Branch `claude/gegenprobe-sichtbar`), Weiterleitungen behalten erneuerte Sitzungs-Cookies,
+  Passkey-Fehler bleiben im Formular. **RLS nur für das Besitzer-Konto** (`private.is_owner()`, Migration bricht bei mehr als
+  einem Konto ab statt zu raten; Integrationstest mit zweitem Konto, Gegenprobe-Branch `claude/gegenprobe-besitzer`).
+  CI grün (`2ef6da3`/`93adabd`); Gegenproben rot genau am neuen Test: „kurz weg (2 s) lädt nicht neu“ (handy+laptop) bzw. „zweites Konto sieht nichts“.
+  Nicht übernommen: `[auth.email] enable_signup = false` – schaltet die E-Mail-Anmeldung ganz ab (früher in der CI gesehen: `email_provider_disabled`), der Test dazu bleibt.
+
+## Davor: Halt bei 84 % (aufgehoben, s. I37)
+Stand: alles gepusht, `make check` grün. Weiter am Sonntag um 14 Uhr – die Sitzung setzt dann automatisch fort.
+Nächster Schritt dann, in dieser Reihenfolge:
+1. CI von PR #11 prüfen (bei Rot zuerst reparieren).
+2. P19 Code-Prüfer (unabhängiger Subagent, Fokus Sicherheit/Auth/RLS) und P15 UI-Prüfer-Runden (Screenshots handy/laptop, DE/EN).
+3. Backend-Hinweise mit Parametern statt fertigem deutschem Text (für Englisch), eigene kleine Schleife.
+4. Zeile „Benachrichtigungen“ in den Einstellungen: ntfy wird nicht genutzt ⇒ keine Warnung mehr zeigen.

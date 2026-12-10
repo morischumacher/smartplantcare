@@ -4,17 +4,21 @@ import { SpeciesBrowser } from "@/components/species-ui";
 import { Loader } from "@/components/loader";
 import { getSpeciesList } from "@/lib/data";
 import { PageTransition } from "@/components/page-transition";
+import { getMessages } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Pflanzenarten" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).pages.species };
+}
 
-export default function SpeciesPage() {
+export default async function SpeciesPage() {
+  const m = await getMessages();
   return (
     <PageTransition>
       <div className="space-y-5">
         <div>
-          <h1>Pflanzenarten</h1>
+          <h1>{m.pages.species}</h1>
           <p className="text-sm text-stone-500">
-            Pflegeprofile mit Zielwerten – sie sind die Startwerte für neue Pflanzen. Fehlt eine Art, such danach und lass sie von der KI anlegen.
+            {m.pages.speciesIntro}
           </p>
         </div>
         <Suspense fallback={<Loader className="h-96" />}>

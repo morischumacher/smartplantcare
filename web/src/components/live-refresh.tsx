@@ -49,6 +49,7 @@ function Live() {
     void supabase.auth.getSession().then(async ({ data }) => {
       if (cancelled || !data.session) return;
       await supabase.realtime.setAuth(data.session.access_token);
+      if (cancelled) return; // abgebaut, während das Token gesetzt wurde
       channel = supabase
         .channel("readings-live")
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "readings" }, () => {
@@ -68,8 +69,14 @@ function Live() {
 
   // 2. Zurück in der App
   useEffect(() => {
+    // gemessen wird die Zeit, in der die App verborgen war – nicht die seit dem letzten Neuladen
+    let hiddenAt: number | null = null;
     const onVisible = () => {
-      if (document.visibilityState === "visible" && Date.now() - last.current > VISIBLE_GAP) refresh("visible");
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (document.visibilityState === "visible" && hiddenAt !== null && Date.now() - hiddenAt > VISIBLE_GAP) {
+        hiddenAt = null;
+        refresh("visible");
+      }
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);

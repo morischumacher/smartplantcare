@@ -1,4 +1,6 @@
 import type { FloorPlan } from "@/lib/types";
+import type { Locale } from "./i18n/locale.ts";
+import { MESSAGES, type Messages } from "./i18n/messages.ts";
 
 // Turns the elements of an IFC room scan (walls, windows, doors, furniture as point clouds in plan
 // view, metres) into our abstract floor plan: aligned to the walls, origin top-left, the wall with
@@ -137,30 +139,32 @@ function snapToOutline(p: P, outline: P[]): P {
   return best;
 }
 
-const FURNITURE_DE: [RegExp, string][] = [
-  [/bed|bett/i, "Bett"],
-  [/sofa|couch/i, "Sofa"],
-  [/table|tisch|desk/i, "Tisch"],
-  [/chair|stuhl/i, "Stuhl"],
-  [/storage|cabinet|shelf|wardrobe|schrank|regal/i, "Schrank"],
-  [/tele|tv|fernseh/i, "Fernseher"],
-  [/fridge|refrigerator|kühlschrank/i, "Kühlschrank"],
-  [/stove|herd/i, "Herd"],
-  [/oven|ofen/i, "Ofen"],
-  [/dishwasher|spülmaschine/i, "Spülmaschine"],
-  [/sink|spüle|waschbecken/i, "Spüle"],
-  [/washer|dryer|wasch/i, "Waschmaschine"],
-  [/toilet|wc/i, "WC"],
-  [/bath|wanne/i, "Badewanne"],
-  [/fireplace|kamin/i, "Kamin"],
-  [/stair|treppe/i, "Treppe"],
+// Patterns match English and German object names from the scan (input, not UI text); "." stands in for umlauts.
+const FURNITURE: [RegExp, keyof Messages["ifc"]][] = [
+  [/bed|bett/i, "bed"],
+  [/sofa|couch/i, "sofa"],
+  [/table|tisch|desk/i, "table"],
+  [/chair|stuhl/i, "chair"],
+  [/storage|cabinet|shelf|wardrobe|schrank|regal/i, "storage"],
+  [/tele|tv|fernseh/i, "tv"],
+  [/fridge|refrigerator|k.hlschrank/i, "fridge"],
+  [/stove|herd/i, "stove"],
+  [/oven|ofen/i, "oven"],
+  [/dishwasher|sp.lmaschine/i, "dishwasher"],
+  [/sink|sp.le|waschbecken/i, "sink"],
+  [/washer|dryer|wasch/i, "washer"],
+  [/toilet|wc/i, "toilet"],
+  [/bath|wanne/i, "bath"],
+  [/fireplace|kamin/i, "fireplace"],
+  [/stair|treppe/i, "stair"],
 ];
-const furnitureLabel = (name: string | null) => FURNITURE_DE.find(([re]) => name && re.test(name))?.[1] ?? "Möbel";
+const furnitureLabel = (name: string | null, t: Messages["ifc"]) => t[FURNITURE.find(([re]) => name && re.test(name))?.[1] ?? "other"];
 
-export function planFromElements(elements: IfcElement[]): FloorPlan {
+export function planFromElements(elements: IfcElement[], locale: Locale = "de"): FloorPlan {
+  const t = MESSAGES[locale].ifc;
   const withPoints = elements.filter((e) => e.points.length >= 3);
   const wallRects = withPoints.filter((e) => e.kind === "wall").map((e) => footprint(e.points));
-  if (wallRects.length === 0) throw new Error("Keine Wände im Scan gefunden.");
+  if (wallRects.length === 0) throw new Error(t.noWalls);
 
   // Rotate so the walls run along the axes (dominant direction, modulo 90°, weighted by length).
   let c4 = 0, s4 = 0;
@@ -182,7 +186,7 @@ export function planFromElements(elements: IfcElement[]): FloorPlan {
     .map((e) => {
       const xs = e.points.map((p) => p[0]);
       const ys = e.points.map((p) => p[1]);
-      return { label: furnitureLabel(e.label), min: [Math.min(...xs), Math.min(...ys)] as P, max: [Math.max(...xs), Math.max(...ys)] as P };
+      return { label: furnitureLabel(e.label, t), min: [Math.min(...xs), Math.min(...ys)] as P, max: [Math.max(...xs), Math.max(...ys)] as P };
     });
 
   // Quarter turns so the side with the most window length ends up at the top (y = 0).

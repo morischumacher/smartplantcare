@@ -5,14 +5,18 @@ import { SettingsHeader } from "@/components/settings-ui";
 import { Loader } from "@/components/loader";
 import { getRooms, getSensors } from "@/lib/data";
 import { PageTransition } from "@/components/page-transition";
+import { getMessages } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Räume" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).pages.rooms };
+}
 
-export default function RoomsSettingsPage() {
+export default async function RoomsSettingsPage() {
+  const m = await getMessages();
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-5">
-        <SettingsHeader title="Räume">Pflanzen in einem Raum teilen sich das Raumklima. Pro Raum misst ein Hygrometer Luftfeuchte und Temperatur.</SettingsHeader>
+        <SettingsHeader title={m.pages.rooms}>{m.pages.roomsIntro}</SettingsHeader>
         <Suspense fallback={<Loader className="h-64" />}>
           <Rooms />
         </Suspense>
@@ -32,7 +36,7 @@ async function Rooms() {
         </div>
       ))}
       <div className="bg-stone-50/60 p-4 dark:bg-stone-900/40">
-        <p className="mb-2 text-sm font-medium">Neuer Raum</p>
+        <p className="mb-2 text-sm font-medium">{(await getMessages()).pages.newRoom}</p>
         <RoomForm hygrometers={hygrometers} />
       </div>
     </div>

@@ -7,9 +7,12 @@ import { useRef, useState, useTransition } from "react";
 import { deletePlant, ensureSpecies, identifyPhoto, repot, savePlant } from "@/app/actions";
 import { FormStatus, useFormAction } from "@/components/form-status";
 import { SpeciesImage, SpeciesSelect } from "@/components/species-ui";
-import { SOIL_TYPES } from "@/lib/format";
+import { SOIL_KEYS } from "@/lib/format";
 import { uploadPhoto } from "@/lib/image";
 import type { Species } from "@/lib/types";
+import { SoilLabel } from "@/components/labels";
+import { useMessages } from "@/lib/i18n/client";
+import { fmt } from "@/lib/i18n/locale";
 
 type Plant = {
   id: string;
@@ -46,14 +49,15 @@ function Field({ label, children, className = "" }: { label: string; children: R
 type Pot = { id: string; volume_l: number | null; diameter_cm: number | null; height_cm: number | null; soil_type: string };
 
 function PotFields({ pot }: { pot?: Pot }) {
+  const t = useMessages().plantForm;
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Field label="Durchmesser (cm)"><input className="input" name="diameter_cm" inputMode="decimal" placeholder="oben gemessen" defaultValue={pot?.diameter_cm ?? ""} /></Field>
-      <Field label="Volumen (l)"><input className="input" name="volume_l" inputMode="decimal" placeholder="falls bekannt" defaultValue={pot?.volume_l ?? ""} /></Field>
-      <Field label="Höhe (cm)"><input className="input" name="height_cm" inputMode="decimal" defaultValue={pot?.height_cm ?? ""} /></Field>
-      <Field label="Erde">
+      <Field label={t.diameter}><input className="input" name="diameter_cm" inputMode="decimal" placeholder={t.diameterHint} defaultValue={pot?.diameter_cm ?? ""} /></Field>
+      <Field label={t.volume}><input className="input" name="volume_l" inputMode="decimal" placeholder={t.volumeHint} defaultValue={pot?.volume_l ?? ""} /></Field>
+      <Field label={t.height}><input className="input" name="height_cm" inputMode="decimal" defaultValue={pot?.height_cm ?? ""} /></Field>
+      <Field label={t.soil}>
         <select className="input" name="soil_type" defaultValue={pot?.soil_type ?? "universal"}>
-          {Object.entries(SOIL_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {SOIL_KEYS.map((k) => <option key={k} value={k}><SoilLabel soil={k} /></option>)}
         </select>
       </Field>
     </div>
@@ -72,6 +76,7 @@ export function PlantForm({
   species: Species[];
 }) {
   const [state, onSubmit, pending] = useFormAction(savePlant);
+  const t = useMessages().plantForm;
   const form = useRef<HTMLFormElement>(null);
   const [speciesId, setSpeciesId] = useState(plant?.species_id ?? null);
   // a species the AI just created is not in the list until the page refreshes
@@ -95,7 +100,7 @@ export function PlantForm({
       <div className="flex gap-3 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/40">
         {picked && <SpeciesImage species={picked} className="size-16 shrink-0 rounded-lg" />}
         <div className="flex-1 space-y-1.5">
-          <span className="label">Pflanzenart</span>
+          <span className="label">{t.species}</span>
           <SpeciesSelect
             species={list}
             name="species_id"
@@ -128,70 +133,69 @@ export function PlantForm({
                 setOffer(null);
               }}
             >
-              Zielwerte von „{offer.common_name_de}“ übernehmen
+              {fmt(t.applyTargets, { name: offer.common_name_de })}
             </button>
           )}
           <p className="text-xs text-stone-500">
-            Übernimmt Feuchte, Licht und Temperatur als Startwerte. Art fehlt? Per Foto erkennen lassen oder unter <Link className="underline" href="/species">Arten</Link> anlegen.
+            {t.speciesHintBefore} <Link className="underline" href="/species">{t.speciesHintLink}</Link>{t.speciesHintAfter}
           </p>
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Name"><input className="input" name="name" defaultValue={plant?.name} required placeholder="z. B. Monstera Wohnzimmer" /></Field>
-        <Field label="Sorte oder botanischer Name (optional)"><input className="input" name="species" defaultValue={plant?.species ?? ""} placeholder="z. B. Monstera deliciosa" /></Field>
-        <Field label="Raum">
+        <Field label={t.name}><input className="input" name="name" defaultValue={plant?.name} required placeholder={t.namePlaceholder} /></Field>
+        <Field label={t.variety}><input className="input" name="species" defaultValue={plant?.species ?? ""} placeholder={t.varietyPlaceholder} /></Field>
+        <Field label={t.room}>
           <select className="input" name="room_id" defaultValue={plant?.room_id ?? ""}>
-            <option value="">– kein Raum –</option>
+            <option value="">{t.noRoom}</option>
             {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           {rooms.length === 0 && (
             <span className="mt-1 block text-xs text-stone-500">
-              Noch kein Raum – unter <Link className="underline" href="/settings/rooms">Einstellungen → Räume</Link> anlegen, dann teilen sich die Pflanzen das Raumklima.
+              {t.noRoomsBefore} <Link className="underline" href="/settings/rooms">{t.noRoomsLink}</Link>{t.noRoomsAfter}
             </span>
           )}
         </Field>
       </div>
 
       <fieldset>
-        <legend className="label">Bodenfeuchte-Ziel (%)</legend>
+        <legend className="label">{t.moistureTarget}</legend>
         <div className="flex items-center gap-2">
           <input className="input" name="moisture_min" type="number" min="0" max="100" defaultValue={plant?.moisture_min ?? 20} aria-label="Minimum" />
-          <span className="text-stone-500">bis</span>
+          <span className="text-stone-500">{t.to}</span>
           <input className="input" name="moisture_max" type="number" min="0" max="100" defaultValue={plant?.moisture_max ?? 50} aria-label="Maximum" />
         </div>
-        <p className="mt-1 text-xs text-stone-500">Unter dem Minimum wird gegossen, bis zum Maximum aufgefüllt.</p>
+        <p className="mt-1 text-xs text-stone-500">{t.moistureHint}</p>
       </fieldset>
 
       <details className="text-sm">
-        <summary className="cursor-pointer py-1 text-stone-500">Weitere Einstellungen: Licht, Temperatur, Foto-Erinnerung</summary>
+        <summary className="cursor-pointer py-1 text-stone-500">{t.more}</summary>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Field label="Licht min (lx)"><input className="input" name="light_min_lux" inputMode="numeric" defaultValue={plant?.light_min_lux ?? ""} /></Field>
-          <Field label="Licht max (lx)"><input className="input" name="light_max_lux" inputMode="numeric" defaultValue={plant?.light_max_lux ?? ""} /></Field>
-          <Field label="Temp. min (°C)"><input className="input" name="temp_min_c" inputMode="decimal" defaultValue={plant?.temp_min_c ?? ""} /></Field>
-          <Field label="Temp. max (°C)"><input className="input" name="temp_max_c" inputMode="decimal" defaultValue={plant?.temp_max_c ?? ""} /></Field>
+          <Field label={t.lightMin}><input className="input" name="light_min_lux" inputMode="numeric" defaultValue={plant?.light_min_lux ?? ""} /></Field>
+          <Field label={t.lightMax}><input className="input" name="light_max_lux" inputMode="numeric" defaultValue={plant?.light_max_lux ?? ""} /></Field>
+          <Field label={t.tempMin}><input className="input" name="temp_min_c" inputMode="decimal" defaultValue={plant?.temp_min_c ?? ""} /></Field>
+          <Field label={t.tempMax}><input className="input" name="temp_max_c" inputMode="decimal" defaultValue={plant?.temp_max_c ?? ""} /></Field>
           <div className="col-span-2">
-            <Field label="Ans Foto erinnern alle … Tage">
+            <Field label={t.photoEvery}>
               <input className="input" name="photo_interval_days" type="number" min="1" inputMode="numeric" defaultValue={plant?.photo_interval_days ?? 30} />
             </Field>
           </div>
         </div>
-        <p className="mt-2 text-xs text-stone-500">Wird beim Wählen der Pflanzenart vorausgefüllt. Aus der Temperatur entsteht die Warnung „zu kalt“ oder „zu warm“ für den Raum.</p>
+        <p className="mt-2 text-xs text-stone-500">{t.moreHint}</p>
       </details>
 
       <fieldset>
-        <legend className="label">Topf</legend>
+        <legend className="label">{t.pot}</legend>
         {plant?.pots?.[0] && <input type="hidden" name="pot_id" value={plant.pots[0].id} />}
         <PotFields pot={plant?.pots?.[0]} />
         <p className="mt-1 text-xs text-stone-500">
-          Aus der Topfgröße schätzt die App die Gießmenge, bis sie es aus echtem Gießen gelernt hat. Der Durchmesser reicht, das Volumen wird
-          daraus geschätzt.{plant && " Neuer Topf? Dann unten „Umgetopft?“ nutzen."}
+          {t.potHint}{plant && t.potRepot}
         </p>
       </fieldset>
 
       <fieldset>
-        <legend className="label">Sensoren</legend>
+        <legend className="label">{t.sensors}</legend>
         {sensors.length === 0 ? (
-          <p className="text-sm text-stone-500">Noch keine Sensoren erkannt – sie erscheinen automatisch, sobald das Gateway sie sieht.</p>
+          <p className="text-sm text-stone-500">{t.noSensors}</p>
         ) : (
           <div className="space-y-1.5">
             {sensors.map((s) => (
@@ -199,7 +203,7 @@ export function PlantForm({
                 <input type="checkbox" name="sensor_ids" value={s.id} defaultChecked={plant?.sensor_ids.includes(s.id)} className="size-5 accent-emerald-600" />
                 <span>
                   {s.name}
-                  {s.taken_by && <span className="block text-xs text-stone-500">steckt gerade in „{s.taken_by}“ – wird umgezogen</span>}
+                  {s.taken_by && <span className="block text-xs text-stone-500">{fmt(t.takenBy, { name: s.taken_by })}</span>}
                 </span>
               </label>
             ))}
@@ -207,11 +211,11 @@ export function PlantForm({
         )}
       </fieldset>
 
-      <Field label="Notizen"><textarea className="input" name="notes" rows={2} defaultValue={plant?.notes ?? ""} /></Field>
+      <Field label={t.notes}><textarea className="input" name="notes" rows={2} defaultValue={plant?.notes ?? ""} /></Field>
 
       {/* stays in reach above the tab bar while scrolling through the long form */}
       <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 -mx-5 -mb-5 flex items-center gap-3 rounded-b-3xl border-t border-stone-100 bg-white/95 px-5 py-3 backdrop-blur sm:bottom-0 dark:border-stone-800 dark:bg-stone-900/95">
-        <button className="btn flex-1 sm:flex-none" disabled={pending}>{pending ? "Speichern…" : plant ? "Speichern" : "Pflanze anlegen"}</button>
+        <button className="btn flex-1 sm:flex-none" disabled={pending}>{pending ? t.saving : plant ? t.save : t.create}</button>
         <FormStatus state={state} />
       </div>
     </form>
@@ -220,16 +224,17 @@ export function PlantForm({
 
 export function RepotForm({ plantId }: { plantId: string }) {
   const [state, onSubmit, pending] = useFormAction(repot);
+  const t = useMessages().plantForm;
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <input type="hidden" name="plant_id" value={plantId} />
       <PotFields />
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Umgetopft am"><input className="input" type="date" name="started_at" defaultValue={new Date().toISOString().slice(0, 10)} /></Field>
-        <Field label="Notiz"><input className="input" name="notes" placeholder="z. B. Wurzeln gekürzt" /></Field>
+        <Field label={t.repottedOn}><input className="input" type="date" name="started_at" defaultValue={new Date().toISOString().slice(0, 10)} /></Field>
+        <Field label={t.note}><input className="input" name="notes" placeholder={t.notePlaceholder} /></Field>
       </div>
       <div className="flex items-center gap-3">
-        <button className="btn" disabled={pending}>Umtopfen speichern</button>
+        <button className="btn" disabled={pending}>{t.saveRepot}</button>
         <FormStatus state={state} />
       </div>
     </form>
@@ -240,12 +245,13 @@ export function DeletePlantButton({ plantId, name }: { plantId: string; name: st
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const t = useMessages().plantForm;
   return (
     <>
       <ConfirmButton
         className="btn-danger border border-rose-200 dark:border-rose-900"
         disabled={pending}
-        question={`„${name}“ endgültig löschen?`}
+        question={fmt(t.deleteQuestion, { name })}
         onConfirm={() =>
           start(async () => {
             const res = await deletePlant(plantId);
@@ -254,7 +260,7 @@ export function DeletePlantButton({ plantId, name }: { plantId: string; name: st
           })
         }
       >
-        {pending ? "Lösche…" : "Pflanze löschen"}
+        {pending ? t.deleting : t.delete}
       </ConfirmButton>
       {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
     </>
@@ -269,6 +275,7 @@ function FromPhoto({ onFound }: { onFound: (sp: Species | null, name: string) =>
   // recognised, but not in the species list yet: offer to create it right here
   const [missing, setMissing] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const t = useMessages().plantForm;
 
   function pick(file: File | undefined) {
     if (!file) return;
@@ -280,13 +287,13 @@ function FromPhoto({ onFound }: { onFound: (sp: Species | null, name: string) =>
         setPath(p);
         const r = await identifyPhoto(p);
         if (!r.ok) return setNote({ ok: false, text: r.error });
-        if (!r.name) return setNote({ ok: false, text: `Keine Pflanze erkannt. ${r.reasoning}` });
+        if (!r.name) return setNote({ ok: false, text: fmt(t.noPlant, { reason: r.reasoning }) });
         onFound(r.species, r.name);
-        const sure = { high: "sicher", medium: "ziemlich sicher", low: "unsicher" }[r.confidence];
+        const sure = t[r.confidence];
         setNote({ ok: true, text: `${r.name} (${sure}): ${r.reasoning}` });
         if (!r.species) setMissing(r.name);
       } catch (e) {
-        setNote({ ok: false, text: e instanceof Error ? e.message : "Upload fehlgeschlagen" });
+        setNote({ ok: false, text: e instanceof Error ? e.message : t.uploadFailed });
       } finally {
         if (input.current) input.current.value = "";
       }
@@ -298,7 +305,7 @@ function FromPhoto({ onFound }: { onFound: (sp: Species | null, name: string) =>
       {path && <input type="hidden" name="photo_path" value={path} />}
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <button type="button" className="btn-ghost w-full" disabled={pending} onClick={() => input.current?.click()}>
-        {pending ? "Erkenne Art…" : path ? "Anderes Bild" : "Von Bild erkennen"}
+        {pending ? t.identifying : path ? t.otherImage : t.fromImage}
       </button>
       {note && <p className={`text-xs ${note.ok ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600"}`}>{note.text}</p>}
       {missing && (
@@ -315,10 +322,10 @@ function FromPhoto({ onFound }: { onFound: (sp: Species | null, name: string) =>
             })
           }
         >
-          {pending ? "Lege Art an…" : `„${missing}“ als neue Art anlegen`}
+          {pending ? t.creatingSpecies : fmt(t.addSpecies, { name: missing })}
         </button>
       )}
-      {missing && !pending && <p className="text-xs text-stone-500">Noch nicht in der Artenliste. Die KI ergänzt Pflegewerte, das dauert ein paar Sekunden.</p>}
+      {missing && !pending && <p className="text-xs text-stone-500">{t.notListed}</p>}
     </div>
   );
 }

@@ -1,9 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronIcon } from "@/components/icons";
 import { STATUS, lightCategory, num } from "@/lib/format";
 import { plantTodos } from "@/lib/todos";
 import type { PlantSummary } from "@/lib/types";
 import { NAV_FORWARD } from "@/components/page-transition";
+import { useLocale, useMessages } from "@/lib/i18n/client";
+import { fmt } from "@/lib/i18n/locale";
+import { StatusLabel } from "@/components/labels";
 
 // One plant as a list row (like iOS Settings): moisture badge, name, the most important thing to do.
 // Rows are short so a whole room fits on one phone screen.
@@ -12,21 +17,23 @@ const ORDER = { water_now: 0, water_soon: 1, ok: 2, no_data: 3 };
 
 /** Plants that need something first, plants without readings last. */
 export function byUrgency(plants: PlantSummary[]): PlantSummary[] {
-  return [...plants].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.name.localeCompare(b.name, "de"));
+  return [...plants].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.name.localeCompare(b.name));
 }
 
 export function PlantRow({ plant }: { plant: PlantSummary }) {
-  const todo = plantTodos(plant).find((t) => t.level !== "info");
+  const locale = useLocale();
+  const m = useMessages();
+  const todo = plantTodos(plant, locale).find((t) => t.level !== "info");
   const light = lightCategory(plant.light_peak_7d);
   const s = STATUS[plant.status];
-  const values = [light?.label, plant.temperature != null && `${num(plant.temperature, 1)} °C`];
+  const values = [light && m.light[light.key], plant.temperature != null && `${num(plant.temperature, 1, locale)} °C`];
   // "✓ Gerade gegossen" is good news, not a task: keep the values after it
   const detail = (
     todo?.level === "done"
       ? [todo.text, ...values]
       : todo
         ? [todo.text]
-        : [plant.moisture != null && "Feuchte ok", ...values]
+        : [plant.moisture != null && m.todo.moistureOk, ...values]
   )
     .filter(Boolean)
     .join(" · ");
@@ -37,9 +44,9 @@ export function PlantRow({ plant }: { plant: PlantSummary }) {
       <span
         className="flex size-12 shrink-0 flex-col items-center justify-center rounded-full border-[3px] tabular-nums"
         style={{ borderColor: s.fill }}
-        aria-label={`Bodenfeuchte ${num(plant.moisture)} %, ${s.label}`}
+        aria-label={fmt(m.todo.moistureAria, { value: num(plant.moisture, 0, locale), status: m.status[plant.status] })}
       >
-        <span className="text-sm leading-none font-semibold">{plant.moisture == null ? "–" : num(plant.moisture)}</span>
+        <span className="text-sm leading-none font-semibold">{plant.moisture == null ? "–" : num(plant.moisture, 0, locale)}</span>
         <span className="text-[9px] leading-none text-stone-500">%</span>
       </span>
       <span className="min-w-0 flex-1">
@@ -58,7 +65,7 @@ export function PlantRow({ plant }: { plant: PlantSummary }) {
                   : "text-stone-500"
           }`}
         >
-          {detail || s.label}
+          {detail || <StatusLabel status={plant.status} />}
         </span>
       </span>
       <ChevronIcon className="size-4 shrink-0 text-stone-300 dark:text-stone-600" />

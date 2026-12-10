@@ -9,15 +9,20 @@ import { getIgnoredSensors, getRooms, getSensors } from "@/lib/data";
 import { relTime } from "@/lib/format";
 import { silentSensors } from "@/lib/sensors";
 import { NAV_FORWARD, PageTransition } from "@/components/page-transition";
+import { fmt } from "@/lib/i18n/locale";
+import { getLocale, getMessages } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Sensoren" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).sensorsPage.title };
+}
 
-export default function SensorsPage() {
+export default async function SensorsPage() {
+  const m = await getMessages();
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-5">
-        <SettingsHeader title="Sensoren">
-          Neue Sensoren tauchen automatisch auf, sobald das Gateway sie empfängt. Gib ihnen einen Namen, den du am Sensor wiedererkennst. Welcher Sensor in welcher Pflanze steckt, legst du bei der Pflanze unter „Bearbeiten“ fest. Sensoren, die nicht dir gehören (z. B. beim Nachbarn), kannst du ignorieren.
+        <SettingsHeader title={m.sensorsPage.title}>
+          {m.sensorsPage.intro}
         </SettingsHeader>
         <Suspense fallback={<Loader className="h-64" />}>
           <Sensors />
@@ -32,7 +37,9 @@ export default function SensorsPage() {
 
 async function Sensors() {
   const [sensors, rooms] = await Promise.all([getSensors(), getRooms()]);
-  if (sensors.length === 0) return <Empty>Noch keine Sensoren empfangen. Läuft das Gateway, und ist der Sensor in Reichweite?</Empty>;
+  const [M, locale] = await Promise.all([getMessages(), getLocale()]);
+  const t = M.sensorsPage;
+  if (sensors.length === 0) return <Empty>{t.empty}</Empty>;
   const silent = new Set(silentSensors(sensors).map((s) => s.id));
   return (
     <div className="card divide-y divide-stone-100 dark:divide-stone-800">
@@ -43,23 +50,23 @@ async function Sensors() {
             <div className="flex items-baseline justify-between gap-3">
               <p className="font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : "Bodensensor")}</p>
               <p className={`shrink-0 text-xs ${silent.has(s.id) ? "font-medium text-amber-700 dark:text-amber-300" : "text-stone-500"}`}>
-                {s.last_seen_at ? `zuletzt ${relTime(s.last_seen_at)}` : "noch nie empfangen"}
+                {s.last_seen_at ? fmt(t.lastSeen, { when: relTime(s.last_seen_at, undefined, locale) }) : t.never}
               </p>
             </div>
             {s.type !== "hygrometer" && (
               <p className="text-sm">
                 {plant ? (
-                  <>Steckt in <Link href={`/plants/${plant.plant_id}`} transitionTypes={NAV_FORWARD} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">{plantName(plant.plants)}</Link></>
+                  <>{t.inPlant} <Link href={`/plants/${plant.plant_id}`} transitionTypes={NAV_FORWARD} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">{plantName(plant.plants)}</Link></>
                 ) : (
-                  <span className="text-amber-700 dark:text-amber-300">Noch keiner Pflanze zugeordnet</span>
+                  <span className="text-amber-700 dark:text-amber-300">{t.unassigned}</span>
                 )}
               </p>
             )}
             <p className="flex flex-wrap gap-x-3 text-xs text-stone-500">
               <span>{s.type === "hygrometer" ? "Hygrometer" : "Flower Care"}</span>
               <span className="font-mono">{s.mac}</span>
-              {s.last_battery !== null && <span>Akku {s.last_battery} %</span>}
-              {s.last_rssi !== null && <span>Signal {s.last_rssi} dBm</span>}
+              {s.last_battery !== null && <span>{fmt(t.battery, { value: s.last_battery })}</span>}
+              {s.last_rssi !== null && <span>{fmt(t.signal, { value: s.last_rssi })}</span>}
             </p>
             <SensorForm sensor={s} rooms={rooms} />
           </div>
@@ -76,8 +83,8 @@ async function Ignored() {
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="h2">Ignoriert</h2>
-        <p className="text-sm text-stone-500">Werte dieser Sensoren werden nicht gespeichert, und sie tauchen oben nicht mehr auf.</p>
+        <h2 className="h2">{(await getMessages()).sensorsPage.ignored}</h2>
+        <p className="text-sm text-stone-500">{(await getMessages()).sensorsPage.ignoredText}</p>
       </div>
       <ul className="card divide-y divide-stone-100 text-sm dark:divide-stone-800">
         {ignored.map((s) => (
@@ -99,5 +106,5 @@ async function Ignored() {
 
 // the embedded relation comes back as an object or a one-element array depending on the generated types
 function plantName(p: { name: string } | { name: string }[] | null): string {
-  return (Array.isArray(p) ? p[0]?.name : p?.name) ?? "Pflanze";
+  return (Array.isArray(p) ? p[0]?.name : p?.name) ?? "–";
 }
