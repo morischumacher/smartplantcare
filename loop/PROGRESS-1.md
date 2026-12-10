@@ -15,8 +15,9 @@
 | P10 Header | ✓ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP mit Nonce** je Aufruf (I13); E2E (I16): alle 15 Seiten angemeldet, beide Größen, 0 CSP-Verstöße |
 | P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
 | P11 E2E + axe (M7) | ~ | E2E-Gerüst grün (122 Tests, CI-Lauf I16): Laden, CSP, Überlauf mit Ersatzschrift, Cookies; **axe-Ausgangsmessung: 60/60 Ansichten mit Verstößen** – color-contrast 59, region 30, select-name 8 ⇒ Ziel 0 |
-| P12–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
-| **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
+| P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; **offen:** Kontrast eigener Paare (axe) |
+| P13–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
 PR #6, #7, #8 gemergt. Als Nächstes Etappe 2b: P12 Design (`vendor/mos-design/`, Tokens, Kontrast) zusammen mit axe → 0 (P11), dann P13 Lader L2 und P21/F39. Vorher (erledigt): P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
@@ -187,3 +188,12 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - Moritz nach dem Deploy: gegossen und eingetragen (Server Action mit `requireUser()` + CSP im Echtbetrieb ✓),
   durchgeklickt, „passt alles“. Nicht ausdrücklich bestätigt: HEIC-Upload, IFC-Scan, Wikimedia-Bilder – Restrisiko,
   bis Moritz sie einmal nutzt (Symptom wäre „Refused to …“ in der Konsole).
+
+### I18 (2026-12-10) – Design-Paket, Zeichen, Name
+- Moritz: HEIC-Upload vom iPhone funktioniert; alte Supabase-Schlüssel **deaktiviert** ⇒ P20 ✓ (Code + Abschalten).
+- `web/vendor/mos-design/` (tokens.css, marks.js, Lock) unverändert kopiert; `tools/check-design.mjs` + Gegenproben
+  (geänderte Datei ⇒ Lock rot; externes `url()` ⇒ Fund trotz passendem Lock). `web/vendor/package.json` (ESM) liegt
+  bewusst **außerhalb** von `mos-design/`, sonst bräche der Lock.
+- Zeichen: `Mark` (React) aus `marks.js`; `icon.svg` erzeugt `tools/make-icon.mjs` (vorher rot: altes Icon), Apple-Icon
+  aus derselben Quelle. Screenshots Login hell/dunkel selbst angesehen: Zeichen klar, Kachel grün.
+- Name nach PLAN §1 (E13): „Plant Care“ statt „Mo'sSmartPlantCare“ in Kopfzeile, Titel, Manifest, Test-Push; Test.

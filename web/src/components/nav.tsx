@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/actions";
 import { NAV_BACK } from "@/components/page-transition";
-import { BookIcon, ChevronIcon, GearIcon, HomeIcon, LeafIcon } from "@/components/icons";
+import { BookIcon, ChevronIcon, GearIcon, HomeIcon } from "@/components/icons";
+import { Mark } from "@/components/mark";
 
 // Top bar on every size; on phones the sections move into a tab bar at the bottom (thumb reach,
 // like a native app), on larger screens they sit in the top bar.
@@ -38,10 +39,8 @@ const isActive = (path: string, href: string) => (href === "/" ? path === "/" ||
 function Logo({ className = "" }: { className?: string }) {
   return (
     <Link href="/" className={`mr-4 flex items-center gap-2 ${className}`}>
-      <span className="flex size-8 items-center justify-center rounded-full bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950">
-        <LeafIcon className="size-4.5" />
-      </span>
-      <span className="font-display text-lg font-medium tracking-tight">{"Mo's"}<span className="text-emerald-700 dark:text-emerald-400">SmartPlantCare</span></span>
+      <Mark size={32} />
+      <span className="font-display text-lg font-medium tracking-tight">Plant Care</span>
     </Link>
   );
 }

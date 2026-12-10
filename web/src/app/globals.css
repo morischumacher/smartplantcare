@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Gemeinsame Mo’s-Tokens (Kopie aus der Homebase, geprüft von tools/check-design.mjs). */
+@import "../../vendor/mos-design/tokens.css";
 
 /*
  * Design language "Gewächshaus": warm paper neutrals, a deep botanical green as the one accent,
