@@ -13,13 +13,15 @@ import { getHourly, getPhotos, getPlant, getSpecies, getSummary, getWaterings } 
 import { ImageCredit, SpeciesImage } from "@/components/species-ui";
 import { date, isUuid, lightCategory, num, relTime } from "@/lib/format";
 import { NAV_BACK, NAV_FORWARD, PageTransition } from "@/components/page-transition";
-import { MESSAGES } from "@/lib/i18n/messages";
+import { fmt } from "@/lib/i18n/locale";
+import type { Messages } from "@/lib/i18n/messages";
+import { getLocale, getMessages } from "@/lib/i18n/server";
 import { LightLabel } from "@/components/labels";
 
 export async function generateMetadata({ params }: PageProps<"/plants/[id]">): Promise<Metadata> {
   const { id } = await params;
   const p = isUuid(id) ? await getPlant(id) : null;
-  return { title: p?.name ?? "Pflanze" };
+  return { title: p?.name ?? (await getMessages()).plant.fallbackTitle };
 }
 
 export default function PlantPage({ params, searchParams }: PageProps<"/plants/[id]">) {
@@ -32,17 +34,12 @@ export default function PlantPage({ params, searchParams }: PageProps<"/plants/[
   );
 }
 
-const CONFIDENCE = { estimate: "Schätzung", low: "wenig Daten", medium: "mittel", high: "sicher" };
-const SOURCE = {
-  learned: "aus deinen Gießvorgängen gelernt",
-  previous_pot: "vom vorherigen Topf übernommen",
-  pot_size: "aus der Topfgröße geschätzt",
-  none: "noch keine Grundlage",
-};
 
 async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "params" | "searchParams">) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
+  const [M, locale] = await Promise.all([getMessages(), getLocale()]);
+  const t = M.plant;
   const days = (await searchParams).days === "30" ? 30 : 7;
   const [summary, plant, hourly, waterings, photos] = await Promise.all([
     getSummary(),
@@ -69,18 +66,18 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
   const about = (
     <>
     <section className="card p-4 text-sm">
-      <h2 className="mb-2 font-medium">Was die App gelernt hat</h2>
+      <h2 className="mb-2 font-medium">{t.learnedTitle}</h2>
       <dl className="space-y-1.5">
-        <Row label="Wasser für +1 % Feuchte">{s.learning.ml_per_point ? `${num(s.learning.ml_per_point)} ml` : "–"}</Row>
-        <Row label="Trocknet aus um">{s.learning.dry_rate_per_day ? `${num(s.learning.dry_rate_per_day, 1)} % pro Tag` : "–"}</Row>
-        <Row label="Grundlage">{SOURCE[s.learning.source]}</Row>
-        <Row label="Sicherheit">{CONFIDENCE[s.learning.confidence]} ({s.learning.samples} Gießvorgänge)</Row>
+        <Row label={t.mlPerPoint}>{s.learning.ml_per_point ? `${num(s.learning.ml_per_point, 0, locale)} ml` : "–"}</Row>
+        <Row label={t.dryRate}>{s.learning.dry_rate_per_day ? fmt(t.perDay, { value: num(s.learning.dry_rate_per_day, 1, locale) }) : "–"}</Row>
+        <Row label={t.basis}>{t.source[s.learning.source]}</Row>
+        <Row label={t.certainty}>{fmt(t.samples, { confidence: t.confidence[s.learning.confidence], n: s.learning.samples })}</Row>
         {pot && (
-          <Row label="Topf">
-            {[pot.volume_l && `${num(pot.volume_l, 1)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm)} cm`, MESSAGES.de.soil[pot.soil_type as keyof typeof MESSAGES.de.soil]]
+          <Row label={t.pot}>
+            {[pot.volume_l && `${num(pot.volume_l, 1)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm)} cm`, M.soil[pot.soil_type as keyof Messages["soil"]]]
               .filter(Boolean)
               .join(" · ")}
-            <span className="block text-xs text-stone-500">seit {date(pot.started_at)}</span>
+            <span className="block text-xs text-stone-500">{fmt(t.since, { date: date(pot.started_at, locale) })}</span>
           </Row>
         )}
       </dl>
@@ -94,9 +91,9 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
             <p className="text-xs text-stone-500 italic">{species.scientific_name}</p>
             <p className="mt-1 text-xs text-stone-500">
               {[
-                species.winter_rest && "Winterruhe",
-                species.fertilize_every_days && `düngen alle ${species.fertilize_every_days} Tage`,
-                species.toxic_to_pets && "giftig für Haustiere",
+                species.winter_rest && t.winterRest,
+                species.fertilize_every_days && fmt(t.fertilizeEvery, { n: species.fertilize_every_days }),
+                species.toxic_to_pets && t.toxic,
               ].filter(Boolean).join(" · ")}
             </p>
           </div>
@@ -115,7 +112,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         {species && <SpeciesImage species={species} className="size-16 shrink-0 rounded-2xl" />}
         <div className="min-w-0 flex-1">
           <p className="hidden text-sm text-stone-500 sm:block">
-            <Link href="/" transitionTypes={NAV_BACK} className="hover:underline">Übersicht</Link>
+            <Link href="/" transitionTypes={NAV_BACK} className="hover:underline">{t.overview}</Link>
             {room?.id && <> · <Link href={`/rooms/${room.id}`} transitionTypes={NAV_BACK} className="hover:underline">{room.name}</Link></>}
           </p>
           <h1 className="truncate">{plant.name}</h1>
@@ -123,34 +120,34 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
             <StatusPill status={s.status} />
             {s.winter && (
               <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">
-                {s.winter === "rest" ? "Winterruhe" : "Winterpause"}
+                {s.winter === "rest" ? t.winterRest : t.winterPause}
               </span>
             )}
             {plant.species && plant.species !== plant.name && <span className="text-sm text-stone-500 italic">{plant.species}</span>}
           </div>
         </div>
-        <Link href={`/plants/${id}/settings`} transitionTypes={NAV_FORWARD} className="btn-ghost shrink-0 px-3">Bearbeiten</Link>
+        <Link href={`/plants/${id}/settings`} transitionTypes={NAV_FORWARD} className="btn-ghost shrink-0 px-3">{t.edit}</Link>
       </div>
 
       {s.moisture == null && s.temperature == null ? (
-        <NoReadings plantId={id} hasSensor={plant.plant_sensors.length > 0} />
+        <NoReadings t={t} plantId={id} hasSensor={plant.plant_sensors.length > 0} />
       ) : (
         <div>
         <div className="card grid grid-cols-2 overflow-hidden md:grid-cols-4 [&>*]:border-stone-100 dark:[&>*]:border-stone-800 [&>*:nth-child(-n+2)]:border-b md:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(odd)]:border-r md:[&>*:not(:last-child)]:border-r">
-          <Stat icon={<DropIcon className="size-4" />} label="Bodenfeuchte" value={`${num(s.moisture)} %`}>
+          <Stat icon={<DropIcon className="size-4" />} label={t.moisture} value={`${num(s.moisture, 0, locale)} %`}>
             <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} status={s.status} />
             <p className="mt-1 text-xs text-stone-500">Ziel {s.target.min}–{s.target.max} %</p>
           </Stat>
-          <Stat icon={<ThermoIcon className="size-4" />} label="Temperatur" value={`${num(s.temperature, 1)} °C`} />
-          <Stat icon={<SunIcon className="size-4" />} label="Licht" value={`${num(s.light)} lx`}>
-            {light && <p className="text-xs text-stone-500">Standort: <LightLabel light={light.key} /> (max. {num(s.light_peak_7d)} lx)</p>}
+          <Stat icon={<ThermoIcon className="size-4" />} label={t.temperature} value={`${num(s.temperature, 1, locale)} °C`} />
+          <Stat icon={<SunIcon className="size-4" />} label={t.light} value={`${num(s.light, 0, locale)} lx`}>
+            {light && <p className="text-xs text-stone-500">{t.location}: <LightLabel light={light.key} /> ({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})</p>}
             {s.light_season?.min != null && s.light_peak_7d != null && (
               <p className="text-xs text-sky-700 dark:text-sky-300">
-                {s.light_peak_7d >= s.light_season.min ? "Für den Winter normal" : "Selbst für den Winter zu dunkel"}
+                {s.light_peak_7d >= s.light_season.min ? t.winterNormal : t.winterTooDark}
               </p>
             )}
           </Stat>
-          <Stat icon={<span className="text-xs">µS</span>} label="Dünger (Leitwert)" value={`${num(s.conductivity)} µS/cm`} />
+          <Stat icon={<span className="text-xs">µS</span>} label={t.fertilizer} value={`${num(s.conductivity, 0, locale)} µS/cm`} />
         </div>
           {measured && <p className="mt-1.5 px-1 text-xs text-stone-500">Gemessen {relTime(measured)}</p>}
           {s.winter_note && <p className="mt-1 px-1 text-xs text-sky-700 dark:text-sky-300">{s.winter_note}</p>}
@@ -160,7 +157,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="card p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-medium">Verlauf</h2>
+            <h2 className="font-medium">{t.history}</h2>
             <div className="flex rounded-lg bg-stone-100 p-0.5 text-xs dark:bg-stone-800">
               {[7, 30].map((d) => (
                 <Link
@@ -169,7 +166,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
                   scroll={false}
                   className={`rounded-md px-2.5 py-1 ${d === days ? "bg-white shadow-sm dark:bg-stone-700" : "text-stone-500"}`}
                 >
-                  {d} Tage
+                  {fmt(t.days, { n: d })}
                 </Link>
               ))}
             </div>
@@ -185,23 +182,23 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
 
         <div className="order-first space-y-6 lg:order-none">
           <section className="card p-4">
-            <h2 className="mb-1 font-medium">Gießen</h2>
+            <h2 className="mb-1 font-medium">{t.watering}</h2>
             <p className="mb-3 text-sm text-stone-500">
               {s.status === "water_now"
-                ? `Jetzt gießen – empfohlen ${s.recommended_ml ? `${num(s.recommended_ml)} ml` : "bis die Erde gleichmäßig feucht ist"}.`
+                ? s.recommended_ml ? fmt(t.waterNowMl, { ml: num(s.recommended_ml, 0, locale) }) : t.waterNowEven
                 : s.next_watering_at
-                  ? `Nächstes Gießen voraussichtlich ${relTime(s.next_watering_at)}.`
+                  ? fmt(t.nextWatering, { when: relTime(s.next_watering_at, undefined, locale) })
                   : s.status === "no_data"
-                    ? "Ohne Messwerte gibt es keine Empfehlung – trag Gießen trotzdem ein, dann lernt die App mit."
-                    : "Feuchte im grünen Bereich. Wann wieder gegossen werden muss, sagt die App, sobald sie ein paar Tage Austrocknen gemessen hat."}
+                    ? t.noRecommendation
+                    : t.inRange}
               {waterings[0] && (
-                <span className="block text-xs">Zuletzt {relTime(waterings[0].ts)}{waterings[0].amount_ml !== null && ` · ${num(waterings[0].amount_ml)} ml`}</span>
+                <span className="block text-xs">{fmt(t.lastWatered, { when: relTime(waterings[0].ts, undefined, locale) })}{waterings[0].amount_ml !== null && ` · ${num(waterings[0].amount_ml, 0, locale)} ml`}</span>
               )}
             </p>
             <WateringForm plantId={id} recommended={s.recommended_ml} />
             {s.pending_waterings.length > 0 && (
               <div className="mt-4">
-                <h3 className="mb-2 text-sm font-medium">Erkanntes Gießen bestätigen</h3>
+                <h3 className="mb-2 text-sm font-medium">{t.confirmDetected}</h3>
                 <PendingWaterings plantId={id} pending={s.pending_waterings} mlPerPoint={s.learning.ml_per_point} />
               </div>
             )}
@@ -226,7 +223,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
 
       <section className="card p-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-medium"><CameraIcon className="size-5" /> Tagebuch</h2>
+          <h2 className="flex items-center gap-2 font-medium"><CameraIcon className="size-5" /> {t.diary}</h2>
           <PhotoUpload plantId={id} reason={s.photo_request?.reason ?? null} />
         </div>
         {s.photo_request && (
@@ -236,7 +233,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
       </section>
 
       <section className="card p-4">
-        <h2 className="mb-2 font-medium">Gießprotokoll</h2>
+        <h2 className="mb-2 font-medium">{t.log}</h2>
         <WateringHistory items={waterings} />
       </section>
 
@@ -246,22 +243,22 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
 }
 
 // No sensor values yet: say why and what to do, instead of four cards full of dashes.
-function NoReadings({ plantId, hasSensor }: { plantId: string; hasSensor: boolean }) {
+function NoReadings({ plantId, hasSensor, t }: { plantId: string; hasSensor: boolean; t: Messages["plant"] }) {
   return (
     <div className="card flex items-start gap-3 p-4 text-sm">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-stone-800">
         <DropIcon className="size-4" />
       </span>
       <div className="flex-1">
-        <p className="font-medium">Noch keine Messwerte</p>
+        <p className="font-medium">{t.noReadings}</p>
         <p className="mt-0.5 text-stone-500">
           {hasSensor
-            ? "Der Sensor ist zugeordnet, hat aber noch nichts gesendet. Steht er in Reichweite des Gateways? Neue Werte kommen alle paar Minuten."
-            : "Ordne der Pflanze einen Bodensensor zu, dann erscheinen hier Feuchte, Licht, Temperatur und Dünger. Gießen eintragen geht auch ohne Sensor."}
+            ? t.sensorSilent
+            : t.noSensor}
         </p>
         {!hasSensor && (
           <Link href={`/plants/${plantId}/settings`} transitionTypes={NAV_FORWARD} className="mt-2 inline-block font-medium text-emerald-700 hover:underline dark:text-emerald-400">
-            Sensor zuordnen →
+            {t.assignSensor}
           </Link>
         )}
       </div>

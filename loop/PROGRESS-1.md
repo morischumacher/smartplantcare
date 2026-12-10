@@ -300,3 +300,4 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
 - `app/page.tsx` (Übersicht: Zähler, stille Sensoren, Urlaub, „braucht Wasser“, Gießtag, Raumklima, Willkommen)
   zweisprachig; Lader-Texte per Schlüssel (`LoaderText`). Homebase-PR #8: Kachel-Link-Prüfung nur auf `main`
   (sonst vergleicht sie die ausgelieferte Seite mit dem Branch-`apps.json`) ⇒ CI + Live grün.
+- I31: Pflanzen-Detailseite zweisprachig (gelernte Werte, Messwerte, Gießen, Tagebuch, Protokoll). Backend-Text `photo_request.message` bleibt deutsch (s. I29).
