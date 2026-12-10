@@ -6,3 +6,6 @@ node_modules/
 
 # graphify knowledge graph (regenerate with /graphify .)
 graphify-out/
+
+# Werkzeuge (gitleaks)
+.tools/

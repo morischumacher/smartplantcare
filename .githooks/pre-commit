@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Mo’s Standard M4: gestagte Dateien auf Secrets prüfen. Einrichten: make hooks
+set -euo pipefail
+bash scripts/install-gitleaks.sh
+.tools/gitleaks git --staged --no-banner --redact --config .gitleaks.toml
+node tools/check-leaks.mjs >/dev/null

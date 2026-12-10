@@ -1,11 +1,11 @@
 ---
 name: ship
-description: Testet die geänderten Teile des Projekts, committet und pusht auf main (löst Deploy von Supabase und Vercel aus). Nutzen, wenn ein Umsetzungsschritt fertig ist oder der Nutzer "ship", "commit", "push" oder "raus damit" sagt.
+description: Prüft das ganze Projekt mit `make check`, committet und pusht auf einen Branch (nie auf main – main deployt Supabase und Vercel); Moritz merged per Pull Request. Nutzen, wenn ein Umsetzungsschritt fertig ist oder der Nutzer "ship", "commit", "push" oder "raus damit" sagt.
 ---
 
 # Ship
 
-Bringt den aktuellen Stand sicher raus: nur testen, was sich geändert hat, dann committen und pushen. Nicht nachfragen, solange alles grün ist.
+Bringt den aktuellen Stand sicher auf einen Branch: `make check && git commit && git push` – hart verkettet. Nicht nachfragen, solange alles grün ist. **Nie auf `main` pushen**: ein Push auf `main` deployt sofort Migrationen, Edge Functions und die Web-App. Moritz merged per Pull Request.
 
 ## 1. Was hat sich geändert?
 
@@ -18,25 +18,20 @@ Nichts geändert → melden „Nichts zu shippen“ und aufhören.
 
 Prüfen, dass keine Secrets dabei sind (`.env`, `secrets.yaml`, Tokens, Keys im Diff). Wenn doch: nicht committen, Nutzer warnen.
 
-## 2. Nur die betroffenen Teile testen
+## 2. Alles prüfen
 
-| Geänderter Pfad | Befehl |
-| --- | --- |
-| `backend/` | `cd backend && node --test supabase/functions/` |
-| `web/` | `cd web && npm run build && npm run lint && npm test` |
-| `firmware/` | `cd firmware && test/run.sh` |
-| `scriptable/` | `node --test scriptable/test/` |
-| `garmin/` | keine automatischen Tests – im Commit erwähnen, dass eine neue `.iq` hochgeladen werden muss (siehe `garmin/README.md`) |
-| nur Doku / `.claude/` | keine Tests nötig |
+```bash
+make check
+```
 
-Befehle unabhängiger Bereiche dürfen parallel laufen.
+Prüft gitleaks, Leck-Scan, Backend, Scriptable, Firmware und Web (Lint, Typen, Unit, Build) – hart verkettet. `garmin/` hat keine automatischen Tests: im Commit erwähnen, dass eine neue `.iq` hochgeladen werden muss (siehe `garmin/README.md`).
 
-**Test rot?** Fehler beheben und erneut testen. Wenn der Fehler nicht offensichtlich zur aktuellen Änderung gehört: stoppen, nichts committen, dem Nutzer den Fehler zeigen.
+**Rot?** Fehler beheben und erneut prüfen. Wenn der Fehler nicht offensichtlich zur aktuellen Änderung gehört: stoppen, nichts committen, dem Nutzer den Fehler zeigen.
 
 ## 3. Extra-Checks
 
 - Neue Datei in `backend/supabase/migrations/`? Sicherstellen, dass keine bereits deployte Migration verändert wurde (`git diff --name-status HEAD -- backend/supabase/migrations/` darf nur `A` zeigen). Sonst stoppen.
-- Geänderte Edge Function oder Web-App: Nach dem Push wird automatisch deployt – im Abschluss erwähnen.
+- Geänderte Edge Function oder Web-App: Nach dem Merge auf `main` wird automatisch deployt – im Abschluss erwähnen.
 
 ## 4. Committen
 
@@ -46,14 +41,14 @@ Befehle unabhängiger Bereiche dürfen parallel laufen.
 
 ## 5. Pushen
 
+Auf `main`? Erst einen Branch anlegen (`git switch -c <thema>`). Dann:
+
 ```bash
-git push
+git push -u origin HEAD
 ```
 
-Auf einem anderen Branch als `main`: Branch pushen (`git push -u origin HEAD`) und anbieten, einen PR zu öffnen.
-
-Push abgelehnt (Remote ist weiter): `git pull --rebase`, Tests erneut laufen lassen, dann pushen. Bei Konflikten stoppen und melden.
+Danach den CI-Lauf prüfen und anbieten, einen Pull Request zu öffnen. Push abgelehnt (Remote ist weiter): `git pull --rebase`, `make check` erneut, dann pushen. Bei Konflikten stoppen und melden.
 
 ## 6. Abschluss
 
-Eine kurze Meldung auf Deutsch: was getestet wurde (grün), Commit-Betreff, gepusht ja/nein, was deployt wird, und ob der Nutzer noch etwas tun muss (z. B. Garmin-Upload, Firmware per OTA flashen).
+Eine kurze Meldung auf Deutsch: was getestet wurde (grün), Commit-Betreff, gepusht ja/nein, was nach dem Merge deployt wird, und ob der Nutzer noch etwas tun muss (z. B. Garmin-Upload, Firmware per OTA flashen).
