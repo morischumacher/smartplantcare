@@ -1,0 +1,51 @@
+// Legt das Test-Konto im lokalen Supabase an (Admin-API, nur Fake-Daten), meldet es über die echte Login-Seite an
+// und merkt sich Kennungen der Demo-Daten für die Seiten-Tests.
+import { chromium, type FullConfig } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+
+export const E2E_USER = { email: "e2e@example.invalid", password: "Fake-Passwort-E2E-2026" };
+
+function env(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`${name} fehlt – E2E nur über make check-integration`);
+  return v;
+}
+
+export default async function globalSetup(config: FullConfig) {
+  const url = env("E2E_SUPABASE_URL");
+  if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(url)) throw new Error("E2E nur gegen lokales Supabase");
+  const admin = env("E2E_SUPABASE_ADMIN_KEY");
+  // Neue sb_secret_-Schlüssel nur im apikey-Header, alte JWT-Schlüssel zusätzlich als Bearer.
+  const h: Record<string, string> = { apikey: admin, "Content-Type": "application/json" };
+  if (!admin.startsWith("sb_")) h.Authorization = `Bearer ${admin}`;
+
+  const created = await fetch(`${url}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: h,
+    body: JSON.stringify({ ...E2E_USER, email_confirm: true }),
+  });
+  if (!created.ok && created.status !== 422) throw new Error(`Test-Konto: Status ${created.status}`);
+
+  const get = async (path: string) => {
+    const res = await fetch(`${url}/rest/v1/${path}`, { headers: h });
+    if (!res.ok) throw new Error(`${path}: Status ${res.status}`);
+    return (await res.json()) as { id: string }[];
+  };
+  const [plant] = await get("plants?select=id&limit=1");
+  const [room] = await get("rooms?select=id&limit=1");
+  const [species] = await get("species?select=id&limit=1");
+  if (!plant || !room) throw new Error("Demo-Daten fehlen (demo.sql nicht eingespielt?)");
+  mkdirSync("tests/e2e/.auth", { recursive: true });
+  writeFileSync("tests/e2e/.auth/ids.json", JSON.stringify({ plant: plant.id, room: room.id, species: species?.id ?? null }));
+
+  const baseURL = config.projects[0].use.baseURL!;
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.goto(`${baseURL}/login`);
+  await page.getByLabel(/E-Mail/i).fill(E2E_USER.email);
+  await page.getByLabel(/Passwort/i).fill(E2E_USER.password);
+  await page.getByRole("button", { name: /anmelden/i }).click();
+  await page.waitForURL(`${baseURL}/`, { timeout: 30_000 });
+  await page.context().storageState({ path: "tests/e2e/.auth/state.json" });
+  await browser.close();
+}

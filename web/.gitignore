@@ -43,3 +43,8 @@ next-env.d.ts
 
 # copied from node_modules by postinstall (IFC import)
 /public/web-ifc.wasm
+
+# E2E-Zustand (Test-Konto, Kennungen)
+tests/e2e/.auth/
+test-results/
+playwright-report/

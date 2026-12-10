@@ -40,6 +40,7 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 |---|---|
 | `@playwright/test` 1.63.0 (dev, exakt) | Browser-Tests (CSP, E2E, M7); passt zum vorinstallierten Chromium |
 | `@axe-core/playwright` 4.14.1 (dev, exakt) | axe-Prüfung im E2E (M7/F1) |
+| `playwright-core` 1.63.0 (dev, exakt) | sonst zieht axe 1.65.2 nach (Typfehler, zwei Browser-Versionen) |
 
 ## Iterationslog
 ### I1 (2026-12-10) – Spec, Ausgangsmessung
@@ -155,3 +156,11 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - `web/tests/csp.int.test.mjs` (Chromium gegen `next start`): vorher rot (statisches `/login` ohne Nonce), danach
   grün. Gegenprobe Nonce aus `script-src` entfernt ⇒ Browser-Test rot; dabei Test 1 als zu weich erkannt (fand den
   Nonce in `style-src`) und auf `script-src` verschärft. CI installiert Chromium (`playwright install`).
+
+### I14 (2026-12-10) – E2E-Gerüst gegen lokales Supabase
+- `scripts/integration.sh` (aus `make check-integration`): Supabase 3.5.0 mit Edge Runtime (nötig: Startseite liest
+  `summary`), Fake-`.env` für Functions, Backend-Integration, `demo.sql`, Build gegen das lokale Projekt, Playwright.
+- `web/playwright.config.ts` (handy 390×844 mit Touch, laptop 1280×800, gebauter Server), `global-setup.ts`
+  (Test-Konto per Admin-API, Login über die echte Seite), `app.e2e.ts`: je Seite Laden ohne CSP-Verstoß, kein
+  Überlauf mit Ersatzschrift, axe hell/dunkel als **Ausgangsmessung** (gemeldet, noch nicht verlangt), Cookie-Attribute.
+- Lokal nicht ausführbar (kein Docker) ⇒ erster Lauf in der CI.
