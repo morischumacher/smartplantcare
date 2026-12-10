@@ -3,7 +3,7 @@
 import { chromium, type FullConfig } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-export const E2E_USER = { email: "e2e@example.invalid", password: "Fake-Passwort-E2E-2026" };
+export const E2E_USER = { email: "e2e-plantcare@example.com", password: "Fake-Passwort-E2E-2026" };
 
 function env(name: string): string {
   const v = process.env[name];
@@ -24,7 +24,12 @@ export default async function globalSetup(config: FullConfig) {
     headers: h,
     body: JSON.stringify({ ...E2E_USER, email_confirm: true }),
   });
-  if (!created.ok && created.status !== 422) throw new Error(`Test-Konto: Status ${created.status}`);
+  if (!created.ok) {
+    // 422 nur dann in Ordnung, wenn das Konto schon existiert – sonst laut scheitern.
+    const body = (await created.json().catch(() => ({}))) as { error_code?: string; code?: string };
+    const code = body.error_code ?? body.code ?? "";
+    if (!(created.status === 422 && /exists/.test(code))) throw new Error(`Test-Konto: Status ${created.status} ${code}`);
+  }
 
   const get = async (path: string) => {
     const res = await fetch(`${url}/rest/v1/${path}`, { headers: h });
