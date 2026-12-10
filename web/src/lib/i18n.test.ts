@@ -39,20 +39,11 @@ test("de und en: gleiche Schlüssel, keine leeren Texte, gleiche Platzhalter", (
 const PENDING = new Set<string>([
   "src/app/actions.ts",
   "src/app/plants/[id]/settings/page.tsx",
-  "src/app/plants/new/page.tsx",
-  "src/app/rooms/[id]/page.tsx",
   "src/app/settings/ai/page.tsx",
-  "src/app/settings/archive/page.tsx",
-  "src/app/settings/notifications/page.tsx",
-  "src/app/settings/rooms/page.tsx",
   "src/app/settings/sensors/page.tsx",
-  "src/app/settings/vacation/page.tsx",
   "src/app/settings/watering/page.tsx",
   "src/app/species/[id]/page.tsx",
-  "src/app/species/page.tsx",
   "src/components/candidates.tsx",
-  "src/components/charts.tsx",
-  "src/components/ui.tsx",
   "src/components/floor-plan.tsx",
   "src/components/photos.tsx",
   "src/components/plant-forms.tsx",
@@ -60,7 +51,6 @@ const PENDING = new Set<string>([
   "src/components/settings-forms.tsx",
   "src/components/species-ui.tsx",
   "src/lib/ifc-plan.ts",
-  "src/lib/image.ts",
   "src/lib/sitter.ts",
 ]);
 

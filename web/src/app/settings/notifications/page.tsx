@@ -5,21 +5,25 @@ import { SettingsHeader } from "@/components/settings-ui";
 import { Loader } from "@/components/loader";
 import { getNotifySettings } from "@/lib/data";
 import { PageTransition } from "@/components/page-transition";
+import { getMessages } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Benachrichtigungen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).pages.notifications };
+}
 
-export default function NotificationsPage() {
+export default async function NotificationsPage() {
+  const m = await getMessages();
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-5">
-        <SettingsHeader title="Benachrichtigungen">
-          Push aufs Handy, wenn eine Pflanze Wasser braucht, das Raumklima nicht passt oder ein Sensor verstummt. In der Ruhezeit und im Urlaub kommt nur Kritisches.
+        <SettingsHeader title={m.pages.notifications}>
+          {m.pages.notifyIntro}
         </SettingsHeader>
         <ol className="card list-inside list-decimal space-y-1.5 p-4 text-sm marker:font-medium marker:text-emerald-700">
-          <li>App „ntfy“ aus dem App Store installieren</li>
-          <li>Unten „Topic erzeugen“ tippen, dann „Kopieren“ und „Speichern“</li>
-          <li>In ntfy auf „+“ tippen und das kopierte Topic abonnieren</li>
-          <li>„Test senden“ – die Nachricht sollte in ntfy ankommen</li>
+          <li>{m.pages.notifyStep1}</li>
+          <li>{m.pages.notifyStep2}</li>
+          <li>{m.pages.notifyStep3}</li>
+          <li>{m.pages.notifyStep4}</li>
         </ol>
         <Suspense fallback={<Loader className="h-40" />}>
           <Form />
@@ -33,7 +37,7 @@ async function Form() {
   const notify = await getNotifySettings();
   return (
     <div className="card p-4">
-      {notify ? <NotifyForm settings={notify} /> : <p className="text-sm text-stone-500">Wird gerade eingerichtet – Datenbank noch nicht aktualisiert.</p>}
+      {notify ? <NotifyForm settings={notify} /> : <p className="text-sm text-stone-500">{(await getMessages()).pages.notifyPending}</p>}
     </div>
   );
 }

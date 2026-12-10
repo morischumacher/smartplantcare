@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import type { HourPoint } from "@/lib/types";
+import { useLocale, useMessages } from "@/lib/i18n/client";
 
 // Sensor history: moisture with target band and watering markers, temperature, light.
 
@@ -38,16 +39,18 @@ const tooltipStyle = {
 };
 
 export function SensorCharts({ data, target, waterings, days, now }: Props) {
+  const m = useMessages();
+  const locale = useLocale();
   const points = data.map((p) => ({ ...p, t: new Date(p.hour).getTime() }));
   if (points.length === 0) {
-    return <p className="py-10 text-center text-sm text-stone-500">Noch keine Messwerte im Zeitraum.</p>;
+    return <p className="py-10 text-center text-sm text-stone-500">{m.charts.empty}</p>;
   }
   const domain: [number, number] = [now - days * 86_400_000, now];
   const x = <XAxis dataKey="t" type="number" scale="time" domain={domain} tickFormatter={tick(days)} {...axis} minTickGap={24} />;
 
   return (
     <div className="space-y-5">
-      <Panel title="Bodenfeuchte" unit="%">
+      <Panel title={m.charts.moisture} unit="%">
         <ComposedChart data={points} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
           <defs>
             <linearGradient id="moist" x1="0" y1="0" x2="0" y2="1">
@@ -66,24 +69,24 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
               x={new Date(w.ts).getTime()}
               stroke="#345e6e"
               strokeDasharray="2 3"
-              label={{ value: w.amount_ml === null ? "gegossen" : `${w.amount_ml} ml`, position: "insideTopLeft", fontSize: 10, fill: "#345e6e" }}
+              label={{ value: w.amount_ml === null ? m.charts.watered : `${w.amount_ml} ml`, position: "insideTopLeft", fontSize: 10, fill: "#345e6e" }}
             />
           ))}
-          <Tooltip {...tooltipStyle} formatter={(v) => [`${v} %`, "Feuchte"]} />
+          <Tooltip {...tooltipStyle} formatter={(v) => [`${v} %`, m.charts.moistureShort]} />
           <Area type="monotone" dataKey="moisture" stroke="#417587" strokeWidth={2} fill="url(#moist)" connectNulls dot={false} />
         </ComposedChart>
       </Panel>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Panel title="Temperatur" unit="°C" small>
+        <Panel title={m.charts.temperature} unit="°C" small>
           <ComposedChart data={points} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
             <CartesianGrid vertical={false} stroke="#e3e0d5" strokeOpacity={0.5} />
             {x}
             <YAxis domain={["dataMin - 2", "dataMax + 2"]} {...axis} allowDecimals={false} />
-            <Tooltip {...tooltipStyle} formatter={(v) => [`${v} °C`, "Temperatur"]} />
+            <Tooltip {...tooltipStyle} formatter={(v) => [`${v} °C`, m.charts.temperature]} />
             <Line type="monotone" dataKey="temperature" stroke="#d5714f" strokeWidth={2} dot={false} connectNulls />
           </ComposedChart>
         </Panel>
-        <Panel title="Licht" unit="lx" small>
+        <Panel title={m.charts.light} unit="lx" small>
           <ComposedChart data={points} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
             <defs>
               <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
@@ -94,7 +97,7 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
             <CartesianGrid vertical={false} stroke="#e3e0d5" strokeOpacity={0.5} />
             {x}
             <YAxis {...axis} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
-            <Tooltip {...tooltipStyle} formatter={(v) => [`${Number(v).toLocaleString("de-DE")} lx`, "Licht"]} />
+            <Tooltip {...tooltipStyle} formatter={(v) => [`${Number(v).toLocaleString(locale === "de" ? "de-DE" : "en-GB")} lx`, m.charts.light]} />
             <Area type="monotone" dataKey="light" stroke="#d5a434" strokeWidth={1.5} fill="url(#light)" dot={false} connectNulls />
           </ComposedChart>
         </Panel>

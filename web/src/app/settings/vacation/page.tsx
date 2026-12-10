@@ -7,15 +7,19 @@ import { getSummary, getVacations } from "@/lib/data";
 import { date } from "@/lib/format";
 import { sitterText } from "@/lib/sitter";
 import { PageTransition } from "@/components/page-transition";
+import { getMessages } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Urlaub" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).pages.vacation };
+}
 
-export default function VacationPage() {
+export default async function VacationPage() {
+  const m = await getMessages();
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-5">
-        <SettingsHeader title="Urlaub">
-          In dieser Zeit fließt Gießen nicht ins Lernen ein und es kommen nur kritische Benachrichtigungen. Wer für dich gießt, bekommt die Gießliste – per WhatsApp, Mail oder ausgedruckt.
+        <SettingsHeader title={m.pages.vacation}>
+          {m.pages.vacationIntro}
         </SettingsHeader>
         <Suspense fallback={<Loader className="h-64" />}>
           <Vacation />
