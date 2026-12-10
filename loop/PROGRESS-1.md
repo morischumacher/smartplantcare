@@ -301,3 +301,4 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
   zweisprachig; Lader-Texte per Schlüssel (`LoaderText`). Homebase-PR #8: Kachel-Link-Prüfung nur auf `main`
   (sonst vergleicht sie die ausgelieferte Seite mit dem Branch-`apps.json`) ⇒ CI + Live grün.
 - I31: Pflanzen-Detailseite zweisprachig (gelernte Werte, Messwerte, Gießen, Tagebuch, Protokoll). Backend-Text `photo_request.message` bleibt deutsch (s. I29).
+- I32: Gieß-Bausteine (`watering.tsx`: Formular, erkanntes Gießen, Protokoll, schnelles Gießen) und `confirm-button.tsx` zweisprachig. Offen: 27 Dateien (Einstellungen, Räume, Arten, Formulare, Raumkarte, Fotos).
