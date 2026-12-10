@@ -302,3 +302,4 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
   (sonst vergleicht sie die ausgelieferte Seite mit dem Branch-`apps.json`) ⇒ CI + Live grün.
 - I31: Pflanzen-Detailseite zweisprachig (gelernte Werte, Messwerte, Gießen, Tagebuch, Protokoll). Backend-Text `photo_request.message` bleibt deutsch (s. I29).
 - I32: Gieß-Bausteine (`watering.tsx`: Formular, erkanntes Gießen, Protokoll, schnelles Gießen) und `confirm-button.tsx` zweisprachig. Offen: 27 Dateien (Einstellungen, Räume, Arten, Formulare, Raumkarte, Fotos).
+- I33: Einstellungs-Übersicht und Installations-Hinweis zweisprachig. Offen: 25 Dateien (Unterseiten der Einstellungen, Räume, Arten, Formulare, Raumkarte, Fotos, KI-Vorschläge).

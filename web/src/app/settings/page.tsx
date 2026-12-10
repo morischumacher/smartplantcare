@@ -10,20 +10,25 @@ import { date } from "@/lib/format";
 import { silentSensors } from "@/lib/sensors";
 import { PageTransition } from "@/components/page-transition";
 import { PasskeySetup } from "@/components/passkey";
+import { fmt } from "@/lib/i18n/locale";
+import { getLocale, getMessages } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Einstellungen" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).settings.title };
+}
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const m = await getMessages();
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-6">
-        <h1>Einstellungen</h1>
+        <h1>{m.settings.title}</h1>
         <Suspense fallback={<Loader className="h-80" />}>
           <Menu />
         </Suspense>
         <PasskeySetup />
         <form action={signOut} className="sm:hidden">
-          <button className="btn-ghost w-full">Abmelden</button>
+          <button className="btn-ghost w-full">{m.nav.signOut}</button>
         </form>
       </div>
     </PageTransition>
@@ -41,6 +46,8 @@ async function Menu() {
     getAiUsage().catch(() => []),
     getCareSettings(),
   ]);
+  const [M, locale] = await Promise.all([getMessages(), getLocale()]);
+  const t = M.settings;
   const days = care?.watering_days ?? [];
   const ai = summarize(usage);
   const soil = sensors.filter((s) => s.type !== "hygrometer");
@@ -56,56 +63,56 @@ async function Menu() {
         <SettingsRow
           href="/settings/rooms"
           icon={<DoorIcon className="size-5" />}
-          title="Räume"
-          detail={rooms.length ? rooms.map((r) => r.name).join(", ") : "Noch kein Raum – hier anlegen"}
+          title={t.rooms}
+          detail={rooms.length ? rooms.map((r) => r.name).join(", ") : t.noRoom}
           warn={rooms.length === 0}
         />
         <SettingsRow
           href="/settings/sensors"
           icon={<SensorIcon className="size-5" />}
-          title="Sensoren"
+          title={t.sensors}
           detail={
             sensors.length === 0
-              ? "Noch keine empfangen"
+              ? t.noSensors
               : silent
-                ? `${silent} ${silent === 1 ? "sendet" : "senden"} nichts mehr`
+                ? fmt(silent === 1 ? t.silentOne : t.silentMany, { n: silent })
                 : unassigned
-                  ? `${unassigned} noch keiner Pflanze zugeordnet`
-                  : [`${soil.length} Bodensensor${soil.length === 1 ? "" : "en"}`, hygro && `${hygro} Hygrometer`].filter(Boolean).join(" · ")
+                  ? fmt(t.unassigned, { n: unassigned })
+                  : [soil.length === 1 ? t.soilOne : fmt(t.soilMany, { n: soil.length }), hygro && fmt(t.hygrometers, { n: hygro })].filter(Boolean).join(" · ")
           }
           warn={silent > 0 || unassigned > 0}
         />
         <SettingsRow
           href="/settings/watering"
           icon={<DropIcon className="size-5" />}
-          title="Gießtage"
-          detail={days.length ? days.map((d) => ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][d - 1]).join(", ") : "Aus – jede Pflanze an ihrem eigenen Tag"}
+          title={t.wateringDays}
+          detail={days.length ? days.map((d) => t.weekdays.split(",")[d - 1]).join(", ") : t.daysOff}
         />
         <SettingsRow
           href="/settings/notifications"
           icon={<BellIcon className="size-5" />}
-          title="Benachrichtigungen"
-          detail={notify?.ntfy_topic ? "An – Push über ntfy" : "Aus – einrichten in 2 Minuten"}
+          title={t.notifications}
+          detail={notify?.ntfy_topic ? t.notifyOn : t.notifyOff}
           warn={!notify?.ntfy_topic}
         />
         <SettingsRow
           href="/settings/vacation"
           icon={<SuitcaseIcon className="size-5" />}
-          title="Urlaub"
-          detail={v ? `${v.starts_on <= today ? "Läuft gerade" : "Geplant"}: ${date(v.starts_on)} – ${date(v.ends_on)}` : "Nichts geplant"}
+          title={t.vacation}
+          detail={v ? `${v.starts_on <= today ? t.running : t.planned}: ${date(v.starts_on, locale)} – ${date(v.ends_on, locale)}` : t.nothingPlanned}
         />
         <SettingsRow
           href="/settings/ai"
           icon={<SparkIcon className="size-5" />}
-          title="KI-Kosten"
-          detail={ai.calls ? `${ai.calls} Aufrufe · ${usd(ai.costUsd)} in 30 Tagen` : "Noch keine Aufrufe protokolliert"}
+          title={t.aiCosts}
+          detail={ai.calls ? fmt(t.aiCalls, { n: ai.calls, cost: usd(ai.costUsd) }) : t.aiNone}
         />
         {archived.length > 0 && (
           <SettingsRow
             href="/settings/archive"
             icon={<ArchiveIcon className="size-5" />}
-            title="Archiv"
-            detail={archived.length === 1 ? "1 archivierte Pflanze" : `${archived.length} archivierte Pflanzen`}
+            title={t.archive}
+            detail={archived.length === 1 ? t.archivedOne : fmt(t.archivedMany, { n: archived.length })}
           />
         )}
       </div>
