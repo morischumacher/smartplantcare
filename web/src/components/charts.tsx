@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import type { HourPoint } from "@/lib/types";
 import { useLocale, useMessages } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locale";
 
 // Sensor history: moisture with target band and watering markers, temperature, light.
 
@@ -26,16 +27,18 @@ type Props = {
   now: number;
 };
 
-const tick = (days: number) => (t: number) =>
-  new Date(t).toLocaleDateString("de-DE", days <= 7 ? { weekday: "short" } : { day: "numeric", month: "numeric" });
+const tag = (locale: Locale) => (locale === "en" ? "en-GB" : "de-DE");
+const TZ = "Europe/Vienna";
 
-const tooltipTime = (t: unknown) =>
-  new Date(Number(t)).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+const tick = (days: number, locale: Locale) => (t: number) =>
+  new Date(t).toLocaleDateString(tag(locale), days <= 7 ? { weekday: "short", timeZone: TZ } : { day: "numeric", month: "numeric", timeZone: TZ });
+
+const tooltipTime = (locale: Locale) => (t: unknown) =>
+  new Date(Number(t)).toLocaleString(tag(locale), { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ });
 
 const axis = { stroke: "#a5a091", fontSize: 11, tickLine: false, axisLine: false } as const;
 const tooltipStyle = {
   contentStyle: { borderRadius: 12, border: "1px solid #e3e0d5", fontSize: 12, background: "rgba(255,255,255,0.95)", color: "#1f1e1a" },
-  labelFormatter: tooltipTime,
 };
 
 export function SensorCharts({ data, target, waterings, days, now }: Props) {
@@ -46,7 +49,7 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
     return <p className="py-10 text-center text-sm text-stone-500">{m.charts.empty}</p>;
   }
   const domain: [number, number] = [now - days * 86_400_000, now];
-  const x = <XAxis dataKey="t" type="number" scale="time" domain={domain} tickFormatter={tick(days)} {...axis} minTickGap={24} />;
+  const x = <XAxis dataKey="t" type="number" scale="time" domain={domain} tickFormatter={tick(days, locale)} {...axis} minTickGap={24} />;
 
   return (
     <div className="space-y-5">
@@ -72,7 +75,7 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
               label={{ value: w.amount_ml === null ? m.charts.watered : `${w.amount_ml} ml`, position: "insideTopLeft", fontSize: 10, fill: "#345e6e" }}
             />
           ))}
-          <Tooltip {...tooltipStyle} formatter={(v) => [`${v} %`, m.charts.moistureShort]} />
+          <Tooltip {...tooltipStyle} labelFormatter={tooltipTime(locale)} formatter={(v) => [`${v} %`, m.charts.moistureShort]} />
           <Area type="monotone" dataKey="moisture" stroke="#417587" strokeWidth={2} fill="url(#moist)" connectNulls dot={false} />
         </ComposedChart>
       </Panel>
@@ -82,7 +85,7 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
             <CartesianGrid vertical={false} stroke="#e3e0d5" strokeOpacity={0.5} />
             {x}
             <YAxis domain={["dataMin - 2", "dataMax + 2"]} {...axis} allowDecimals={false} />
-            <Tooltip {...tooltipStyle} formatter={(v) => [`${v} °C`, m.charts.temperature]} />
+            <Tooltip {...tooltipStyle} labelFormatter={tooltipTime(locale)} formatter={(v) => [`${v} °C`, m.charts.temperature]} />
             <Line type="monotone" dataKey="temperature" stroke="#d5714f" strokeWidth={2} dot={false} connectNulls />
           </ComposedChart>
         </Panel>
@@ -97,7 +100,7 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
             <CartesianGrid vertical={false} stroke="#e3e0d5" strokeOpacity={0.5} />
             {x}
             <YAxis {...axis} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
-            <Tooltip {...tooltipStyle} formatter={(v) => [`${Number(v).toLocaleString(locale === "de" ? "de-DE" : "en-GB")} lx`, m.charts.light]} />
+            <Tooltip {...tooltipStyle} labelFormatter={tooltipTime(locale)} formatter={(v) => [`${Number(v).toLocaleString(locale === "de" ? "de-DE" : "en-GB")} lx`, m.charts.light]} />
             <Area type="monotone" dataKey="light" stroke="#d5a434" strokeWidth={1.5} fill="url(#light)" dot={false} connectNulls />
           </ComposedChart>
         </Panel>

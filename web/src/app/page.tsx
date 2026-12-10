@@ -60,7 +60,7 @@ async function Overview() {
           <span className="flex-1">
             {fmt(silent.length === 1 ? h.silentOne : h.silentMany, {
               n: silent.length,
-              since: relTime(silent.map((x) => x.last_seen_at!).sort()[0], undefined, locale).replace(/^(vor|ago) | ago$/, ""),
+              since: relTime(silent.map((x) => x.last_seen_at!).sort().at(-1)!, undefined, locale),
             })}{" "}
             {h.silentHint}
           </span>

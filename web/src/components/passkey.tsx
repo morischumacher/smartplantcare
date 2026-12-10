@@ -21,8 +21,12 @@ export function PasskeySignIn() {
         onClick={() =>
           start(async () => {
             setError(false);
-            const { error: e } = await createClient().auth.signInWithPasskey();
-            if (e) return setError(true);
+            try {
+              const { error: e } = await createClient().auth.signInWithPasskey();
+              if (e) return setError(true);
+            } catch {
+              return setError(true); // z. B. abgebrochen oder Optionen unlesbar – keine Fehlerseite
+            }
             router.replace("/");
             router.refresh();
           })
@@ -50,8 +54,12 @@ export function PasskeySetup() {
         disabled={pending}
         onClick={() =>
           start(async () => {
-            const { error } = await createClient().auth.registerPasskey();
-            setState(error ? "failed" : "done");
+            try {
+              const { error } = await createClient().auth.registerPasskey();
+              setState(error ? "failed" : "done");
+            } catch {
+              setState("failed");
+            }
           })
         }
       >

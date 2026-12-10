@@ -47,7 +47,7 @@ function spread<T extends { pos: PlantPos }>(entries: T[]): (T & { shown: Pos })
   );
 }
 
-const heightLabel = (h: number | null | undefined) => (h && h >= 0.05 ? `${num(h, 1)} m` : null);
+const heightLabel = (h: number | null | undefined, locale: Locale) => (h && h >= 0.05 ? `${num(h, 1, locale)} m` : null);
 
 type Props = {
   plan: FloorPlan;
@@ -88,7 +88,7 @@ function inwardNormal(a: Pos, b: Pos, centre: Pos): Pos {
 function nearby(pos: PlantPos, plan: FloorPlan, t: Messages["floorPlan"], locale: Locale) {
   const m = (v: number) => num(v, 1, locale);
   const notes: string[] = [];
-  if (heightLabel(pos.h)) notes.push(fmt(t.height, { h: heightLabel(pos.h)! }));
+  if (heightLabel(pos.h, locale)) notes.push(fmt(t.height, { h: heightLabel(pos.h, locale)! }));
   const nearest = (kind: string) =>
     Math.min(
       Infinity,
@@ -263,7 +263,7 @@ export function FloorPlanMap({
                   dominantBaseline="central"
                   className="pointer-events-none fill-stone-400 dark:fill-stone-400"
                 >
-                  {num(f.height_m, 1)} m hoch
+                  {fmt(t.furnitureHeight, { h: num(f.height_m, 1, locale) })}
                 </text>
               ) : null}
             </g>
@@ -376,7 +376,7 @@ export function FloorPlanMap({
           const isActive = lit || shown === plant.id || (selected?.kind === "plant" && selected.id === plant.id);
           const lifted = dragging === plant.id;
           const stacked = at.y !== pos.y;
-          const height = heightLabel(pos.h);
+          const height = heightLabel(pos.h, locale);
           const label = height ? `${plant.name} · ${height}` : plant.name;
           // stacked pins: label beside the pin, towards the room's middle
           const side = at.x > w / 2 ? { textAnchor: "end" as const, x: -(r + 0.07) } : { textAnchor: "start" as const, x: r + 0.07 };
