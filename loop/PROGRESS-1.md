@@ -10,7 +10,10 @@
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
 | P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
 | P6 Signups aus (L-6) | ~ | lokal aus (`config.toml`), Test `backend/tests/auth.int.test.mjs` in CI; gehostet: Workflow „Live“ wartet auf Variable (Checkliste) |
-| P7–P19 | offen | – |
+| P7 Cookies/Origin/Rate-Limit | offen | – |
+| P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
+| P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
+| P9, P11–P19 | offen | – |
 
 ## Fragen an Moritz (mit Voreinstellung)
 | # | Frage | Voreinstellung |
@@ -67,3 +70,14 @@
 - Test „keine Edge Function loggt an log.ts vorbei“ war rot (12 Stellen), danach grün. Gegenprobe: Meldung absichtlich
   ins Log ⇒ 3 Tests rot. Web-App loggt nicht (`console.` kommt in `web/src` nicht vor).
 - Antworten an Clients enthalten nur feste Texte (`HttpError` mit eigenen Meldungen, sonst „internal error“).
+
+### I6 (2026-12-10) – ohne Anmeldung nichts (M14), Sicherheits-Header
+- Befund: Server Actions sind über jede Route aufrufbar, auch über `/login`, die der Proxy ohne Sitzung durchlässt.
+  Daten schützte bisher nur RLS. Jetzt prüft jede Action außer `signIn`/`signOut` zuerst `requireUser()`
+  (`getClaims`, sonst Umleitung). Test über den TypeScript-Parser: vorher rot (36 fehlend), jetzt grün.
+- `web/tests/server.int.test.mjs` gegen `next start` mit Fake-Env: alle Seiten ohne Anmeldung → `/login`, `/login` 200,
+  7 Header auf `/login` und `/`. Header-Tests vorher rot (14), danach grün. Gegenprobe Proxy (`/settings` offen) ⇒
+  8 Tests rot.
+- Falle: `server.kill()` beendet nur `npx`, `next-server` lief weiter und bediente den alten Build ⇒ Test startet den
+  Server in eigener Prozessgruppe und bricht ab, wenn der Port schon belegt ist.
+- CSP ohne `unsafe-*` braucht bei Next 16 Nonces (dynamisches Rendern) oder Hashes – eigener Schritt (P10 bleibt ~).

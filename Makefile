@@ -33,6 +33,7 @@ check-web:
 	cd web && npx next typegen && npx tsc --noEmit
 	cd web && node --test 'src/lib/*.test.ts'
 	cd web && $(FAKE_ENV) npx next build
+	cd web && $(FAKE_ENV) node --test 'tests/*.int.test.mjs'
 
 # Gegen ein lokales Supabase (Docker). Ohne Docker-Daemon übersprungen – außer REQUIRE_DOCKER=1 (CI).
 check-integration:
