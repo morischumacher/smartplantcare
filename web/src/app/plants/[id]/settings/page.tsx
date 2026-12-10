@@ -6,9 +6,10 @@ import { archivePlant } from "@/app/actions";
 import { DeletePlantButton, PlantForm, RepotForm } from "@/components/plant-forms";
 import { Loader } from "@/components/loader";
 import { getPlant, getRooms, getSensors, getSpeciesList } from "@/lib/data";
-import { SOIL_TYPES, date, isUuid, num } from "@/lib/format";
+import { date, isUuid, num } from "@/lib/format";
 import { sensorOptions } from "@/lib/sensors";
 import { NAV_BACK, PageTransition } from "@/components/page-transition";
+import { MESSAGES } from "@/lib/i18n/messages";
 
 export async function generateMetadata({ params }: PageProps<"/plants/[id]/settings">): Promise<Metadata> {
   const { id } = await params;
@@ -62,7 +63,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
               <li key={p.id} className="flex justify-between gap-3">
                 <span className="text-stone-500">seit {date(p.started_at)}{i === 0 && " (aktuell)"}</span>
                 <span>
-                  {[p.volume_l && `${num(p.volume_l, 1)} l`, p.diameter_cm && `Ø ${num(p.diameter_cm)} cm`, SOIL_TYPES[p.soil_type]].filter(Boolean).join(" · ")}
+                  {[p.volume_l && `${num(p.volume_l, 1)} l`, p.diameter_cm && `Ø ${num(p.diameter_cm)} cm`, MESSAGES.de.soil[p.soil_type as keyof typeof MESSAGES.de.soil]].filter(Boolean).join(" · ")}
                 </span>
               </li>
             ))}

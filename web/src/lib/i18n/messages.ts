@@ -52,6 +52,24 @@ const de = {
     done: "Passkey eingerichtet",
     setupFailed: "Passkey konnte nicht eingerichtet werden.",
   },
+  status: { water_now: "Gießen", water_soon: "Bald gießen", ok: "Alles gut", no_data: "Keine Daten" },
+  light: { shade: "schattig", bright_indirect: "hell, indirekt", bright: "hell", sunny: "sonnig" },
+  soil: {
+    universal: "Universalerde",
+    cactus: "Kakteenerde",
+    orchid: "Orchideensubstrat",
+    herb: "Kräutererde",
+    peat_free: "Torffreie Erde",
+    other: "Sonstiges",
+  },
+  photoReason: {
+    scheduled: "Regelmäßig",
+    anomaly: "Auffällige Werte",
+    season: "Jahreszeitenwechsel",
+    repot: "Nach dem Umtopfen",
+    manual: "Manuell",
+  },
+  time: { justNow: "gerade eben" },
   common: { notSignedIn: "Nicht angemeldet", error: "Fehler" },
 };
 
@@ -108,6 +126,24 @@ const en: Shape<Messages> = {
     done: "Passkey set up",
     setupFailed: "The passkey couldn't be set up.",
   },
+  status: { water_now: "Water", water_soon: "Water soon", ok: "All good", no_data: "No data" },
+  light: { shade: "shady", bright_indirect: "bright, indirect", bright: "bright", sunny: "sunny" },
+  soil: {
+    universal: "All-purpose soil",
+    cactus: "Cactus soil",
+    orchid: "Orchid substrate",
+    herb: "Herb soil",
+    peat_free: "Peat-free soil",
+    other: "Other",
+  },
+  photoReason: {
+    scheduled: "Regular",
+    anomaly: "Unusual readings",
+    season: "Change of season",
+    repot: "After repotting",
+    manual: "Manual",
+  },
+  time: { justNow: "just now" },
   common: { notSignedIn: "Not signed in", error: "Error" },
 };
 

@@ -1,12 +1,13 @@
 import { STATUS, num } from "@/lib/format";
 import type { Status } from "@/lib/types";
+import { StatusLabel } from "@/components/labels";
 
 export function StatusPill({ status }: { status: Status }) {
   const s = STATUS[status];
   return (
     <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${s.pill}`}>
       <span className={`size-1.5 rounded-full ${s.dot}`} />
-      {s.label}
+      <StatusLabel status={status} />
     </span>
   );
 }

@@ -10,8 +10,10 @@ import { Loader } from "@/components/loader";
 import { PendingWaterings, WateringForm, WateringHistory } from "@/components/watering";
 import { getHourly, getPhotos, getPlant, getSpecies, getSummary, getWaterings } from "@/lib/data";
 import { ImageCredit, SpeciesImage } from "@/components/species-ui";
-import { SOIL_TYPES, date, isUuid, lightCategory, num, relTime } from "@/lib/format";
+import { date, isUuid, lightCategory, num, relTime } from "@/lib/format";
 import { NAV_BACK, NAV_FORWARD, PageTransition } from "@/components/page-transition";
+import { MESSAGES } from "@/lib/i18n/messages";
+import { LightLabel } from "@/components/labels";
 
 export async function generateMetadata({ params }: PageProps<"/plants/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -74,7 +76,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         <Row label="Sicherheit">{CONFIDENCE[s.learning.confidence]} ({s.learning.samples} Gießvorgänge)</Row>
         {pot && (
           <Row label="Topf">
-            {[pot.volume_l && `${num(pot.volume_l, 1)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm)} cm`, SOIL_TYPES[pot.soil_type]]
+            {[pot.volume_l && `${num(pot.volume_l, 1)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm)} cm`, MESSAGES.de.soil[pot.soil_type as keyof typeof MESSAGES.de.soil]]
               .filter(Boolean)
               .join(" · ")}
             <span className="block text-xs text-stone-500">seit {date(pot.started_at)}</span>
@@ -140,7 +142,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
           </Stat>
           <Stat icon={<ThermoIcon className="size-4" />} label="Temperatur" value={`${num(s.temperature, 1)} °C`} />
           <Stat icon={<SunIcon className="size-4" />} label="Licht" value={`${num(s.light)} lx`}>
-            {light && <p className="text-xs text-stone-500">Standort: {light.label} (max. {num(s.light_peak_7d)} lx)</p>}
+            {light && <p className="text-xs text-stone-500">Standort: <LightLabel light={light.key} /> (max. {num(s.light_peak_7d)} lx)</p>}
             {s.light_season?.min != null && s.light_peak_7d != null && (
               <p className="text-xs text-sky-700 dark:text-sky-300">
                 {s.light_peak_7d >= s.light_season.min ? "Für den Winter normal" : "Selbst für den Winter zu dunkel"}

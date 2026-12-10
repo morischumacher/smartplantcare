@@ -6,8 +6,9 @@ import { deletePhoto, reanalyzePhoto, registerPhoto, type ActionResult } from "@
 import { FormStatus } from "@/components/form-status";
 import { CameraIcon } from "@/components/icons";
 import type { Photo } from "@/lib/data";
-import { PHOTO_REASONS, date } from "@/lib/format";
+import { date } from "@/lib/format";
 import { uploadPhoto } from "@/lib/image";
+import { PhotoReasonLabel } from "@/components/labels";
 
 const HEALTH = {
   good: { label: "Gesund", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200" },
@@ -85,7 +86,7 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
       <div className="space-y-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{date(current.taken_at)}</span>
-          {current.reason && <span className="text-xs text-stone-500">{PHOTO_REASONS[current.reason] ?? current.reason}</span>}
+          {current.reason && <span className="text-xs text-stone-500"><PhotoReasonLabel reason={current.reason} /></span>}
           {a && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${HEALTH[a.health].cls}`}>{HEALTH[a.health].label}</span>}
         </div>
         {a ? (

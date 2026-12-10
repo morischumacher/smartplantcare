@@ -7,9 +7,10 @@ import { useRef, useState, useTransition } from "react";
 import { deletePlant, ensureSpecies, identifyPhoto, repot, savePlant } from "@/app/actions";
 import { FormStatus, useFormAction } from "@/components/form-status";
 import { SpeciesImage, SpeciesSelect } from "@/components/species-ui";
-import { SOIL_TYPES } from "@/lib/format";
+import { SOIL_KEYS } from "@/lib/format";
 import { uploadPhoto } from "@/lib/image";
 import type { Species } from "@/lib/types";
+import { SoilLabel } from "@/components/labels";
 
 type Plant = {
   id: string;
@@ -53,7 +54,7 @@ function PotFields({ pot }: { pot?: Pot }) {
       <Field label="Höhe (cm)"><input className="input" name="height_cm" inputMode="decimal" defaultValue={pot?.height_cm ?? ""} /></Field>
       <Field label="Erde">
         <select className="input" name="soil_type" defaultValue={pot?.soil_type ?? "universal"}>
-          {Object.entries(SOIL_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {SOIL_KEYS.map((k) => <option key={k} value={k}><SoilLabel soil={k} /></option>)}
         </select>
       </Field>
     </div>

@@ -5,6 +5,7 @@ import { StatusPill } from "@/components/ui";
 import { STATUS, lightCategory, num } from "@/lib/format";
 import { plantTodos } from "@/lib/todos";
 import type { FloorPlan, PlantSummary } from "@/lib/types";
+import { LightLabel, StatusLabel } from "@/components/labels";
 
 // Abstract top-down room map (robot-vacuum style): walls, windows, doors, heaters, furniture
 // and plants as status-coloured pins with a light halo. Hover/tap a pin for details and to-dos.
@@ -496,7 +497,7 @@ function PlantTooltip({
           </div>
           <div className="rounded-lg bg-stone-100 py-1.5 dark:bg-stone-800">
             <dt className="text-stone-500">Licht</dt>
-            <dd className="font-medium">{light?.label ?? "–"}</dd>
+            <dd className="font-medium">{light ? <LightLabel light={light.key} /> : "–"}</dd>
           </div>
         </dl>
         {plant.light_peak_7d !== null && (
@@ -535,7 +536,7 @@ export function MapLegend() {
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
       {(["water_now", "water_soon", "ok", "no_data"] as const).map((s) => (
         <span key={s} className="flex items-center gap-1.5">
-          <span className={`size-2.5 rounded-full ${STATUS[s].dot}`} /> {STATUS[s].label}
+          <span className={`size-2.5 rounded-full ${STATUS[s].dot}`} /> <StatusLabel status={s} />
         </span>
       ))}
       <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-sky-400" /> Fenster</span>

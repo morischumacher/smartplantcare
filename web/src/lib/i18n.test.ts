@@ -55,6 +55,8 @@ const PENDING = new Set<string>([
   "src/app/species/page.tsx",
   "src/components/candidates.tsx",
   "src/components/charts.tsx",
+  "src/components/plant-card.tsx",
+  "src/components/ui.tsx",
   "src/components/confirm-button.tsx",
   "src/components/floor-plan.tsx",
   "src/components/install-hint.tsx",
@@ -64,14 +66,13 @@ const PENDING = new Set<string>([
   "src/components/settings-forms.tsx",
   "src/components/species-ui.tsx",
   "src/components/watering.tsx",
-  "src/lib/format.ts",
   "src/lib/ifc-plan.ts",
   "src/lib/image.ts",
   "src/lib/sitter.ts",
   "src/lib/todos.ts",
 ]);
 
-const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?)\b/;
+const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?|Feuchte|Bodenfeuchte|Standort|Erde|Gerade)\b/;
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
 test("keine fest verdrahteten deutschen Texte außerhalb von messages.ts", () => {

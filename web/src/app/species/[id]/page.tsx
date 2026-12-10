@@ -5,8 +5,9 @@ import { Suspense } from "react";
 import { ImageCredit, SpeciesForm, SpeciesImage } from "@/components/species-ui";
 import { Loader } from "@/components/loader";
 import { getSpecies } from "@/lib/data";
-import { SOIL_TYPES, isUuid, num } from "@/lib/format";
+import { isUuid, num } from "@/lib/format";
 import { NAV_BACK, PageTransition } from "@/components/page-transition";
+import { SoilLabel } from "@/components/labels";
 
 export async function generateMetadata({ params }: PageProps<"/species/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -54,7 +55,7 @@ async function Detail({ params }: Pick<PageProps<"/species/[id]">, "params">) {
             <Fact label="Dünger (Leitwert)">{range(s.conductivity_min, s.conductivity_max, "µS/cm")}</Fact>
             <Fact label="Düngen">{s.fertilize_every_days ? `alle ${s.fertilize_every_days} Tage (März–Sept.)` : "–"}</Fact>
             <Fact label="Winterruhe">{s.winter_rest ? `ja${s.winter_moisture_min !== null ? `, Feuchte ab ${num(s.winter_moisture_min)} %` : ""}` : "nein"}</Fact>
-            <Fact label="Erde">{SOIL_TYPES[s.soil_type]}</Fact>
+            <Fact label="Erde"><SoilLabel soil={s.soil_type} /></Fact>
             <Fact label="Giftig für Haustiere">{s.toxic_to_pets === null ? "unbekannt" : s.toxic_to_pets ? "ja" : "nein"}</Fact>
             <Fact label="Quelle">{s.source === "ai" ? "von der KI erstellt" : s.source === "manual" ? "manuell" : "Basisliste"}</Fact>
           </dl>

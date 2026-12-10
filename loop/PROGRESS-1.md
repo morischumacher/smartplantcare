@@ -18,7 +18,7 @@
 | P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
 | P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
 | P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
-| P14 Sprachen EN/DE (M9) | ~ | Grundgerüst (I24): Wörterbücher `src/lib/i18n/messages.ts` (TypeScript erzwingt gleiche Schlüssel), Sprache aus Cookie/Gerät/Englisch, Umschalter DE/EN in der Kopfzeile (gleiche Seite); Rahmen übersetzt; **32 Dateien offen** (Liste `PENDING` in `i18n.test.ts`, darf nur schrumpfen) |
+| P14 Sprachen EN/DE (M9) | ~ | Grundgerüst (I24): Wörterbücher `src/lib/i18n/messages.ts` (TypeScript erzwingt gleiche Schlüssel), Sprache aus Cookie/Gerät/Englisch, Umschalter DE/EN in der Kopfzeile (gleiche Seite); Rahmen übersetzt; **32 Dateien offen** (I28: `format.ts` fertig, `plant-card`/`ui` nachgetragen ⇒ 33) (Liste `PENDING` in `i18n.test.ts`, darf nur schrumpfen) |
 | P15–P19 | offen |
 | P16 Adresse | ~ | `plantcare.momacher.com` live (Live-Workflow: DNS, Zertifikat, `/login` 200); 308 von `*.vercel.app` (nur Produktion) mit Pfad+Query im Proxy + Test (I26); Homebase: `check-live` prüft Login/HSTS/CSP/Umleitung (5 Tests, Live auf Branch: Plant-Care-Teil grün), `apps.json` `live: true` – Homebase-PR #8 |
 | M10 Passkeys | ~ | Code: Anmelden mit Passkey (Login), Einrichten (Einstellungen), RP-ID = `plantcare.momacher.com`; offen: Moritz schaltet in Supabase ein, richtet am iPhone ein | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
@@ -284,3 +284,9 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
   verlinkt Plant Care noch nicht (kommt mit dem Merge) – zugleich Gegenprobe der Kachel-Prüfung.
 - Kontingent 79 %.
 - Moritz: Supabase-Passkeys eingestellt – RP-ID `plantcare.momacher.com`, Origin `https://plantcare.momacher.com` (laut Kopie aus dem Dashboard); Display Name `smartplantcare` ⇒ Vorschlag `Plant Care`.
+
+### I28 (2026-12-10) – Englisch Paket 2: Formatierung und Beschriftungen
+- `format.ts` sprachabhängig (Zahlen, Datum, relative Zeit; Zeitzone Europe/Vienna), Status-, Licht-, Erd- und
+  Foto-Anlass-Beschriftungen in die Wörterbücher; `components/labels.tsx` zeigt sie in Server- und Client-Komponenten.
+- Der Deutsch-Detektor übersah Wörter wie „Bodenfeuchte“ ⇒ Wortliste erweitert; `plant-card.tsx`, `ui.tsx` dadurch neu
+  auf `PENDING` (Liste vorher zu klein – *Restrisiko:* der Detektor ist eine Heuristik, nicht vollständig).
