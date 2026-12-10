@@ -9,7 +9,7 @@
 | P3 CI | ~ | `.github/workflows/ci.yml`; CI-Lauf siehe I2; Branch-Schutz = Checkliste Moritz |
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
 | P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
-| P6 Signups aus (L-6) | ~ | lokal aus (`config.toml`), Test in CI; gehostet **aus laut Screenshot Moritz (2026-12-10)**: Signups, Manual Linking, Anonymous aus, Confirm email an, nichts ungespeichert; Messung „Live“ wartet auf die Variable |
+| P6 Signups aus (L-6) | ✓ | lokal aus + Test in CI (Gegenprobe rot, I3); gehostet gemessen: Workflow „Live“ Lauf 48516380752 (2026-12-10) `disable_signup: true`, `anonymous_users: false` |
 | P7 Cookies/Origin/Rate-Limit | offen | – |
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
@@ -28,7 +28,7 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 ## Checkliste für Moritz (Anbieter-Klicks)
 1. **Supabase → Projekt → Authentication → (Configuration) Sign In / Providers**, oben „User Signups“ (belegt: Supabase-Doku „General configuration“, 2026-12-10; Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/auth/providers`): „Allow new users to sign up“ **aus**, „Allow anonymous sign-ins“ aus lassen, speichern. Erfolg: Workflow „Live“ wird grün.
 2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Tab „Variables“ → „New repository variable“** (keine Environment-Variable – der Workflow nutzt kein Environment): Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key (`sb_publishable_…`) aus Supabase → Project Settings → API Keys → Tab „Publishable and secret API keys“ (Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/settings/api-keys`; belegt durch Supabase-Doku, 2026-12-10). Gibt es dort nur „Create new API keys“: anlegen ist laut Doku gefahrlos, die alten Schlüssel laufen weiter. Erfolg: Workflow „Live“ läuft durch.
-3. **GitHub → Settings → Rules → Rulesets → New branch ruleset** für `main`: Pflicht-Check `check`, kein Force-Push, keine Löschung, Pull Request nötig (öffentliches Repo ⇒ kostenlos). Erfolg: Push auf `main` wird abgelehnt.
+3. *(Repo laut API öffentlich, 2026-12-10 – Rulesets damit kostenlos)* **GitHub → Settings → Rules → Rulesets → New branch ruleset** für `main`: Pflicht-Check `check`, kein Force-Push, keine Löschung, Pull Request nötig (öffentliches Repo ⇒ kostenlos). Erfolg: Push auf `main` wird abgelehnt.
 
 ## Neue Abhängigkeiten
 | Paket | Grund |
