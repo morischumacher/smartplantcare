@@ -8,6 +8,8 @@ import { getSpecies } from "@/lib/data";
 import { isUuid, num } from "@/lib/format";
 import { NAV_BACK, PageTransition } from "@/components/page-transition";
 import { SoilLabel } from "@/components/labels";
+import { fmt } from "@/lib/i18n/locale";
+import { getLocale, getMessages } from "@/lib/i18n/server";
 
 export async function generateMetadata({ params }: PageProps<"/species/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -26,6 +28,8 @@ export default function SpeciesDetailPage({ params }: PageProps<"/species/[id]">
 }
 
 async function Detail({ params }: Pick<PageProps<"/species/[id]">, "params">) {
+  const [M, locale] = await Promise.all([getMessages(), getLocale()]);
+  const t = M.speciesPage;
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const s = await getSpecies(id);
@@ -48,21 +52,21 @@ async function Detail({ params }: Pick<PageProps<"/species/[id]">, "params">) {
           </div>
           {s.care_notes && <p className="text-sm">{s.care_notes}</p>}
           <dl className="grid grid-cols-2 gap-2 text-sm">
-            <Fact label="Bodenfeuchte">{range(s.moisture_min, s.moisture_max, "%")}</Fact>
-            <Fact label="Licht">{range(s.light_min_lux, s.light_max_lux, "lx")}</Fact>
-            <Fact label="Temperatur">{range(s.temp_min_c, s.temp_max_c, "°C")}</Fact>
-            <Fact label="Luftfeuchte">{range(s.humidity_min, s.humidity_max, "%")}</Fact>
-            <Fact label="Dünger (Leitwert)">{range(s.conductivity_min, s.conductivity_max, "µS/cm")}</Fact>
-            <Fact label="Düngen">{s.fertilize_every_days ? `alle ${s.fertilize_every_days} Tage (März–Sept.)` : "–"}</Fact>
-            <Fact label="Winterruhe">{s.winter_rest ? `ja${s.winter_moisture_min !== null ? `, Feuchte ab ${num(s.winter_moisture_min)} %` : ""}` : "nein"}</Fact>
-            <Fact label="Erde"><SoilLabel soil={s.soil_type} /></Fact>
-            <Fact label="Giftig für Haustiere">{s.toxic_to_pets === null ? "unbekannt" : s.toxic_to_pets ? "ja" : "nein"}</Fact>
-            <Fact label="Quelle">{s.source === "ai" ? "von der KI erstellt" : s.source === "manual" ? "manuell" : "Basisliste"}</Fact>
+            <Fact label={M.plant.moisture}>{range(s.moisture_min, s.moisture_max, "%")}</Fact>
+            <Fact label={M.plant.light}>{range(s.light_min_lux, s.light_max_lux, "lx")}</Fact>
+            <Fact label={M.plant.temperature}>{range(s.temp_min_c, s.temp_max_c, "°C")}</Fact>
+            <Fact label={t.humidity}>{range(s.humidity_min, s.humidity_max, "%")}</Fact>
+            <Fact label={M.plant.fertilizer}>{range(s.conductivity_min, s.conductivity_max, "µS/cm")}</Fact>
+            <Fact label={t.fertilize}>{s.fertilize_every_days ? fmt(t.fertilizeEvery, { n: s.fertilize_every_days }) : "–"}</Fact>
+            <Fact label={t.winterRest}>{s.winter_rest ? (s.winter_moisture_min !== null ? fmt(t.winterFrom, { value: num(s.winter_moisture_min, 0, locale) }) : t.yes) : t.no}</Fact>
+            <Fact label={t.soil}><SoilLabel soil={s.soil_type} /></Fact>
+            <Fact label={t.toxic}>{s.toxic_to_pets === null ? t.unknown : s.toxic_to_pets ? t.yes : t.no}</Fact>
+            <Fact label={t.source}>{s.source === "ai" ? t.sourceAi : s.source === "manual" ? t.sourceManual : t.sourceBase}</Fact>
           </dl>
         </div>
       </div>
       <details className="card p-5">
-        <summary className="cursor-pointer font-medium">Werte bearbeiten</summary>
+        <summary className="cursor-pointer font-medium">{t.edit}</summary>
         <div className="mt-4"><SpeciesForm species={s} /></div>
       </details>
     </div>

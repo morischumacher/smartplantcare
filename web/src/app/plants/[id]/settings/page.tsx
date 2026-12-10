@@ -9,7 +9,8 @@ import { getPlant, getRooms, getSensors, getSpeciesList } from "@/lib/data";
 import { date, isUuid, num } from "@/lib/format";
 import { sensorOptions } from "@/lib/sensors";
 import { NAV_BACK, PageTransition } from "@/components/page-transition";
-import { MESSAGES } from "@/lib/i18n/messages";
+import { fmt } from "@/lib/i18n/locale";
+import { getLocale, getMessages } from "@/lib/i18n/server";
 
 export async function generateMetadata({ params }: PageProps<"/plants/[id]/settings">): Promise<Metadata> {
   const { id } = await params;
@@ -30,6 +31,8 @@ export default function PlantSettingsPage({ params }: PageProps<"/plants/[id]/se
 }
 
 async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "params">) {
+  const [M, locale] = await Promise.all([getMessages(), getLocale()]);
+  const t = M.plantSettings;
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const [plant, rooms, sensors, species] = await Promise.all([getPlant(id), getRooms(), getSensors(), getSpeciesList()]);
@@ -39,7 +42,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
     <div className="space-y-6">
       <div>
         <p className="hidden text-sm text-stone-500 sm:block"><Link href={`/plants/${id}`} transitionTypes={NAV_BACK} className="hover:underline">← {plant.name}</Link></p>
-        <h1>Bearbeiten</h1>
+        <h1>{M.plant.edit}</h1>
       </div>
       <section className="card p-5">
         <PlantForm
@@ -51,19 +54,18 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
       </section>
 
       <section className="card p-5">
-        <h2 className="mb-1 font-medium">Umgetopft?</h2>
+        <h2 className="mb-1 font-medium">{t.repotted}</h2>
         <p className="mb-4 text-sm text-stone-500">
-          Neuer Topf oder frische Erde verändern, wie schnell die Pflanze austrocknet. Die App übernimmt die bisherigen Werte
-          angepasst an die neue Topfgröße und lernt dann neu.
+          {t.repotText}
         </p>
         <RepotForm plantId={id} />
         {plant.pots.length > 0 && (
           <ul className="mt-5 space-y-1 border-t border-stone-100 pt-3 text-sm dark:border-stone-800">
             {plant.pots.map((p: { id: string; started_at: string; volume_l: number | null; diameter_cm: number | null; soil_type: string }, i: number) => (
               <li key={p.id} className="flex justify-between gap-3">
-                <span className="text-stone-500">seit {date(p.started_at)}{i === 0 && " (aktuell)"}</span>
+                <span className="text-stone-500">{fmt(M.plant.since, { date: date(p.started_at, locale) })}{i === 0 && t.current}</span>
                 <span>
-                  {[p.volume_l && `${num(p.volume_l, 1)} l`, p.diameter_cm && `Ø ${num(p.diameter_cm)} cm`, MESSAGES.de.soil[p.soil_type as keyof typeof MESSAGES.de.soil]].filter(Boolean).join(" · ")}
+                  {[p.volume_l && `${num(p.volume_l, 1)} l`, p.diameter_cm && `Ø ${num(p.diameter_cm)} cm`, M.soil[p.soil_type as keyof typeof M.soil]].filter(Boolean).join(" · ")}
                 </span>
               </li>
             ))}
@@ -72,19 +74,18 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
       </section>
 
       <section className="card p-5">
-        <h2 className="mb-1 font-medium">Archivieren</h2>
+        <h2 className="mb-1 font-medium">{t.archive}</h2>
         <p className="mb-3 text-sm text-stone-500">
-          Die Pflanze verschwindet aus der Übersicht, Verlauf und Fotos bleiben erhalten und ihr Sensor wird frei. Zurückholen kannst du sie unter
-          Einstellungen → Archiv.
+          {t.archiveText}
         </p>
         <form action={archivePlant.bind(null, id)}>
-          <button className="btn-ghost">Pflanze archivieren</button>
+          <button className="btn-ghost">{t.archiveButton}</button>
         </form>
       </section>
 
       <section className="card p-5">
-        <h2 className="mb-1 font-medium">Löschen</h2>
-        <p className="mb-3 text-sm text-stone-500">Entfernt die Pflanze mit Gießdaten, Töpfen und Fotos. Die Messwerte bleiben beim Sensor, der Sensor wird frei. Lässt sich nicht rückgängig machen.</p>
+        <h2 className="mb-1 font-medium">{t.delete}</h2>
+        <p className="mb-3 text-sm text-stone-500">{t.deleteText}</p>
         <DeletePlantButton plantId={id} name={plant.name} />
       </section>
     </div>
