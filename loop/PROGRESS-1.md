@@ -249,3 +249,8 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   32 Dateien als `PENDING`; Gegenprobe (deutscher Text in übersetzter Datei) ⇒ rot. E2E Sprachwechsel neu.
 - *Auslegung:* Hinweise aus dem Backend (Gießen, Klima) zeigt die Web-App später über ihren `code` übersetzt; Push,
   Widget, Garmin bleiben Deutsch (Spec).
+
+### I25 (2026-12-10) – Adresse plantcare.momacher.com
+- Moritz: Seite auf dem iPhone unter der neuen Adresse nicht erreichbar. Vercel (nur gelesen): Domain am Projekt,
+  `verified: true`, CNAME gesetzt (`configuredBy: CNAME`, Nameserver beim Registrar), `misconfigured: false`,
+  Zertifikat-Prüfung `http-01` angenommen. Workflow „Live“ prüft jetzt zusätzlich DNS + HTTPS + `/login` = 200.
