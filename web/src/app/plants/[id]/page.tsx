@@ -7,6 +7,7 @@ import { CameraIcon, DropIcon, SunIcon, ThermoIcon } from "@/components/icons";
 import { PhotoTimeline, PhotoUpload } from "@/components/photos";
 import { MoistureBar, StatusPill } from "@/components/ui";
 import { Loader } from "@/components/loader";
+import { LoaderText } from "@/components/loader-label";
 import { PendingWaterings, WateringForm, WateringHistory } from "@/components/watering";
 import { getHourly, getPhotos, getPlant, getSpecies, getSummary, getWaterings } from "@/lib/data";
 import { ImageCredit, SpeciesImage } from "@/components/species-ui";
@@ -288,5 +289,5 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function PlantLoading() {
-  return <Loader className="min-h-96" label="Pflanze wird geladen …" />;
+  return <Loader className="min-h-96" label={<LoaderText k="plant" />} />;
 }

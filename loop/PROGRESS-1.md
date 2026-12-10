@@ -295,3 +295,8 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
 - `todos.ts` (Gießen, bestätigen, Tagebuch-Foto …) und `plant-card.tsx` (jetzt Client-Komponente) zweisprachig.
 - *Restrisiko/Auslegung:* Hinweise aus dem Backend (`hints[].message`, z. B. „Luft zu feucht (65 %) – lüften“) kommen
   als fertiger deutscher Text mit Werten; Englisch dafür braucht Parameter vom Backend ⇒ nächste Schleife.
+
+### I30 (2026-12-10) – Englisch Paket 4: Übersicht
+- `app/page.tsx` (Übersicht: Zähler, stille Sensoren, Urlaub, „braucht Wasser“, Gießtag, Raumklima, Willkommen)
+  zweisprachig; Lader-Texte per Schlüssel (`LoaderText`). Homebase-PR #8: Kachel-Link-Prüfung nur auf `main`
+  (sonst vergleicht sie die ausgelieferte Seite mit dem Branch-`apps.json`) ⇒ CI + Live grün.

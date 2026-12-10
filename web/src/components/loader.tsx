@@ -66,7 +66,7 @@ function Still({ size }: { size: number }) {
  * @param inline klein in einer Zeile (z. B. während eines KI-Schritts) statt als Fläche mit Mindesthöhe
  * @param className z. B. eine Höhe, damit der Platz der kommenden Inhalte schon reserviert ist
  */
-export function Loader({ label, inline = false, className = "" }: { label?: string; inline?: boolean; className?: string }) {
+export function Loader({ label, inline = false, className = "" }: { label?: React.ReactNode; inline?: boolean; className?: string }) {
   const size = inline ? 20 : 48;
   return (
     <div
