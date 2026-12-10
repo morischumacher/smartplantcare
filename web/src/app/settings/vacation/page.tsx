@@ -7,7 +7,7 @@ import { getSummary, getVacations } from "@/lib/data";
 import { date } from "@/lib/format";
 import { sitterText } from "@/lib/sitter";
 import { PageTransition } from "@/components/page-transition";
-import { getMessages } from "@/lib/i18n/server";
+import { getLocale, getMessages } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getMessages()).pages.vacation };
@@ -30,7 +30,7 @@ export default async function VacationPage() {
 }
 
 async function Vacation() {
-  const [vacations, summary] = await Promise.all([getVacations(), getSummary()]);
+  const [vacations, summary, locale] = await Promise.all([getVacations(), getSummary(), getLocale()]);
   const next = vacations[0];
   return (
     <>
@@ -39,7 +39,7 @@ async function Vacation() {
           <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
             {vacations.map((v) => (
               <li key={v.id} className="flex items-center gap-3 py-2">
-                <span className="font-medium">{date(v.starts_on)} – {date(v.ends_on)}</span>
+                <span className="font-medium">{date(v.starts_on, locale)} – {date(v.ends_on, locale)}</span>
                 {v.notes && <span className="truncate text-stone-500">{v.notes}</span>}
                 <span className="ml-auto"><DeleteVacation id={v.id} /></span>
               </li>
@@ -49,7 +49,7 @@ async function Vacation() {
         <VacationForm />
       </section>
       {summary.rooms.some((r) => r.plants.length > 0) && (
-        <SitterList text={sitterText(summary.rooms, next ? `${date(next.starts_on)} – ${date(next.ends_on)}` : undefined)} />
+        <SitterList text={sitterText(summary.rooms, next ? `${date(next.starts_on, locale)} – ${date(next.ends_on, locale)}` : undefined, locale)} />
       )}
     </>
   );

@@ -38,14 +38,12 @@ test("de und en: gleiche Schlüssel, keine leeren Texte, gleiche Platzhalter", (
 // Dateien, die noch deutsche Texte direkt enthalten (Übersetzung läuft in Paketen, P14). Nur löschen, nie ergänzen.
 const PENDING = new Set<string>([
   "src/app/actions.ts",
-  "src/app/settings/ai/page.tsx",
   "src/components/floor-plan.tsx",
   "src/components/plant-forms.tsx",
   "src/components/room-map-editor.tsx",
   "src/components/settings-forms.tsx",
   "src/components/species-ui.tsx",
   "src/lib/ifc-plan.ts",
-  "src/lib/sitter.ts",
 ]);
 
 const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?|Feuchte|Bodenfeuchte|Standort|Erde|Gerade)\b/;
