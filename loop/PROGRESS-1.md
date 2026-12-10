@@ -208,3 +208,4 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - `region` (30): Tab-Leiste unten ist jetzt `<nav aria-label="Hauptnavigation">`; `select-name` (8): Pflanzenart-Auswahl
   mit `aria-label`.
 - Ergebnis CI (6a2aceb): **0 von 60 Ansichten mit Verstößen**. axe ab jetzt Pflicht (`expect(ids).toEqual([])`).
+- Gegenprobe axe (Branch `claude/gegenprobe-axe`, alter Zweittext `#7a7568` hell): CI **rot, 29 Tests** (die hellen axe-Tests); `a6311cb` mit Fix: 122/122 grün.
