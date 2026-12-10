@@ -41,8 +41,6 @@ const PENDING = new Set<string>([
   "src/components/floor-plan.tsx",
   "src/components/plant-forms.tsx",
   "src/components/room-map-editor.tsx",
-  "src/components/settings-forms.tsx",
-  "src/components/species-ui.tsx",
   "src/lib/ifc-plan.ts",
 ]);
 
