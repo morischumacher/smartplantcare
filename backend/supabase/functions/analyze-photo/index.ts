@@ -13,10 +13,11 @@ import { logUsage } from "../_shared/ai-usage.ts";
 import { HttpError, isSignedIn, json, loadImageForAi } from "../_shared/images.ts";
 import { seasonOf } from "../_shared/watering.ts";
 import { logError } from "../_shared/log.ts";
+import { secretKey } from "../_shared/keys.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  secretKey((n) => Deno.env.get(n)),
   { auth: { persistSession: false } },
 );
 const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });

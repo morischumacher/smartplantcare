@@ -19,10 +19,11 @@ import { seasonTargets, winterNote } from "../_shared/season.ts";
 import { applyRoutine, wateringDays } from "../_shared/schedule.ts";
 import { type HourPoint, type PlantInput, type PlantSummary, type Pot, type PotPeriod, fillTarget, potVolumeL, summarize } from "../_shared/watering.ts";
 import { logError } from "../_shared/log.ts";
+import { secretKey } from "../_shared/keys.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  secretKey((n) => Deno.env.get(n)),
   { auth: { persistSession: false } },
 );
 const SUMMARY_TOKEN = Deno.env.get("SUMMARY_TOKEN") ?? "";

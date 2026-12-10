@@ -11,9 +11,10 @@ import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { secretsMatch } from "../ingest/validate.ts";
 import { collectEvents, decide, inQuietHours, type NotifyEvent, type NotifyInput } from "../_shared/notify.ts";
 import { logError } from "../_shared/log.ts";
+import { secretKey } from "../_shared/keys.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const supabase = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const supabase = createClient(SUPABASE_URL, secretKey((n) => Deno.env.get(n)), { auth: { persistSession: false } });
 const SUMMARY_TOKEN = Deno.env.get("SUMMARY_TOKEN") ?? "";
 const NTFY_SERVER = "https://ntfy.sh";
 
