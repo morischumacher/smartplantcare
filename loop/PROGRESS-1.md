@@ -10,11 +10,12 @@
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
 | P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
 | P6 Signups aus (L-6) | ✓ | lokal aus + Test in CI (Gegenprobe rot, I3); gehostet gemessen: Workflow „Live“ Lauf 48516380752 (2026-12-10) `disable_signup: true`, `anonymous_users: false` |
-| P7 Cookies/Origin/Rate-Limit | ~ | Cookie-Optionen zentral (host-only, **Secure** – fehlte, Lax, `/`) + Test (vorher 3 rot); Origin: Next prüft Server Actions selbst (Origin = Host), keine `allowedOrigins`; Rate-Limit: Supabase 30 Anmeldungen/5 Min je IP; Laufzeit-Beleg der Cookie-Attribute folgt im E2E (P11) |
+| P7 Cookies/Origin/Rate-Limit | ✓ | Cookie-Optionen zentral + Unit-Test; **E2E nach echter Anmeldung**: alle `sb-`-Cookies host-only, Secure, Lax, `/` (I16); Origin: Next prüft Server Actions selbst; Rate-Limit Supabase 30/5 Min je IP (*Auslegung* I11) |
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
-| P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP mit Nonce** je Aufruf (I13): `/login` im Browser interaktiv, 0 Verstöße; Seiten hinter dem Login noch ungeprüft ⇒ Beleg im E2E (P11) **vor** dem nächsten PR |
+| P10 Header | ✓ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP mit Nonce** je Aufruf (I13); E2E (I16): alle 15 Seiten angemeldet, beide Größen, 0 CSP-Verstöße |
 | P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
-| P11–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| P11 E2E + axe (M7) | ~ | E2E-Gerüst grün (122 Tests, CI-Lauf I16): Laden, CSP, Überlauf mit Ersatzschrift, Cookies; **axe-Ausgangsmessung: 60/60 Ansichten mit Verstößen** – color-contrast 59, region 30, select-name 8 ⇒ Ziel 0 |
+| P12–P19, P21 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
@@ -174,3 +175,9 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   den Fehler gezeigt – die Einzeltests waren grün.
 - Weitere Fixes im Setup: gültige Test-E-Mail (`.invalid` wird abgelehnt), 422 nur bei „existiert schon“ hinnehmen,
   direkte Anmeldung als Vorbedingung mit Fehlercode.
+
+### I16 (2026-12-10) – E2E grün, axe-Ausgangsmessung
+- CI grün: 122 E2E (15 Seiten × handy/laptop: angemeldet laden ohne CSP-Verstoß, kein Überlauf; Cookie-Test).
+- axe (Standard-Regelsatz), 15 Seiten × 2 Größen × hell/dunkel = 60 Ansichten, **keine ohne Verstoß**:
+  `color-contrast` in 59, `region` (Inhalt außerhalb von Landmarken) in 30, `select-name` (Auswahl ohne Namen) in 8.
+  Schwelle bleibt 0 (F1); die Tests melden bis dahin nur. Kontrast hängt am Design-Umbau (P12), daher dort beheben.
