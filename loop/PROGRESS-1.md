@@ -47,4 +47,10 @@
   Anmeldung nichts. Stufe `check-integration`: ohne Docker übersprungen, in der CI Pflicht (`REQUIRE_DOCKER=1`) –
   *Auslegung*: die Cloud-Sitzung hat keinen Docker-Daemon, der Prüfbefehl bleibt derselbe.
 - Gehostet: Workflow „Live“ (täglich) liest `disable_signup` ohne Konto; braucht die Variable aus der Checkliste.
-- Gegenprobe: Branch `claude/gegenprobe-signup` mit `enable_signup = true` (siehe I3-Ergebnis).
+- CI grün (Lauf 48511845879). „Live“ rot aus dem erwarteten Grund: Variable fehlt (Lauf 48511845952).
+- Gegenprobe auf Branch `claude/gegenprobe-signup` (nicht mergen; Moritz darf ihn löschen):
+  1. `[auth.email] enable_signup = true` ⇒ CI **grün** (48511867171). Kein zahnloser Test: der Hauptschalter
+     `[auth] enable_signup = false` hält die Registrierung zu – die Gegenprobe hatte den falschen Schalter.
+  2. `[auth] enable_signup = true` ⇒ CI **rot**, genau „Registrierung abgeschaltet“ und „signUp scheitert“
+     (48512305107). ✓
+- Lehre: maßgeblich ist der Hauptschalter (im Dashboard „Allow new users to sign up“); „Live“ misst genau ihn.
