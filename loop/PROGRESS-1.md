@@ -20,13 +20,23 @@
 | P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
 | P14 Sprachen EN/DE (M9) | ~ | Grundgerüst (I24): Wörterbücher `src/lib/i18n/messages.ts` (TypeScript erzwingt gleiche Schlüssel), Sprache aus Cookie/Gerät/Englisch, Umschalter DE/EN in der Kopfzeile (gleiche Seite); Rahmen übersetzt; **32 Dateien offen** (Liste `PENDING` in `i18n.test.ts`, darf nur schrumpfen) |
 | P15–P19 | offen |
-| P16 Adresse | ~ | `plantcare.momacher.com` live (Live-Workflow: DNS, Zertifikat, `/login` 200); 308 von `*.vercel.app` (nur Produktion) mit Pfad+Query im Proxy + Test (I26); offen: Homebase `check-live`/`apps.json` |
+| P16 Adresse | ~ | `plantcare.momacher.com` live (Live-Workflow: DNS, Zertifikat, `/login` 200); 308 von `*.vercel.app` (nur Produktion) mit Pfad+Query im Proxy + Test (I26); Homebase: `check-live` prüft Login/HSTS/CSP/Umleitung (5 Tests, Live auf Branch: Plant-Care-Teil grün), `apps.json` `live: true` – Homebase-PR #8 |
 | M10 Passkeys | ~ | Code: Anmelden mit Passkey (Login), Einrichten (Einstellungen), RP-ID = `plantcare.momacher.com`; offen: Moritz schaltet in Supabase ein, richtet am iPhone ein | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
 PR #6, #7, #8 gemergt. Als Nächstes Etappe 2b: P12 Design (`vendor/mos-design/`, Tokens, Kontrast) zusammen mit axe → 0 (P11), dann P13 Lader L2 und P21/F39. Vorher (erledigt): P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
 CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mit Fake-Daten (Login-Konto per Admin-API).
+
+## Checkliste P18 – Konten auf Passkey (Moritz)
+Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwörter**, nie im selben Tresor wie das Passwort.
+| Konto | Wo | Erfolg |
+|---|---|---|
+| Supabase | Account → Security *(aus dem Gedächtnis)* | Passkey/2FA aktiv |
+| Vercel | Account Settings → Authentication | Passkey gelistet |
+| GitHub | Settings → Password and authentication → Passkeys | Passkey gelistet |
+| Anthropic Console | Settings → Security *(aus dem Gedächtnis)* | 2FA aktiv |
+| Plant Care selbst | Einstellungen → „Passkey einrichten“ (nach PR #10 + Supabase-Schalter) | Anmeldung per Face ID |
 
 ## Fragen an Moritz (mit Voreinstellung)
 | # | Frage | Voreinstellung |
@@ -267,3 +277,9 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   E2E laufen auf 127.0.0.1) – Abnahme durch Moritz am iPhone.
 - Proxy: Produktion unter `*.vercel.app` ⇒ 308 auf `plantcare.momacher.com` mit Pfad + Query (Passkeys gelten nur dort);
   Vorschau-Deployments ausgenommen. Test `canonical.test.ts`.
+
+### I27 (2026-12-10) – Homebase-Integration
+- Homebase (Branch `claude/trusting-fermat-hzoorz`, PR #8): Datenschutz-Abschnitt Plant Care EN/DE; `check-live` um
+  Plant Care erweitert (Tests vorher 5 rot); `apps.json` `live: true`. „Live“ auf dem Branch: genau 1 Befund – Startseite
+  verlinkt Plant Care noch nicht (kommt mit dem Merge) – zugleich Gegenprobe der Kachel-Prüfung.
+- Kontingent 79 %.
