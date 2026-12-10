@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Plant Care",
     short_name: "Plant Care",
-    description: "Feuchte, Licht und Gießempfehlungen für deine Zimmerpflanzen",
+    description: "Moisture, light and watering advice for your houseplants",
     start_url: "/",
     display: "standalone",
     background_color: "#f7f6f1",

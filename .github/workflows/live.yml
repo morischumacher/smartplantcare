@@ -28,3 +28,18 @@ jobs:
           body="$(curl -fsS --max-time 20 "$SUPABASE_URL/auth/v1/settings" -H "apikey: $KEY")"
           echo "$body" | jq '{disable_signup, external: {email: .external.email, phone: .external.phone, anonymous_users: .external.anonymous_users}}'
           test "$(echo "$body" | jq -r '.disable_signup')" = "true" || { echo "::error::Registrierung ist offen"; exit 1; }
+  adresse:
+    name: plantcare.momacher.com erreichbar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: DNS, Zertifikat, Login-Seite
+        run: |
+          set -o pipefail
+          echo "DNS:"; dig +short CNAME plantcare.momacher.com; dig +short A plantcare.momacher.com
+          test -n "$(dig +short A plantcare.momacher.com)" || { echo "::error::kein DNS-Eintrag"; exit 1; }
+          echo "HTTPS /login:"
+          curl -sS --max-time 20 -o /dev/null -w "status=%{http_code} ssl_verify=%{ssl_verify_result}\n" https://plantcare.momacher.com/login
+          curl -sSI --max-time 20 https://plantcare.momacher.com/ | grep -iE "^(HTTP|location|strict-transport|content-security)" | cut -c1-120
+          code="$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' https://plantcare.momacher.com/login)"
+          test "$code" = 200 || { echo "::error::/login antwortet mit $code"; exit 1; }

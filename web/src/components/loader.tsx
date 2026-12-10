@@ -2,6 +2,7 @@
 // aus dem Anker, alles zieht sich zurück (2,4 s). Reines SVG mit SMIL – kein JS, keine Bibliothek.
 // Erscheint erst nach --mos-loader-delay (CSS), steht immer mit Text (role="status"), bei reduzierter Bewegung still.
 import { MARKS, TILT, detail } from "../../vendor/mos-design/marks.js";
+import { DefaultLabel } from "./loader-label";
 
 const EASE = "0.32 0.72 0 1"; // --mos-ease
 const DUR = "2.4s";
@@ -65,7 +66,7 @@ function Still({ size }: { size: number }) {
  * @param inline klein in einer Zeile (z. B. während eines KI-Schritts) statt als Fläche mit Mindesthöhe
  * @param className z. B. eine Höhe, damit der Platz der kommenden Inhalte schon reserviert ist
  */
-export function Loader({ label = "Lädt …", inline = false, className = "" }: { label?: string; inline?: boolean; className?: string }) {
+export function Loader({ label, inline = false, className = "" }: { label?: string; inline?: boolean; className?: string }) {
   const size = inline ? 20 : 48;
   return (
     <div
@@ -74,7 +75,7 @@ export function Loader({ label = "Lädt …", inline = false, className = "" }: 
     >
       <Grow size={size} />
       <Still size={size} />
-      <span className="text-stone-500">{label}</span>
+      <span className="text-stone-500">{label ?? <DefaultLabel />}</span>
     </div>
   );
 }

@@ -18,12 +18,25 @@
 | P12 Design (M8) | ~ | `web/vendor/mos-design/` (Kopie Homebase `d0eed84`) + `check-design` (Lock + unsichere Inhalte, 3 Tests); Tokens in `globals.css`, `data-mos-app`; Blatt-Zeichen als App-Icon/Apple-Icon/Kopfzeile/Login (`make-icon` prüft Gleichstand); Name „Plant Care“; Kontrast über axe (0 Verstöße) |
 | P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
 | P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
-| P14–P19 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| P14 Sprachen EN/DE (M9) | ~ | Grundgerüst (I24): Wörterbücher `src/lib/i18n/messages.ts` (TypeScript erzwingt gleiche Schlüssel), Sprache aus Cookie/Gerät/Englisch, Umschalter DE/EN in der Kopfzeile (gleiche Seite); Rahmen übersetzt; **32 Dateien offen** (Liste `PENDING` in `i18n.test.ts`, darf nur schrumpfen) |
+| P15–P19 | offen |
+| P16 Adresse | ~ | `plantcare.momacher.com` live (Live-Workflow: DNS, Zertifikat, `/login` 200); 308 von `*.vercel.app` (nur Produktion) mit Pfad+Query im Proxy + Test (I26); Homebase: `check-live` prüft Login/HSTS/CSP/Umleitung (5 Tests, Live auf Branch: Plant-Care-Teil grün), `apps.json` `live: true` – Homebase-PR #8 |
+| M10 Passkeys | ~ | Code: Anmelden mit Passkey (Login), Einrichten (Einstellungen), RP-ID = `plantcare.momacher.com`; offen: Moritz schaltet in Supabase ein, richtet am iPhone ein | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
 PR #6, #7, #8 gemergt. Als Nächstes Etappe 2b: P12 Design (`vendor/mos-design/`, Tokens, Kontrast) zusammen mit axe → 0 (P11), dann P13 Lader L2 und P21/F39. Vorher (erledigt): P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
 CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mit Fake-Daten (Login-Konto per Admin-API).
+
+## Checkliste P18 – Konten auf Passkey (Moritz)
+Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwörter**, nie im selben Tresor wie das Passwort.
+| Konto | Wo | Erfolg |
+|---|---|---|
+| Supabase | Account → Security *(aus dem Gedächtnis)* | Passkey/2FA aktiv |
+| Vercel | Account Settings → Authentication | Passkey gelistet |
+| GitHub | Settings → Password and authentication → Passkeys | Passkey gelistet |
+| Anthropic Console | Settings → Security *(aus dem Gedächtnis)* | 2FA aktiv |
+| Plant Care selbst | Einstellungen → „Passkey einrichten“ (nach PR #10 + Supabase-Schalter) | Anmeldung per Face ID |
 
 ## Fragen an Moritz (mit Voreinstellung)
 | # | Frage | Voreinstellung |
@@ -235,3 +248,38 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 ### I23 (2026-12-10) – Gegenprobe F39
 - Branch `claude/gegenprobe-refresh` (ohne Realtime-Migration, Auslöser 10 px statt 70): CI rot, genau die 3 erwarteten
   Tests (Realtime handy/laptop, Ziehen „kleine Bewegung nicht“). Branch darf gelöscht werden.
+
+### I24 (2026-12-10) – Englisch: Grundgerüst + Rahmen (P14)
+- Moritz: PR #9 gemergt, Auto-Reload funktioniert, Gegenprobe-Branches gelöscht. Domain-Checkliste (P16) liegt im
+  privaten Homebase-Repo (`docs/research/plantcare-domain-checkliste.md`, Registrar per RDAP + Vercel-Doku belegt).
+- Eigenes kleines i18n statt Bibliothek (keine neue Abhängigkeit): `locale.ts` (Cookie `lang` > Accept-Language >
+  Englisch), `messages.ts` (de + en, Typ erzwingt gleiche Struktur), `server.ts`/`client.tsx`, `setLocale` (ohne
+  `requireUser`, setzt nur das Sprach-Cookie, auch auf der Anmeldeseite). `<html lang>` folgt der Sprache.
+- Übersetzt: Layout, Kopfzeile + Tab-Leiste, Anmeldung (auch die Fehlermeldung der Action), Fehler- und 404-Seite,
+  Lader, Auto-Reload, Manifest (nur EN, nicht sprachabhängig).
+- `i18n.test.ts`: Sprachwahl, Platzhalter, gleiche Schlüssel, keine deutschen Texte außerhalb der Wörterbücher –
+  32 Dateien als `PENDING`; Gegenprobe (deutscher Text in übersetzter Datei) ⇒ rot. E2E Sprachwechsel neu.
+- *Auslegung:* Hinweise aus dem Backend (Gießen, Klima) zeigt die Web-App später über ihren `code` übersetzt; Push,
+  Widget, Garmin bleiben Deutsch (Spec).
+
+### I25 (2026-12-10) – Adresse plantcare.momacher.com
+- Moritz: Seite auf dem iPhone unter der neuen Adresse nicht erreichbar. Vercel (nur gelesen): Domain am Projekt,
+  `verified: true`, CNAME gesetzt (`configuredBy: CNAME`, Nameserver beim Registrar), `misconfigured: false`,
+  Zertifikat-Prüfung `http-01` angenommen. Workflow „Live“ prüft jetzt zusätzlich DNS + HTTPS + `/login` = 200.
+
+### I26 (2026-12-10) – Passkeys, kanonische Adresse
+- Moritz: Adresse geht (lokaler DNS-Zwischenspeicher hielt NXDOMAIN). Wunsch: Passkeys (Mo’s Standard M10; Plant Care
+  hatte die Ausnahme L-3a „Stufe 1“, weil Supabase-Passkeys unbelegt waren). Supabase-Doku „Passkey authentication“:
+  experimentell, ab supabase-js 2.105 (wir: 2.118, Passkeys dort standardmäßig an), RP-ID im Dashboard; ein Wechsel der
+  RP-ID macht alle Passkeys ungültig ⇒ RP-ID fest = voller Hostname `plantcare.momacher.com` (PLAN L-1).
+- `components/passkey.tsx`: `signInWithPasskey` auf der Anmeldeseite, `registerPasskey` in den Einstellungen; Texte DE/EN.
+  Passwort bleibt Ersatzweg (L-7). *Restrisiko:* kein E2E mit virtuellem Authenticator (RP-ID ist ein Hostname, die
+  E2E laufen auf 127.0.0.1) – Abnahme durch Moritz am iPhone.
+- Proxy: Produktion unter `*.vercel.app` ⇒ 308 auf `plantcare.momacher.com` mit Pfad + Query (Passkeys gelten nur dort);
+  Vorschau-Deployments ausgenommen. Test `canonical.test.ts`.
+
+### I27 (2026-12-10) – Homebase-Integration
+- Homebase (Branch `claude/trusting-fermat-hzoorz`, PR #8): Datenschutz-Abschnitt Plant Care EN/DE; `check-live` um
+  Plant Care erweitert (Tests vorher 5 rot); `apps.json` `live: true`. „Live“ auf dem Branch: genau 1 Befund – Startseite
+  verlinkt Plant Care noch nicht (kommt mit dem Merge) – zugleich Gegenprobe der Kachel-Prüfung.
+- Kontingent 79 %.

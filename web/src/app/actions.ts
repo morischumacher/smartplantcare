@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { withAiCopies } from "@/lib/ai-copy";
+import { getMessages } from "@/lib/i18n/server";
 import { callFunction, createClient } from "@/lib/supabase/server";
 import type { CandidateSuggestion, FloorPlan, Species } from "@/lib/types";
 
@@ -41,7 +42,7 @@ export async function signIn(_prev: ActionResult | null, fd: FormData): Promise<
     email: str(fd, "email") ?? "",
     password: (fd.get("password") as string) ?? "",
   });
-  if (error) return { ok: false, error: "E-Mail oder Passwort falsch." };
+  if (error) return { ok: false, error: (await getMessages()).login.failed };
   redirect("/");
 }
 

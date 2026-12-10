@@ -58,16 +58,16 @@ export default async function globalSetup(config: FullConfig) {
 
   const baseURL = config.projects[0].use.baseURL!;
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const page = await browser.newPage({ locale: "de-DE" });
   await page.goto(`${baseURL}/login`);
-  await page.getByLabel(/E-Mail/i).fill(E2E_USER.email);
-  await page.getByLabel(/Passwort/i).fill(E2E_USER.password);
+  await page.getByLabel(/^(E-Mail|Email)$/i).fill(E2E_USER.email);
+  await page.getByLabel(/^(Passwort|Password)$/i).fill(E2E_USER.password);
   const logs: string[] = [];
   page.on("console", (m) => logs.push(`${m.type()}: ${m.text().slice(0, 200)}`));
   page.on("response", (r) => {
     if (r.status() >= 400) logs.push(`HTTP ${r.status()} ${new URL(r.url()).pathname}`);
   });
-  await page.getByRole("button", { name: /anmelden/i }).click();
+  await page.getByRole("button", { name: /^(Anmelden|Sign in)$/i }).click();
   try {
     await page.waitForURL(`${baseURL}/`, { timeout: 30_000 });
   } catch (e) {
