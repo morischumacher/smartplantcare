@@ -17,10 +17,11 @@ import { HttpError, isSignedIn, json, loadImageForAi, type AiImage } from "../_s
 import { matchSpecies, type SpeciesName } from "../_shared/species.ts";
 import { findSpeciesImage } from "../_shared/wikimedia.ts";
 import { logError } from "../_shared/log.ts";
+import { secretKey } from "../_shared/keys.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  secretKey((n) => Deno.env.get(n)),
   { auth: { persistSession: false } },
 );
 const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });

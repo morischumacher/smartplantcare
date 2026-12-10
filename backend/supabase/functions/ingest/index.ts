@@ -11,10 +11,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 import { type Reading, secretsMatch, validatePayload } from "./validate.ts";
 import { logError } from "../_shared/log.ts";
+import { secretKey } from "../_shared/keys.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  secretKey((n) => Deno.env.get(n)),
   { auth: { persistSession: false } },
 );
 const INGEST_SECRET = Deno.env.get("INGEST_SECRET") ?? "";

@@ -14,7 +14,7 @@
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
 | P9, P11–P19 | offen | – |
-| **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | offen, **dringend** | alle 6 Edge Functions lesen `SUPABASE_SERVICE_ROLE_KEY`; Doku „Migrating to publishable and secret API keys“: alte Schlüssel gelten bis Ende 2026 |
+| **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ~ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
 Etappe 1 als Pull Request #6 (Moritz merged). Danach **zuerst P20** (Frist), dann Etappe 2: P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
@@ -28,6 +28,8 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 ## Checkliste für Moritz (Anbieter-Klicks)
 1. **Supabase → Projekt → Authentication → (Configuration) Sign In / Providers**, oben „User Signups“ (belegt: Supabase-Doku „General configuration“, 2026-12-10; Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/auth/providers`): „Allow new users to sign up“ **aus**, „Allow anonymous sign-ins“ aus lassen, speichern. Erfolg: Workflow „Live“ wird grün.
 2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Tab „Variables“ → „New repository variable“** (keine Environment-Variable – der Workflow nutzt kein Environment): Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key (`sb_publishable_…`) aus Supabase → Project Settings → API Keys → Tab „Publishable and secret API keys“ (Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/settings/api-keys`; belegt durch Supabase-Doku, 2026-12-10). Gibt es dort nur „Create new API keys“: anlegen ist laut Doku gefahrlos, die alten Schlüssel laufen weiter. Erfolg: Workflow „Live“ läuft durch.
+4. **Vor dem Merge von Etappe 1b:** Supabase → Edge Functions → **Secrets**: steht dort `SUPABASE_SECRET_KEYS`? (Doku: wird angelegt, sobald die neuen API-Schlüssel existieren.) Erfolg: Eintrag sichtbar.
+5. **Nach dem Merge + 1 Tag ohne Fehler:** Supabase → Project Settings → API Keys → Tab „Legacy API Keys“ → alte Schlüssel deaktivieren (umkehrbar laut Doku). Erfolg: Widget, Push, Foto-Check laufen weiter.
 3. *(Repo laut API öffentlich, 2026-12-10 – Rulesets damit kostenlos)* **GitHub → Settings → Rules → Rulesets → New branch ruleset** für `main`: Pflicht-Check `check`, kein Force-Push, keine Löschung, Pull Request nötig (öffentliches Repo ⇒ kostenlos). Erfolg: Push auf `main` wird abgelehnt.
 
 ## Neue Abhängigkeiten
@@ -86,3 +88,13 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - Falle: `server.kill()` beendet nur `npx`, `next-server` lief weiter und bediente den alten Build ⇒ Test startet den
   Server in eigener Prozessgruppe und bricht ab, wenn der Port schon belegt ist.
 - CSP ohne `unsafe-*` braucht bei Next 16 Nonces (dynamisches Rendern) oder Hashes – eigener Schritt (P10 bleibt ~).
+
+### I7 (2026-12-10) – Merge Etappe 1, neue Supabase-Schlüssel (P20)
+- PR #6 gemergt (Moritz); CI und „Live“ auf `main` grün; Gegenprobe-Branch gelöscht. Der Commit mit dem
+  Live-Ergebnis kam nach dem Merge – geht mit dem nächsten PR mit. Ruleset auf `main`: per API **keins** aktiv
+  (`rules/branches/main` leer) – Frage an Moritz.
+- Befund: alle 6 Edge Functions lasen `SUPABASE_SERVICE_ROLE_KEY`; laut Supabase gelten die alten Schlüssel bis Ende
+  2026. Jetzt `secretKey()` aus `SUPABASE_SECRET_KEYS["default"]`, ohne Rückfall auf den alten Schlüssel (Fehler
+  soll sofort auffallen). Test vorher rot (6 Dateien), danach 89/89 grün. supabase-js 2.118 erkennt `sb_secret_`
+  (Quelle `dist/index.mjs`). Übrige Wege nutzen keine alten Schlüssel: Web = Publishable Key, Widget/Garmin =
+  Read-Token, Gateway = Device-Secret, pg_cron = eigenes Secret.
