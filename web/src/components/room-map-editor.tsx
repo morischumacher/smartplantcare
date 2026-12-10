@@ -20,24 +20,26 @@ import { SpeciesSelect } from "@/components/species-ui";
 import { uploadPhoto, uploadScan } from "@/lib/image";
 import type { Candidate, CandidateSuggestion, FloorPlan, PlantSummary, Species } from "@/lib/types";
 import { Loader } from "@/components/loader";
+import { useLocale, useMessages } from "@/lib/i18n/client";
+import { fmt } from "@/lib/i18n/locale";
 
 type Pos = { x: number; y: number; h?: number | null };
 type Positions = Record<string, Pos | null>;
 
-const FEATURE_NAMES = { window: "Fenster", door: "Tür", heater: "Heizung" };
-type Kind = keyof typeof FEATURE_NAMES;
+const FEATURE_KINDS = ["window", "door", "heater"] as const;
+type Kind = (typeof FEATURE_KINDS)[number];
 type Feature = FloorPlan["features"][number];
 type Wall = "top" | "right" | "bottom" | "left";
-const WALLS: Record<Wall, string> = { top: "oben", right: "rechts", bottom: "unten", left: "links" };
+const WALLS: Wall[] = ["top", "right", "bottom", "left"];
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Typical heights of the pot's base above the floor. */
-const LEVELS: [string, number][] = [
-  ["Boden", 0],
-  ["Tisch", 0.75],
-  ["Fensterbank", 0.9],
-  ["Regal oben", 1.8],
+const LEVELS: ["floor" | "table" | "sill" | "shelf", number][] = [
+  ["floor", 0],
+  ["table", 0.75],
+  ["sill", 0.9],
+  ["shelf", 1.8],
 ];
 
 /** A feature as a stretch along one of the bounding-box walls, measured from the wall's left/top end. */
@@ -90,6 +92,7 @@ export function RoomMapEditor({
   scanPlan: FloorPlan | null;
   species: Species[];
 }) {
+  const t = useMessages().mapEditor;
   const initialPositions = () => Object.fromEntries(plants.map((p) => [p.id, p.map]));
   const [draft, setDraft] = useState<FloorPlan | null>(null);
   const [draftCandidates, setDraftCandidates] = useState<CandidateSuggestion[] | null>(null);
@@ -143,17 +146,17 @@ export function RoomMapEditor({
       setState({
         ok: true,
         message: [
-          "Vorschlag fertig",
-          found > 0 && `${found} neue Pflanze(n) entdeckt – nach dem Speichern unten bestätigen`,
-          missing > 0 && `${missing} angelegte Pflanze(n) nicht gefunden, bitte platzieren`,
-        ].filter(Boolean).join(" · ") + ". Prüfen, anpassen, speichern.",
+          t.suggestionDone,
+          found > 0 && fmt(t.foundNew, { n: found }),
+          missing > 0 && fmt(t.notFound, { n: missing }),
+        ].filter(Boolean).join(" · ") + t.checkAndSave,
       });
     });
   }
 
   function rescan() {
     setState(null);
-    setBusy("Die KI sucht auf den Fotos nach Pflanzen… (dauert etwa eine Minute)");
+    setBusy(t.rescanning);
     start(async () => {
       const res = await rescanPlants(roomId);
       setBusy(null);
@@ -200,22 +203,22 @@ export function RoomMapEditor({
       <RoomPhotos roomId={roomId} photos={photos} />
       <RoomScan roomId={roomId} scan={scan} scanPlan={scanPlan} />
       <div className="card space-y-3 p-4 text-sm">
-        <h2 className="font-medium">Grundriss erstellen</h2>
+        <h2 className="font-medium">{t.createPlan}</h2>
         <button className="btn w-full" onClick={generate} disabled={(photos.length === 0 && !scan && !scanPlan) || busy !== null}>
           <SparkIcon className="size-4" />
-          {busy ? "Läuft…" : plan ? "Neu mit KI erstellen" : "Mit KI aus Fotos erstellen"}
+          {busy ? t.running : plan ? t.regenerate : t.generate}
         </button>
         {plan && photos.length > 0 && (
           <button className="btn-ghost w-full" onClick={rescan} disabled={busy !== null || editing}>
-            Pflanzen neu suchen
+            {t.rescan}
           </button>
         )}
         {busy && <Loader inline label={busy} />}
-        {photos.length === 0 && <p className="text-xs text-stone-500">Dafür zuerst Raumfotos hochladen.</p>}
+        {photos.length === 0 && <p className="text-xs text-stone-500">{t.photosFirst}</p>}
         <p className="text-xs text-stone-500">
-          Erkennt dabei auch Pflanzen, die noch nicht angelegt sind
-          {scanPlan ? "; Wände, Fenster und Türen bleiben exakt wie im IFC-Scan" : scan ? ", und übernimmt die Maße aus dem Scan" : ""}.
-          {plan && photos.length > 0 && " „Pflanzen neu suchen“ lässt den Grundriss, wie er ist, und sucht nur nach Pflanzen."}
+          {t.alsoFinds}
+          {scanPlan ? t.ifcExact : scan ? t.scanSizes : ""}.
+          {plan && photos.length > 0 && t.rescanHint}
         </p>
         {!plan && !editing && <ManualStart onStart={(w, d) => edit(rectangle(w, d))} />}
       </div>
@@ -228,7 +231,7 @@ export function RoomMapEditor({
         {!editing && plan && unplaced.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10">
             <span className="text-amber-900 dark:text-amber-100">
-              {unplaced.length === 1 ? "Noch nicht auf der Karte:" : `${unplaced.length} Pflanzen noch nicht auf der Karte:`}
+              {unplaced.length === 1 ? t.unplacedOne : fmt(t.unplacedMany, { n: unplaced.length })}
             </span>
             {unplaced.map((p) => (
               <button key={p.id} className="rounded-full bg-white px-2.5 py-1 text-xs font-medium shadow-sm hover:bg-emerald-50 dark:bg-stone-800" onClick={() => place(p)}>
@@ -271,8 +274,8 @@ export function RoomMapEditor({
             />
           ) : (
             <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 text-center text-sm text-stone-500">
-              <p className="font-medium text-stone-700 dark:text-stone-200">Noch keine Karte</p>
-              <p className="max-w-xs">Lade unter „Raumfotos“ 1–4 Fotos des Raums hoch, die KI zeichnet daraus einen Grundriss. Oder starte mit einem leeren Rechteck.</p>
+              <p className="font-medium text-stone-700 dark:text-stone-200">{t.noMap}</p>
+              <p className="max-w-xs">{t.noMapHint}</p>
             </div>
           )}
         </div>
@@ -280,8 +283,7 @@ export function RoomMapEditor({
         {editing && (
           <div className="card space-y-3 p-4 text-sm">
             <p className="text-stone-500">
-              Pflanzen und Möbel ziehen. Eine Pflanze antippen, um ihre Höhe einzustellen oder sie zu löschen; Fenster, Türen und Möbel
-              antippen zum Bearbeiten. „Ab“ zählt von links bzw. oben. Danach speichern.
+              {t.editHint}
             </p>
             <AddElements
               onAdd={(el) => {
@@ -291,7 +293,7 @@ export function RoomMapEditor({
                 }
                 const next = structuredClone(draft!);
                 if (el === "furniture") {
-                  next.furniture.push({ label: "Möbel", x: 0.2, y: r2(Math.max(0, next.depth_m - 0.8)), w: 1, h: 0.6 });
+                  next.furniture.push({ label: t.furniture, x: 0.2, y: r2(Math.max(0, next.depth_m - 0.8)), w: 1, h: 0.6 });
                   setSelected({ kind: "furniture", index: next.furniture.length - 1 });
                 } else {
                   // windows and heaters start on the top wall (heaters usually sit under windows), doors on the bottom
@@ -354,7 +356,7 @@ export function RoomMapEditor({
             )}
             {unplaced.length > 0 && (
               <div>
-                <p className="mb-1.5 text-xs font-medium text-stone-500">Nicht auf der Karte – antippen, dann an die richtige Stelle ziehen:</p>
+                <p className="mb-1.5 text-xs font-medium text-stone-500">{t.nearPlace}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {unplaced.map((p) => (
                     <button
@@ -370,14 +372,14 @@ export function RoomMapEditor({
             )}
             <SizeFields plan={draft!} onChange={setDraft} />
             <div className="flex gap-2">
-              <button className="btn" onClick={save}>Speichern</button>
-              <button className="btn-ghost" onClick={cancel}>Abbrechen</button>
+              <button className="btn" onClick={save}>{t.save}</button>
+              <button className="btn-ghost" onClick={cancel}>{t.cancel}</button>
             </div>
           </div>
         )}
         {!editing && plan && (
           <div className="flex gap-2">
-            <button className="btn-ghost" onClick={() => edit(plan)}>Karte bearbeiten</button>
+            <button className="btn-ghost" onClick={() => edit(plan)}>{t.editMap}</button>
           </div>
         )}
         <FormStatus state={state} />
@@ -387,7 +389,7 @@ export function RoomMapEditor({
         {plan ? (
           <details className="group">
             <summary className="card flex cursor-pointer list-none items-center justify-between p-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
-              Fotos, Scan und KI-Grundriss
+              {t.tools}
               <ChevronIcon className="size-4 text-stone-500 transition group-open:rotate-90" />
             </summary>
             <div className="mt-4 space-y-4">{tools}</div>
@@ -401,27 +403,29 @@ export function RoomMapEditor({
 }
 
 function AddElements({ onAdd }: { onAdd: (el: Kind | "furniture" | "plant") => void }) {
+  const t = useMessages().mapEditor;
   return (
     <div className="flex flex-wrap gap-1.5">
       <button type="button" className="btn-ghost px-2.5 py-1 text-xs" onClick={() => onAdd("plant")}>
-        + Pflanze
+        {t.addPlant}
       </button>
       {(["window", "heater", "door"] as const).map((k) => (
         <button key={k} type="button" className="btn-ghost px-2.5 py-1 text-xs" onClick={() => onAdd(k)}>
-          + {FEATURE_NAMES[k]}
+          + {t.feature[k]}
         </button>
       ))}
       <button type="button" className="btn-ghost px-2.5 py-1 text-xs" onClick={() => onAdd("furniture")}>
-        + Möbel
+        {t.addFurniture}
       </button>
     </div>
   );
 }
 
 function HeightField({ value, onChange }: { value: number | null; onChange: (h: number | null) => void }) {
+  const t = useMessages().mapEditor;
   return (
     <div>
-      <span className="label">Höhe über dem Boden (m)</span>
+      <span className="label">{t.heightLabel}</span>
       <div className="flex flex-wrap items-center gap-1.5">
         <input
           className="input w-20"
@@ -430,7 +434,7 @@ function HeightField({ value, onChange }: { value: number | null; onChange: (h: 
           min="0"
           max="3"
           value={value ?? ""}
-          aria-label="Höhe in m"
+          aria-label={t.heightAria}
           onChange={(e) => onChange(e.target.value === "" ? null : r2(Math.min(3, Math.max(0, Number(e.target.value)))))}
         />
         {LEVELS.map(([label, h]) => (
@@ -440,7 +444,7 @@ function HeightField({ value, onChange }: { value: number | null; onChange: (h: 
             className={`rounded-full px-2.5 py-1 text-xs ${value === h ? "bg-emerald-600 text-white" : "bg-stone-100 hover:bg-emerald-100 dark:bg-stone-800"}`}
             onClick={() => onChange(h)}
           >
-            {label}
+            {t.level[label]}
           </button>
         ))}
       </div>
@@ -463,6 +467,9 @@ function PlantPanel({
   onUnplace: () => void;
   onDelete: () => void;
 }) {
+  const t = useMessages().mapEditor;
+  const locale = useLocale();
+  const tag = locale === "en" ? "en-GB" : "de-DE";
   return (
     <div className="space-y-3 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50">
       <div className="flex items-baseline justify-between gap-2">
@@ -472,14 +479,14 @@ function PlantPanel({
       <HeightField value={height} onChange={onHeight} />
       {standsOn?.height_m && height !== standsOn.height_m && (
         <button type="button" className="btn-ghost w-full text-xs" onClick={() => onHeight(standsOn.height_m!)}>
-          Steht auf „{standsOn.label}“: {String(standsOn.height_m).replace(".", ",")} m übernehmen
+          {fmt(t.standsOn, { label: standsOn.label, h: standsOn.height_m.toLocaleString(tag) })}
         </button>
       )}
       <div className="flex flex-wrap gap-2">
-        <button className="btn-ghost px-2.5 py-1 text-xs" onClick={onUnplace}>Von Karte nehmen</button>
+        <button className="btn-ghost px-2.5 py-1 text-xs" onClick={onUnplace}>{t.unplace}</button>
         <span className="ml-auto">
-          <ConfirmButton className="btn-danger px-2.5 py-1 text-xs" question={`„${plant.name}“ endgültig löschen?`} onConfirm={onDelete}>
-            Pflanze löschen
+          <ConfirmButton className="btn-danger px-2.5 py-1 text-xs" question={fmt(t.deleteQuestion, { name: plant.name })} onConfirm={onDelete}>
+            {t.deletePlant}
           </ConfirmButton>
         </span>
       </div>
@@ -496,6 +503,7 @@ function NewPlantPanel({
   onCreate: (name: string, speciesId: string | null, h: number | null) => Promise<string | null>;
   onCancel: () => void;
 }) {
+  const t = useMessages().mapEditor;
   const [name, setName] = useState("");
   const [sp, setSp] = useState<Species | null>(null);
   const [h, setH] = useState<number | null>(0);
@@ -505,7 +513,7 @@ function NewPlantPanel({
     <div className="space-y-3 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50">
       <div className="grid gap-2 sm:grid-cols-2">
         <label>
-          <span className="label">Art</span>
+          <span className="label">{t.species}</span>
           <SpeciesSelect
             species={species}
             value={sp?.id ?? null}
@@ -516,17 +524,17 @@ function NewPlantPanel({
           />
         </label>
         <label>
-          <span className="label">Name</span>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Efeutute Regal" />
+          <span className="label">{t.name}</span>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t.namePlaceholder} />
         </label>
       </div>
       <HeightField value={h} onChange={setH} />
-      <p className="text-xs text-stone-500">Wird sofort angelegt und in die Raummitte gesetzt – danach an die richtige Stelle ziehen.</p>
+      <p className="text-xs text-stone-500">{t.createdHint}</p>
       <div className="flex gap-2">
         <button className="btn" disabled={pending} onClick={() => start(async () => setError(await onCreate(name, sp?.id ?? null, h)))}>
-          {pending ? "Lege an…" : "Pflanze anlegen"}
+          {pending ? t.creating : t.createPlant}
         </button>
-        <button className="btn-ghost" onClick={onCancel}>Abbrechen</button>
+        <button className="btn-ghost" onClick={onCancel}>{t.cancel}</button>
       </div>
       {error && <p className="text-xs text-rose-600">{error}</p>}
     </div>
@@ -544,6 +552,7 @@ function SelectedPanel({
   onChange: (p: FloorPlan) => void;
   onRemove: () => void;
 }) {
+  const t = useMessages().mapEditor;
   const numInput = (value: number, set: (v: number) => void, label: string) => (
     <label className="w-20">
       <span className="label">{label}</span>
@@ -575,13 +584,13 @@ function SelectedPanel({
     return (
       <div className="flex flex-wrap items-end gap-2 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50">
         <label className="min-w-28 flex-1">
-          <span className="label">Möbel</span>
+          <span className="label">{t.furniture}</span>
           <input className="input" value={f.label} onChange={(e) => update({ label: e.target.value })} />
         </label>
-        {numInput(f.w, (w) => update({ w }), "Breite m")}
-        {numInput(f.h, (h) => update({ h }), "Tiefe m")}
-        {numInput(f.height_m ?? 0, (height_m) => update({ height_m: height_m > 0 ? r2(Math.min(height_m, 3)) : null }), "Höhe m")}
-        <button className="btn-danger" onClick={onRemove}>Entfernen</button>
+        {numInput(f.w, (w) => update({ w }), t.width)}
+        {numInput(f.h, (h) => update({ h }), t.depth)}
+        {numInput(f.height_m ?? 0, (height_m) => update({ height_m: height_m > 0 ? r2(Math.min(height_m, 3)) : null }), t.height)}
+        <button className="btn-danger" onClick={onRemove}>{t.remove}</button>
       </div>
     );
   }
@@ -599,32 +608,33 @@ function SelectedPanel({
   return (
     <div className="flex flex-wrap items-end gap-2 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50">
       <label>
-        <span className="label">Element</span>
+        <span className="label">{t.element}</span>
         <select className="input" value={f.kind} onChange={(e) => set({ kind: e.target.value as Kind })}>
-          {Object.entries(FEATURE_NAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {FEATURE_KINDS.map((k) => <option key={k} value={k}>{t.feature[k]}</option>)}
         </select>
       </label>
       <label>
-        <span className="label">Wand</span>
+        <span className="label">{t.wallLabel}</span>
         <select className="input" value={pos?.wall ?? ""} onChange={(e) => set({ wall: e.target.value as Wall })}>
-          {!pos && <option value="">schräg</option>}
-          {Object.entries(WALLS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {!pos && <option value="">{t.slanted}</option>}
+          {WALLS.map((k) => <option key={k} value={k}>{t.wall[k]}</option>)}
         </select>
       </label>
-      {pos && numInput(pos.start, (start) => set({ start }), "Ab m")}
-      {pos && numInput(pos.length, (length) => set({ length }), "Länge m")}
-      <button className="btn-danger" onClick={onRemove}>Entfernen</button>
+      {pos && numInput(pos.start, (start) => set({ start }), t.from)}
+      {pos && numInput(pos.length, (length) => set({ length }), t.length)}
+      <button className="btn-danger" onClick={onRemove}>{t.remove}</button>
     </div>
   );
 }
 
 function SizeFields({ plan, onChange }: { plan: FloorPlan; onChange: (p: FloorPlan) => void }) {
+  const t = useMessages().mapEditor;
   const rect = plan.outline.length === 4;
   return (
     <div className="flex items-end gap-2">
       {(["width_m", "depth_m"] as const).map((k) => (
         <label key={k} className="flex-1">
-          <span className="label">{k === "width_m" ? "Breite (m)" : "Tiefe (m)"}</span>
+          <span className="label">{k === "width_m" ? t.widthParen : t.depthParen}</span>
           <input
             className="input"
             type="number"
@@ -647,17 +657,18 @@ function SizeFields({ plan, onChange }: { plan: FloorPlan; onChange: (p: FloorPl
 }
 
 function ManualStart({ onStart }: { onStart: (w: number, d: number) => void }) {
+  const t = useMessages().mapEditor;
   const [w, setW] = useState("4");
   const [d, setD] = useState("3.5");
   return (
     <div className="border-t border-stone-100 pt-3 dark:border-stone-800">
-      <p className="mb-2 text-xs text-stone-500">Oder ohne KI: Rechteck mit Maßen</p>
+      <p className="mb-2 text-xs text-stone-500">{t.manual}</p>
       <div className="flex gap-2">
-        <input className="input" value={w} onChange={(e) => setW(e.target.value)} aria-label="Breite in m" />
+        <input className="input" value={w} onChange={(e) => setW(e.target.value)} aria-label={t.widthAria} />
         <span className="self-center text-stone-500">×</span>
-        <input className="input" value={d} onChange={(e) => setD(e.target.value)} aria-label="Tiefe in m" />
+        <input className="input" value={d} onChange={(e) => setD(e.target.value)} aria-label={t.depthAria} />
         <button className="btn-ghost" onClick={() => onStart(Number(w.replace(",", ".")) || 4, Number(d.replace(",", ".")) || 3.5)}>
-          Los
+          {t.go}
         </button>
       </div>
     </div>
@@ -665,6 +676,7 @@ function ManualStart({ onStart }: { onStart: (w: number, d: number) => void }) {
 }
 
 function RoomPhotos({ roomId, photos }: { roomId: string; photos: { path: string; url: string | null }[] }) {
+  const t = useMessages().mapEditor;
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -681,7 +693,7 @@ function RoomPhotos({ roomId, photos }: { roomId: string; photos: { path: string
         const res = await setRoomPhotos(roomId, room);
         if (!res.ok) setError(res.error);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Upload fehlgeschlagen");
+        setError(e instanceof Error ? e.message : t.uploadFailed);
       } finally {
         setBusy(false);
         if (input.current) input.current.value = "";
@@ -691,10 +703,9 @@ function RoomPhotos({ roomId, photos }: { roomId: string; photos: { path: string
 
   return (
     <div className="card space-y-3 p-4 text-sm">
-      <h2 className="font-medium">Raumfotos</h2>
+      <h2 className="font-medium">{t.roomPhotos}</h2>
       <p className="text-xs text-stone-500">
-        Aus mehreren Ecken fotografieren, sodass Fenster, Heizung und die Pflanzen zu sehen sind. Die Fotos dienen nur zum Erkennen
-        des Grundrisses.
+        {t.roomPhotosHint}
       </p>
       <div className="grid grid-cols-4 gap-2">
         {photos.map((p) => (
@@ -706,7 +717,7 @@ function RoomPhotos({ roomId, photos }: { roomId: string; photos: { path: string
             <button
               className="absolute top-0.5 right-0.5 hidden size-5 rounded-full bg-black/60 text-xs text-white group-hover:block [@media(hover:none)]:block"
               onClick={() => start(async () => void (await setRoomPhotos(roomId, photos.filter((x) => x.path !== p.path).map((x) => x.path))))}
-              aria-label="Foto entfernen"
+              aria-label={t.removePhoto}
             >
               ×
             </button>
@@ -717,7 +728,7 @@ function RoomPhotos({ roomId, photos }: { roomId: string; photos: { path: string
         <>
           <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(e) => add(e.target.files)} />
           <button className="btn-ghost w-full" onClick={() => input.current?.click()} disabled={busy}>
-            <CameraIcon className="size-4" /> {busy ? "Lade hoch…" : "Fotos hinzufügen"}
+            <CameraIcon className="size-4" /> {busy ? t.uploading : t.addPhotos}
           </button>
         </>
       )}
@@ -739,6 +750,9 @@ function RoomScan({
   scan: { path: string; url: string | null } | null;
   scanPlan: FloorPlan | null;
 }) {
+  const t = useMessages().mapEditor;
+  const locale = useLocale();
+  const tag = locale === "en" ? "en-GB" : "de-DE";
   const input = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -752,21 +766,21 @@ function RoomScan({
       try {
         const ext = file.name.split(".").pop()?.toLowerCase();
         if (ext === "usdz" || ext === "usd") {
-          throw new Error("USDZ ist ein 3D-Modell und lässt sich hier nicht auslesen – bitte die IFC- oder PDF-Datei nehmen.");
+          throw new Error(t.usdz);
         }
         if (ext === "ifc") {
-          setStep("Lese IFC-Scan…");
+          setStep(t.readingIfc);
           const [{ readIfc }, { planFromElements }] = await Promise.all([import("@/lib/ifc-load"), import("@/lib/ifc-plan")]);
-          const plan = planFromElements(await readIfc(file));
+          const plan = planFromElements(await readIfc(file), locale);
           const res = await setRoomScanPlan(roomId, plan);
           if (!res.ok) setError(res.error);
           return;
         }
-        setStep("Lade hoch…");
+        setStep(t.uploading);
         const res = await setRoomScan(roomId, await uploadScan(file, `rooms/${roomId}/scan`));
         if (!res.ok) setError(res.error);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Upload fehlgeschlagen");
+        setError(e instanceof Error ? e.message : t.uploadFailed);
       } finally {
         setStep(null);
         if (input.current) input.current.value = "";
@@ -778,19 +792,17 @@ function RoomScan({
 
   return (
     <div className="card space-y-3 p-4 text-sm">
-      <h2 className="font-medium">iPhone-Scan <span className="font-normal text-stone-500">(optional)</span></h2>
+      <h2 className="font-medium">{t.scanTitle} <span className="font-normal text-stone-500">{t.optional}</span></h2>
       <p className="text-xs text-stone-500">
-        Aus einer LiDAR-App (z. B. ezSpace, Polycam, magicplan). <strong>IFC</strong> wird exakt übernommen; PDF, Bild oder Screenshot
-        liest die KI. Heizungen und Pflanzen kommen in beiden Fällen aus den Fotos.
+        {t.scanIntroA} <strong>IFC</strong> {t.scanIntroB}
       </p>
       {scanPlan && (
         <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-2.5 text-xs dark:bg-emerald-500/10">
           <span>
-            IFC-Scan: {scanPlan.width_m.toLocaleString("de-DE")} × {scanPlan.depth_m.toLocaleString("de-DE")} m · {count("window")} Fenster ·{" "}
-            {count("door")} Türen · {scanPlan.furniture.length} Möbel
+            {fmt(t.ifcSummary, { w: scanPlan.width_m.toLocaleString(tag), d: scanPlan.depth_m.toLocaleString(tag), windows: count("window"), doors: count("door"), furniture: scanPlan.furniture.length })}
           </span>
           <button className="btn-danger ml-auto px-2 py-1 text-xs" onClick={() => start(async () => void (await setRoomScanPlan(roomId, null)))}>
-            Entfernen
+            {t.remove}
           </button>
         </div>
       )}
@@ -798,7 +810,7 @@ function RoomScan({
         <div className="flex items-center gap-2">
           {isPdf ? (
             <a href={scan.url ?? "#"} target="_blank" rel="noreferrer" className="rounded-lg bg-stone-100 px-3 py-2 text-xs underline dark:bg-stone-800">
-              Scan (PDF) öffnen
+              {t.openPdf}
             </a>
           ) : (
             scan.url && (
@@ -807,7 +819,7 @@ function RoomScan({
             )
           )}
           <button className="btn-danger ml-auto" onClick={() => start(async () => void (await setRoomScan(roomId, null)))}>
-            Entfernen
+            {t.remove}
           </button>
         </div>
       )}
@@ -819,7 +831,7 @@ function RoomScan({
         onChange={(e) => upload(e.target.files?.[0])}
       />
       <button className="btn-ghost w-full" onClick={() => input.current?.click()} disabled={step !== null}>
-        {step ?? (scan || scanPlan ? "Scan ersetzen" : "Scan hochladen (IFC, PDF, Bild)")}
+        {step ?? (scan || scanPlan ? t.replaceScan : t.uploadScan)}
       </button>
       {error && <p className="text-xs text-rose-600">{error}</p>}
     </div>
