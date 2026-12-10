@@ -59,6 +59,15 @@ for (const path of PAGES) {
       const ids = result.violations.map((v) => `${v.id}×${v.nodes.length}`);
       info.annotations.push({ type: "axe", description: `${info.project.name} ${scheme} ${path}: ${ids.join(", ") || "0"}` });
       console.log(`AXE ${info.project.name} ${scheme} ${path} ${result.violations.length} ${ids.join(",")}`);
+      // Details für die Behebung: Farbpaar, Verhältnis und Selektor je Kontrast-Fund; Selektor je sonstigem Fund.
+      for (const v of result.violations) {
+        for (const n of v.nodes) {
+          const d = (n.any[0]?.data ?? {}) as { fgColor?: string; bgColor?: string; contrastRatio?: number };
+          const where = String(n.target[0]).slice(0, 90);
+          if (v.id === "color-contrast") console.log(`AXEC ${scheme} ${d.fgColor} ${d.bgColor} ${d.contrastRatio} ${where}`);
+          else console.log(`AXEN ${v.id} ${where}`);
+        }
+      }
     });
   }
 }

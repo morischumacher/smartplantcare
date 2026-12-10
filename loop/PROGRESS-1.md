@@ -197,3 +197,5 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - Zeichen: `Mark` (React) aus `marks.js`; `icon.svg` erzeugt `tools/make-icon.mjs` (vorher rot: altes Icon), Apple-Icon
   aus derselben Quelle. Screenshots Login hell/dunkel selbst angesehen: Zeichen klar, Kachel grün.
 - Name nach PLAN §1 (E13): „Plant Care“ statt „Mo'sSmartPlantCare“ in Kopfzeile, Titel, Manifest, Test-Push; Test.
+- Gegenprobe Name-Test (beim ersten Lauf grün): alter Kurzname im Manifest ⇒ genau dieser Test rot. E2E gibt jetzt je
+  axe-Fund Farbpaar/Verhältnis/Selektor aus (Grundlage für die Kontrast-Behebung).
