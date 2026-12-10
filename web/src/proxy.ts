@@ -5,7 +5,18 @@ import { COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
 
 // Refreshes the Supabase session cookie on every request, sends signed-out visitors to /login,
 // and sets a per-request nonce CSP (Next adds the nonce to its own scripts when it finds it in the request).
+// Kanonische Adresse (P16): Produktion unter *.vercel.app leitet mit 308 auf plantcare.momacher.com – mit Pfad und
+// Query. Passkeys gelten nur dort (RP-ID). Vorschau-Deployments bleiben unter ihrer eigenen Adresse.
+export const CANONICAL_HOST = "plantcare.momacher.com";
+
+export function canonicalRedirect(host: string | null, vercelEnv: string | undefined, url: URL): URL | null {
+  if (vercelEnv !== "production" || !host || !host.endsWith(".vercel.app")) return null;
+  return new URL(`https://${CANONICAL_HOST}${url.pathname}${url.search}`);
+}
+
 export async function proxy(request: NextRequest) {
+  const target = canonicalRedirect(request.headers.get("host"), process.env.VERCEL_ENV, request.nextUrl);
+  if (target) return NextResponse.redirect(target, 308);
   const nonce = newNonce();
   const csp = buildCsp(nonce, process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NODE_ENV === "development");
 

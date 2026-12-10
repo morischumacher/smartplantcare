@@ -9,6 +9,7 @@ import { getAiUsage, getArchivedPlants, getCareSettings, getNotifySettings, getR
 import { date } from "@/lib/format";
 import { silentSensors } from "@/lib/sensors";
 import { PageTransition } from "@/components/page-transition";
+import { PasskeySetup } from "@/components/passkey";
 
 export const metadata: Metadata = { title: "Einstellungen" };
 
@@ -20,6 +21,7 @@ export default function SettingsPage() {
         <Suspense fallback={<Loader className="h-80" />}>
           <Menu />
         </Suspense>
+        <PasskeySetup />
         <form action={signOut} className="sm:hidden">
           <button className="btn-ghost w-full">Abmelden</button>
         </form>

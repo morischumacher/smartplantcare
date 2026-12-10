@@ -40,6 +40,18 @@ const de = {
     text: "Die Daten konnten nicht geladen werden. Prüfe die Internetverbindung und versuch es noch einmal.",
     retry: "Nochmal versuchen",
   },
+  passkey: {
+    signIn: "Mit Passkey anmelden",
+    signingIn: "Passkey wird geprüft …",
+    or: "oder mit Passwort",
+    failed: "Anmeldung mit Passkey hat nicht geklappt. Ist auf diesem Gerät ein Passkey für Plant Care gespeichert?",
+    setupTitle: "Passkey",
+    setupText: "Mit einem Passkey meldest du dich per Face ID oder Touch ID an – ohne Passwort, sicher gegen Phishing. Er gilt nur für plantcare.momacher.com.",
+    setup: "Passkey einrichten",
+    settingUp: "Passkey wird eingerichtet …",
+    done: "Passkey eingerichtet",
+    setupFailed: "Passkey konnte nicht eingerichtet werden.",
+  },
   common: { notSignedIn: "Nicht angemeldet", error: "Fehler" },
 };
 
@@ -83,6 +95,18 @@ const en: Shape<Messages> = {
     title: "That didn't work",
     text: "The data couldn't be loaded. Check your internet connection and try again.",
     retry: "Try again",
+  },
+  passkey: {
+    signIn: "Sign in with passkey",
+    signingIn: "Checking passkey …",
+    or: "or with password",
+    failed: "Signing in with a passkey didn't work. Is a passkey for Plant Care saved on this device?",
+    setupTitle: "Passkey",
+    setupText: "With a passkey you sign in with Face ID or Touch ID – no password, safe against phishing. It only works on plantcare.momacher.com.",
+    setup: "Set up passkey",
+    settingUp: "Setting up passkey …",
+    done: "Passkey set up",
+    setupFailed: "The passkey couldn't be set up.",
   },
   common: { notSignedIn: "Not signed in", error: "Error" },
 };

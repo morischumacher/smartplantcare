@@ -19,7 +19,9 @@
 | P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
 | P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
 | P14 Sprachen EN/DE (M9) | ~ | Grundgerüst (I24): Wörterbücher `src/lib/i18n/messages.ts` (TypeScript erzwingt gleiche Schlüssel), Sprache aus Cookie/Gerät/Englisch, Umschalter DE/EN in der Kopfzeile (gleiche Seite); Rahmen übersetzt; **32 Dateien offen** (Liste `PENDING` in `i18n.test.ts`, darf nur schrumpfen) |
-| P15–P19 | offen | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
+| P15–P19 | offen |
+| P16 Adresse | ~ | `plantcare.momacher.com` live (Live-Workflow: DNS, Zertifikat, `/login` 200); 308 von `*.vercel.app` (nur Produktion) mit Pfad+Query im Proxy + Test (I26); offen: Homebase `check-live`/`apps.json` |
+| M10 Passkeys | ~ | Code: Anmelden mit Passkey (Login), Einrichten (Einstellungen), RP-ID = `plantcare.momacher.com`; offen: Moritz schaltet in Supabase ein, richtet am iPhone ein | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
 | **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | ✓ | Code umgestellt (`_shared/keys.ts`, Test „keine Function liest alte Variablen“ rot → grün, I7); offen: Moritz prüft vor dem Merge `SUPABASE_SECRET_KEYS` in den Function-Secrets, nach dem Merge alte Schlüssel abschalten |
 
 ## Nächster Schritt
@@ -254,3 +256,14 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - Moritz: Seite auf dem iPhone unter der neuen Adresse nicht erreichbar. Vercel (nur gelesen): Domain am Projekt,
   `verified: true`, CNAME gesetzt (`configuredBy: CNAME`, Nameserver beim Registrar), `misconfigured: false`,
   Zertifikat-Prüfung `http-01` angenommen. Workflow „Live“ prüft jetzt zusätzlich DNS + HTTPS + `/login` = 200.
+
+### I26 (2026-12-10) – Passkeys, kanonische Adresse
+- Moritz: Adresse geht (lokaler DNS-Zwischenspeicher hielt NXDOMAIN). Wunsch: Passkeys (Mo’s Standard M10; Plant Care
+  hatte die Ausnahme L-3a „Stufe 1“, weil Supabase-Passkeys unbelegt waren). Supabase-Doku „Passkey authentication“:
+  experimentell, ab supabase-js 2.105 (wir: 2.118, Passkeys dort standardmäßig an), RP-ID im Dashboard; ein Wechsel der
+  RP-ID macht alle Passkeys ungültig ⇒ RP-ID fest = voller Hostname `plantcare.momacher.com` (PLAN L-1).
+- `components/passkey.tsx`: `signInWithPasskey` auf der Anmeldeseite, `registerPasskey` in den Einstellungen; Texte DE/EN.
+  Passwort bleibt Ersatzweg (L-7). *Restrisiko:* kein E2E mit virtuellem Authenticator (RP-ID ist ein Hostname, die
+  E2E laufen auf 127.0.0.1) – Abnahme durch Moritz am iPhone.
+- Proxy: Produktion unter `*.vercel.app` ⇒ 308 auf `plantcare.momacher.com` mit Pfad + Query (Passkeys gelten nur dort);
+  Vorschau-Deployments ausgenommen. Test `canonical.test.ts`.
