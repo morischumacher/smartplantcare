@@ -6,7 +6,7 @@
 | P0 Branch statt `main` | ✓ | Branch `claude/homebase-aufnahme`; `/ship` und CLAUDE.md „Arbeitsweise“ auf Branch + PR |
 | P1 Abhängigkeiten | ✓ | web: `npm audit` 0 (CI-Schritt `--audit-level=high`), Lockfile; Deno-Importe exakt (`tools/deno-pins.test.mjs`, rot vor dem Pin) |
 | P2 Prüfbefehl | ~ | `make check` grün; Gegenprobe je Stufe rot (I2); Format-Stufe fehlt noch |
-| P3 CI | ~ | `.github/workflows/ci.yml`; CI-Lauf siehe I2; Branch-Schutz = Checkliste Moritz |
+| P3 CI | ✓ | `.github/workflows/ci.yml`, grün nach jedem Push; Ruleset auf `main` aktiv (API 2026-12-10: keine Löschung, kein Force-Push, Pull Request, Pflicht-Check `check`) |
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
 | P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
 | P6 Signups aus (L-6) | ✓ | lokal aus + Test in CI (Gegenprobe rot, I3); gehostet gemessen: Workflow „Live“ Lauf 48516380752 (2026-12-10) `disable_signup: true`, `anonymous_users: false` |
@@ -98,3 +98,7 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
   soll sofort auffallen). Test vorher rot (6 Dateien), danach 89/89 grün. supabase-js 2.118 erkennt `sb_secret_`
   (Quelle `dist/index.mjs`). Übrige Wege nutzen keine alten Schlüssel: Web = Publishable Key, Widget/Garmin =
   Read-Token, Gateway = Device-Secret, pg_cron = eigenes Secret.
+
+### I8 (2026-12-10) – Ruleset, Secret vorhanden
+- Moritz: `SUPABASE_SECRET_KEYS` steht in den Function-Secrets (Default-Secret). Ruleset per API belegt aktiv.
+- PR #7 `mergeable_state: clean`. Abschalten der alten Schlüssel: nach dem Merge und einem Tag ohne Fehler.
