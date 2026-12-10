@@ -14,9 +14,10 @@
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
 | P9, P11–P19 | offen | – |
+| **P20 alte Supabase-Schlüssel (Frist 2026-12-31)** | offen, **dringend** | alle 6 Edge Functions lesen `SUPABASE_SERVICE_ROLE_KEY`; Doku „Migrating to publishable and secret API keys“: alte Schlüssel gelten bis Ende 2026 |
 
 ## Nächster Schritt
-Etappe 1 als Pull Request #6 (Moritz merged). Danach Etappe 2: P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
+Etappe 1 als Pull Request #6 (Moritz merged). Danach **zuerst P20** (Frist), dann Etappe 2: P7 Cookies/Origin/Rate-Limit → P10 CSP → P9
 CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mit Fake-Daten (Login-Konto per Admin-API).
 
 ## Fragen an Moritz (mit Voreinstellung)
@@ -26,7 +27,7 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 
 ## Checkliste für Moritz (Anbieter-Klicks)
 1. **Supabase → Projekt → Authentication → (Configuration) Sign In / Providers**, oben „User Signups“ (belegt: Supabase-Doku „General configuration“, 2026-12-10; Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/auth/providers`): „Allow new users to sign up“ **aus**, „Allow anonymous sign-ins“ aus lassen, speichern. Erfolg: Workflow „Live“ wird grün.
-2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Variables → New repository variable**: Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key aus Supabase (Project Settings → API Keys; ist öffentlich). Erfolg: Workflow „Live“ läuft durch.
+2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Tab „Variables“ → „New repository variable“** (keine Environment-Variable – der Workflow nutzt kein Environment): Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key (`sb_publishable_…`) aus Supabase → Project Settings → API Keys → Tab „Publishable and secret API keys“ (Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/settings/api-keys`; belegt durch Supabase-Doku, 2026-12-10). Gibt es dort nur „Create new API keys“: anlegen ist laut Doku gefahrlos, die alten Schlüssel laufen weiter. Erfolg: Workflow „Live“ läuft durch.
 3. **GitHub → Settings → Rules → Rulesets → New branch ruleset** für `main`: Pflicht-Check `check`, kein Force-Push, keine Löschung, Pull Request nötig (öffentliches Repo ⇒ kostenlos). Erfolg: Push auf `main` wird abgelehnt.
 
 ## Neue Abhängigkeiten
