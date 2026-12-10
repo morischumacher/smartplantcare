@@ -102,3 +102,7 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 ### I8 (2026-12-10) – Ruleset, Secret vorhanden
 - Moritz: `SUPABASE_SECRET_KEYS` steht in den Function-Secrets (Default-Secret). Ruleset per API belegt aktiv.
 - PR #7 `mergeable_state: clean`. Abschalten der alten Schlüssel: nach dem Merge und einem Tag ohne Fehler.
+
+### I9 (2026-12-10) – PR #7 gemergt
+- Merge 09:52 UTC, CI auf `main` grün (`c9fb5f9`). Moritz: „durch die App geklickt, alles funktioniert“.
+  Offen bis zum Abschalten der alten Schlüssel: Beleg, dass Foto-Check, Widget und Push **nach** dem Deploy laufen.
