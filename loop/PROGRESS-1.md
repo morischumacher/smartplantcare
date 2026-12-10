@@ -10,7 +10,7 @@
 | P4 Secrets/Leck-Scan | ✓ | gitleaks 8.24.2 (SHA-256) + `.githooks/pre-commit`; `tools/check-leaks.mjs` + 8 Tests; Gegenproben I2 |
 | P5 Logs (M6) | ✓ | `_shared/log.ts` (Allowlist: fn, status, code, count, error_name) + 5 Tests; alle 12 Aufrufe umgestellt; Gegenprobe I5 |
 | P6 Signups aus (L-6) | ✓ | lokal aus + Test in CI (Gegenprobe rot, I3); gehostet gemessen: Workflow „Live“ Lauf 48516380752 (2026-12-10) `disable_signup: true`, `anonymous_users: false` |
-| P7 Cookies/Origin/Rate-Limit | offen | – |
+| P7 Cookies/Origin/Rate-Limit | ~ | Cookie-Optionen zentral (host-only, **Secure** – fehlte, Lax, `/`) + Test (vorher 3 rot); Origin: Next prüft Server Actions selbst (Origin = Host), keine `allowedOrigins`; Rate-Limit: Supabase 30 Anmeldungen/5 Min je IP; Laufzeit-Beleg der Cookie-Attribute folgt im E2E (P11) |
 | P8 ohne Anmeldung nichts (M14) | ✓ | `web/tests/server.int.test.mjs` (14 Seiten → `/login`, Action-POST umgeleitet); `requireUser()` in 36 Actions + `actions-auth.test.ts`; RLS-Test in `backend/tests`; Gegenproben I6 |
 | P10 Header | ~ | HSTS (2 Jahre), nosniff, COOP, CORP, Referrer-Policy, X-Frame-Options, Permissions-Policy + Tests; **CSP offen** |
 | P9 Leitplanken/Agenten-Doku (M1/M11/M12) | ✓ | CLAUDE.md beginnt mit Leitplanken (Einstufung, L1–L6, Logs, Login, „gilt nicht“), Befehle/Umgebung aktualisiert; `AGENTS.md`; Test `tools/agent-docs.test.mjs` (alte CLAUDE.md: 11 Probleme) |
@@ -27,6 +27,7 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 | – | (alle Startfragen am 2026-12-10 mit Voreinstellung bestätigt) | – |
 
 ## Checkliste für Moritz (Anbieter-Klicks)
+0. *(später, keine Eile)* Supabase → Authentication → Sign In / Providers → **Email**: Mindestlänge Passwort auf 12 (lokal schon 12). Erfolg: Feld zeigt 12.
 1. **Supabase → Projekt → Authentication → (Configuration) Sign In / Providers**, oben „User Signups“ (belegt: Supabase-Doku „General configuration“, 2026-12-10; Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/auth/providers`): „Allow new users to sign up“ **aus**, „Allow anonymous sign-ins“ aus lassen, speichern. Erfolg: Workflow „Live“ wird grün.
 2. **GitHub → smartplantcare → Settings → Secrets and variables → Actions → Tab „Variables“ → „New repository variable“** (keine Environment-Variable – der Workflow nutzt kein Environment): Name `SUPABASE_PUBLISHABLE_KEY`, Wert = Publishable Key (`sb_publishable_…`) aus Supabase → Project Settings → API Keys → Tab „Publishable and secret API keys“ (Direktlink `https://supabase.com/dashboard/project/zvymcgkkjrfxqoartwrp/settings/api-keys`; belegt durch Supabase-Doku, 2026-12-10). Gibt es dort nur „Create new API keys“: anlegen ist laut Doku gefahrlos, die alten Schlüssel laufen weiter. Erfolg: Workflow „Live“ läuft durch.
 4. **Vor dem Merge von Etappe 1b:** Supabase → Edge Functions → **Secrets**: steht dort `SUPABASE_SECRET_KEYS`? (Doku: wird angelegt, sobald die neuen API-Schlüssel existieren.) Erfolg: Eintrag sichtbar.
@@ -124,3 +125,11 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 - Kontingent vor der Iteration: 73 % (frisch gemessen 11:08 UTC).
 - CLAUDE.md: Abschnitt „Leitplanken“ zuerst; Befehle (`make check`, Supabase-CLI gepinnt, Glob für Node 22) und
   „Umgebung (Cloud-Sitzungen)“. Root-`AGENTS.md` verweist auf CLAUDE.md. Test gegen die alte Fassung: 11 Probleme.
+
+### I11 (2026-12-10) – Cookies (L-3a)
+- `@supabase/ssr` setzt standardmäßig kein `Secure`. Jetzt `COOKIE_OPTIONS` (Secure, Lax, `/`, ohne `domain`) in
+  Proxy, Server- und Browser-Client; Test prüft Optionen und dass jeder Client sie übergibt (vorher 3 rot).
+  *Restrisiko:* Safari nimmt `Secure`-Cookies über `http://localhost` evtl. nicht an – lokale Entwicklung in Chrome.
+- Lokales Mindest-Passwort 6 → 12 (`config.toml`); gehostet = Checkliste Punkt 0.
+- L-7 „Sperre nach Fehlversuchen“: Supabase sperrt keine Konten, nur Rate-Limit je IP (30/5 Min) – *Auslegung:*
+  genügt für ein Ein-Personen-Konto bis Passkeys (P7 bleibt ~ bis zum E2E-Beleg der Cookies).
