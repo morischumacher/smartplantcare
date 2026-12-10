@@ -105,4 +105,8 @@ CLAUDE.md-Leitplanken → P11 E2E mit Playwright + axe gegen lokales Supabase mi
 
 ### I9 (2026-12-10) – PR #7 gemergt
 - Merge 09:52 UTC, CI auf `main` grün (`c9fb5f9`). Moritz: „durch die App geklickt, alles funktioniert“.
-  Offen bis zum Abschalten der alten Schlüssel: Beleg, dass Foto-Check, Widget und Push **nach** dem Deploy laufen.
+  Nach dem Deploy (Moritz): Foto-Check ausgewertet ⇒ `analyze-photo` mit neuem Schlüssel ✓; Atom Lite zeigt beim
+  Knopfdruck grün (= `ingest` hat angenommen) ✓. Widget nutzt Moritz nicht (`summary` damit ungetestet, Garmin nutzt
+  ihn auch). Offen: eine Push-Nachricht (`notify`), dann alte Schlüssel abschalten (Frist 2026-12-31).
+- Rückmeldung Moritz: das Scriptable-Widget ist „hässlich“ und ungenutzt – Frage für später: verbessern oder streichen?
+  Voreinstellung: bleibt unverändert, nicht Teil dieser Schleife.
