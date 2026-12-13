@@ -19,7 +19,7 @@
 | P13 Lader L2 (M16/E1) | ✓ | `components/loader.tsx` (L2 aus `marks.js`, SMIL, `role="status"` + Text, still bei reduzierter Bewegung, erst nach 300 ms); ersetzt 16 Skelette und 2 pulsierende Texte; Test „kein anderer Lader“ (vorher 3 rot) |
 | P21 F39 aktuelle Daten | ✓ | Realtime, Rückkehr, Ziehen (Web-App), Knopf; E2E `refresh.e2e.ts` grün (129/129 + 1 übersprungen); Gegenprobe rot (I23) |
 | P14 Sprachen EN/DE (M9) | ✓ | Web-App komplett zweisprachig (I24–I36): Wörterbücher `src/lib/i18n/messages.ts` (gleiche Schlüssel und Platzhalter per Test), Sprache aus Cookie/Gerät/Englisch, Umschalter in der Kopfzeile; Wächter-Test: keine deutschen Texte außerhalb der Wörterbücher (`PENDING` leer). *Rest:* Hinweise aus dem Backend (z. B. „Luft zu feucht – lüften“) und `photo_request.message` kommen fertig deutsch ⇒ nächste Schleife; Push, Widget, Garmin bleiben deutsch (vereinbart) |
-| P15 UI-Prüfer | offen | auf Sonntag verschoben (Moritz); Fotos liegen als CI-Artefakt `screens` bereit |
+| P15 UI-Prüfer | ✓ | I38: Runde mit CI-Bildschirmfotos, 15 Befunde, 12 behoben, 3 begründet offen |
 | P19 Code-Prüfer | ✓ | I37: unabhängiger Subagent, 0 kritisch/hoch, 7 Punkte behoben, RLS nur für Besitzer |
 | P16 Adresse | ~ | `plantcare.momacher.com` live (Live-Workflow: DNS, Zertifikat, `/login` 200); 308 von `*.vercel.app` (nur Produktion) mit Pfad+Query im Proxy + Test (I26); Homebase: `check-live` prüft Login/HSTS/CSP/Umleitung (5 Tests, Live auf Branch: Plant-Care-Teil grün), `apps.json` `live: true` – Homebase-PR #8 |
 | M10 Passkeys | ~ | Code: Anmelden mit Passkey (Login), Einrichten (Einstellungen), RP-ID = `plantcare.momacher.com`; offen: Moritz schaltet in Supabase ein, richtet am iPhone ein | P21 = Auto-Reload + Ziehen zum Neuladen (Wunsch Moritz) |
@@ -321,6 +321,21 @@ Für jedes Konto: Anmeldung per **Passkey**, zweiter Faktor in **Apple Passwört
   einem Konto ab statt zu raten; Integrationstest mit zweitem Konto, Gegenprobe-Branch `claude/gegenprobe-besitzer`).
   CI grün (`2ef6da3`/`93adabd`); Gegenproben rot genau am neuen Test: „kurz weg (2 s) lädt nicht neu“ (handy+laptop) bzw. „zweites Konto sieht nichts“.
   Nicht übernommen: `[auth.email] enable_signup = false` – schaltet die E-Mail-Anmeldung ganz ab (früher in der CI gesehen: `email_provider_disabled`), der Test dazu bleibt.
+
+### I38 (2026-12-13) – P15 UI-Prüfer-Runde (Sonntag, Wochenkontingent neu)
+- Bildschirmfotos aus der CI (Artefakt `screens`; Host des Artefakt-Speichers im Environment freigegeben) → unabhängiger
+  UI-Prüfer (24 Ausschnitte: alle Seiten Handy EN, Stichproben DE und Laptop). 15 Befunde, behoben:
+  deutsche Reste (Ziel, Gemessen, archiviert, zuletzt gesehen, Grundriss, Lade-Text der Karte, Winter-Hinweis jetzt aus
+  `winter` statt Backend-Text), doppelter Zurück-Link auf der Artseite, Zahlen ohne Sprache (`num`/`date`/`relTime` haben
+  **keinen deutschen Standard mehr** – TypeScript findet jede vergessene Stelle), doppelte Wochentage auf der Zeitachse
+  (ein Tick pro Tag), Licht-Achse „1.5k“, Mehrzahl („waterings: 1“), einheitlich „floor plan“, Brotkrume „Plants“,
+  „Last watered …“, „ran out at the bottom?“, Tippflächen ≥ 44 px auf Touch (`tap`), deaktivierte Knöpfe besser lesbar,
+  Hinweis „erst Raumfotos“ über dem Knopf, Pflanzenname vor Artname, „(max. … lx)“ ohne Umbruch, Titel „Edit <Name>“.
+- Wächter erweitert: Detektor kennt jetzt auch Gemessen/archiviert/zuletzt/gesehen/Grundriss/Ziel/… (vorher 6 Dateien
+  übersehen ⇒ mit dem erweiterten Wörterbuch rot, nach den Korrekturen grün).
+- Bewusst offen: Pflegetexte der Arten sind nur deutsch (Daten, nicht UI – eigenes Feld später); „Bearbeiten zeigt keine Art“
+  liegt an den Demo-Daten (Pflanze ohne Art-Verknüpfung), kein Fehler; Status „All good“ trotz offener Bestätigung ist eine
+  Produktfrage an Moritz.
 
 ## Davor: Halt bei 84 % (aufgehoben, s. I37)
 Stand: alles gepusht, `make check` grün. Weiter am Sonntag um 14 Uhr – die Sitzung setzt dann automatisch fort.

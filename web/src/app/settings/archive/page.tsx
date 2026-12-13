@@ -7,7 +7,8 @@ import { Loader } from "@/components/loader";
 import { getArchivedPlants } from "@/lib/data";
 import { date } from "@/lib/format";
 import { PageTransition } from "@/components/page-transition";
-import { getMessages } from "@/lib/i18n/server";
+import { getLocale, getMessages } from "@/lib/i18n/server";
+import { fmt } from "@/lib/i18n/locale";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getMessages()).pages.archive };
@@ -28,15 +29,15 @@ export default async function ArchivePage() {
 }
 
 async function Archive() {
-  const archived = await getArchivedPlants();
-  if (archived.length === 0) return <Empty>{(await getMessages()).pages.archiveEmpty}</Empty>;
+  const [archived, M, locale] = await Promise.all([getArchivedPlants(), getMessages(), getLocale()]);
+  if (archived.length === 0) return <Empty>{M.pages.archiveEmpty}</Empty>;
   return (
     <ul className="card divide-y divide-stone-100 text-sm dark:divide-stone-800">
       {archived.map((p) => (
         <li key={p.id} className="flex items-center gap-3 p-4">
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{p.name}</span>
-            <span className="block text-xs text-stone-500">archiviert {date(p.archived_at!)}</span>
+            <span className="block text-xs text-stone-500">{fmt(M.pages.archivedOn, { date: date(p.archived_at!, locale) })}</span>
           </span>
           <RestorePlant id={p.id} />
         </li>

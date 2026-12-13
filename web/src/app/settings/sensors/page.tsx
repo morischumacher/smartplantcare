@@ -78,7 +78,7 @@ async function Sensors() {
 
 // Foreign sensors: their readings are dropped, but they stay listed so a mistake can be undone.
 async function Ignored() {
-  const ignored = await getIgnoredSensors();
+  const [ignored, M, locale] = await Promise.all([getIgnoredSensors(), getMessages(), getLocale()]);
   if (ignored.length === 0) return null;
   return (
     <section className="space-y-3">
@@ -92,7 +92,7 @@ async function Ignored() {
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : "Flower Care")}</span>
               <span className="block truncate text-xs text-stone-500">
-                <span className="font-mono">{s.mac}</span> · zuletzt gesehen {relTime(s.last_seen_at)}
+                <span className="font-mono">{s.mac}</span> · {fmt(M.sensorsPage.lastSeenAt, { when: relTime(s.last_seen_at, undefined, locale) })}
                 {s.last_rssi !== null && ` · ${s.last_rssi} dBm`}
               </span>
             </span>

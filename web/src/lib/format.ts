@@ -12,7 +12,7 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 
 /** "vor 3 Stunden", "in 2 Tagen", "gerade eben". */
-export function relTime(iso: string | null, now = Date.now(), locale: Locale = "de"): string {
+export function relTime(iso: string | null, now = Date.now(), locale: Locale): string {
   if (!iso) return "–";
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   const diff = new Date(iso).getTime() - now;
@@ -22,7 +22,7 @@ export function relTime(iso: string | null, now = Date.now(), locale: Locale = "
   return MESSAGES[locale].time.justNow;
 }
 
-export function dateTime(iso: string, locale: Locale = "de"): string {
+export function dateTime(iso: string, locale: Locale): string {
   return new Date(iso).toLocaleString(TAG[locale], {
     day: "2-digit",
     month: "2-digit",
@@ -32,11 +32,11 @@ export function dateTime(iso: string, locale: Locale = "de"): string {
   });
 }
 
-export function date(iso: string, locale: Locale = "de"): string {
+export function date(iso: string, locale: Locale): string {
   return new Date(iso).toLocaleDateString(TAG[locale], { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Vienna" });
 }
 
-export function num(v: number | null | undefined, digits = 0, locale: Locale = "de"): string {
+export function num(v: number | null | undefined, digits = 0, locale: Locale): string {
   if (v === null || v === undefined) return "–";
   return v.toLocaleString(TAG[locale], { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }

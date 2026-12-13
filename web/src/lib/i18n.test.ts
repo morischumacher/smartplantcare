@@ -39,7 +39,7 @@ test("de und en: gleiche Schlüssel, keine leeren Texte, gleiche Platzhalter", (
 const PENDING = new Set<string>([
 ]);
 
-const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?|Feuchte|Bodenfeuchte|Standort|Erde|Gerade)\b/;
+const GERMAN = /[äöüÄÖÜß]|\b(und|oder|bitte|nicht|kein|keine|Pflanze|Pflanzen|Raum|Speichern|Löschen|Gießen|gegossen|noch|seit|heute|gestern|Tage?n?|Feuchte|Bodenfeuchte|Standort|Erde|Gerade|Gemessen|gemessen|archiviert|zuletzt|gesehen|Grundriss|Ziel|Pflanzenarten|zeichnet|Winterpause)\b/;
 const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
 test("keine fest verdrahteten deutschen Texte außerhalb von messages.ts", () => {

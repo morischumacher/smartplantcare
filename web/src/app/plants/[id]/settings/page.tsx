@@ -42,7 +42,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
     <div className="space-y-6">
       <div>
         <p className="hidden text-sm text-stone-500 sm:block"><Link href={`/plants/${id}`} transitionTypes={NAV_BACK} className="hover:underline">← {plant.name}</Link></p>
-        <h1>{M.plant.edit}</h1>
+        <h1>{fmt(M.plant.editName, { name: plant.name })}</h1>
       </div>
       <section className="card p-5">
         <PlantForm
@@ -65,7 +65,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
               <li key={p.id} className="flex justify-between gap-3">
                 <span className="text-stone-500">{fmt(M.plant.since, { date: date(p.started_at, locale) })}{i === 0 && t.current}</span>
                 <span>
-                  {[p.volume_l && `${num(p.volume_l, 1)} l`, p.diameter_cm && `Ø ${num(p.diameter_cm)} cm`, M.soil[p.soil_type as keyof typeof M.soil]].filter(Boolean).join(" · ")}
+                  {[p.volume_l && `${num(p.volume_l, 1, locale)} l`, p.diameter_cm && `Ø ${num(p.diameter_cm, 0, locale)} cm`, M.soil[p.soil_type as keyof typeof M.soil]].filter(Boolean).join(" · ")}
                 </span>
               </li>
             ))}

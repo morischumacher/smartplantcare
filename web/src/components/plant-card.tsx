@@ -51,8 +51,8 @@ export function PlantRow({ plant }: { plant: PlantSummary }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="truncate font-medium group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{plant.name}</span>
-          {species && <span className="truncate text-xs text-stone-500 italic">{species}</span>}
+          <span className="max-w-full shrink-0 truncate font-medium group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{plant.name}</span>
+          {species && <span className="min-w-0 truncate text-xs text-stone-500 italic">{species}</span>}
         </span>
         <span
           className={`block truncate text-sm ${

@@ -152,7 +152,7 @@ export function RefreshButton() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))}
-      className="pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800"
+      className="tap pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800"
     >
       {m.nav.refresh}
     </button>

@@ -66,7 +66,7 @@ async function Room({ params }: Pick<PageProps<"/rooms/[id]">, "params">) {
         </section>
       )}
       <section className="space-y-5">
-        <h2 className="h2 lg:hidden">Grundriss</h2>
+        <h2 className="h2 lg:hidden">{M.mapEditor.floorPlanTitle}</h2>
         <RoomMapEditor
           roomId={id}
           plan={room.floor_plan as FloorPlan | null}

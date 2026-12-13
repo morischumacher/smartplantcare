@@ -48,7 +48,7 @@ function LanguageSwitch() {
         await setLocale(other);
         router.refresh();
       })}
-      className="pressable rounded-full px-3 py-1.5 font-medium text-stone-500 uppercase hover:bg-stone-200/60 dark:hover:bg-stone-800"
+      className="tap pressable rounded-full px-3 py-1.5 font-medium text-stone-500 uppercase hover:bg-stone-200/60 dark:hover:bg-stone-800"
     >
       {other}
       <span className="sr-only"> – {other === "en" ? "English" : "Deutsch"}</span>
@@ -111,7 +111,7 @@ export function Nav() {
             <RefreshButton />
           </div>
           <form action={signOut} className="hidden sm:block">
-            <button className="pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800">{m.nav.signOut}</button>
+            <button className="tap pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800">{m.nav.signOut}</button>
           </form>
         </>
       )}

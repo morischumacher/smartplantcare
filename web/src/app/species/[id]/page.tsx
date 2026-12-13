@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ImageCredit, SpeciesForm, SpeciesImage } from "@/components/species-ui";
 import { Loader } from "@/components/loader";
 import { getSpecies } from "@/lib/data";
 import { isUuid, num } from "@/lib/format";
-import { NAV_BACK, PageTransition } from "@/components/page-transition";
+import { PageTransition } from "@/components/page-transition";
 import { SoilLabel } from "@/components/labels";
 import { fmt } from "@/lib/i18n/locale";
 import { getLocale, getMessages } from "@/lib/i18n/server";
@@ -34,11 +33,10 @@ async function Detail({ params }: Pick<PageProps<"/species/[id]">, "params">) {
   if (!isUuid(id)) notFound();
   const s = await getSpecies(id);
   if (!s) notFound();
-  const range = (a: number | null, b: number | null, unit: string) => (a === null && b === null ? "–" : `${num(a)}–${num(b)} ${unit}`);
+  const range = (a: number | null, b: number | null, unit: string) => (a === null && b === null ? "–" : `${num(a, 0, locale)}–${num(b, 0, locale)} ${unit}`);
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-stone-500"><Link href="/species" transitionTypes={NAV_BACK} className="hover:underline">← Pflanzenarten</Link></p>
       <div className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-1">
           <SpeciesImage species={s} className={`${s.image_url ? "aspect-[4/3]" : "aspect-[3/1]"} w-full rounded-2xl sm:aspect-square`} />

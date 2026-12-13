@@ -131,7 +131,7 @@ export function RoomMapEditor({
 
   function generate() {
     setState(null);
-    setBusy("Die KI zeichnet den Grundriss… (dauert etwa eine Minute)");
+    setBusy(t.drawing);
     start(async () => {
       const res = await suggestFloorPlan(roomId);
       setBusy(null);
@@ -204,6 +204,7 @@ export function RoomMapEditor({
       <RoomScan roomId={roomId} scan={scan} scanPlan={scanPlan} />
       <div className="card space-y-3 p-4 text-sm">
         <h2 className="font-medium">{t.createPlan}</h2>
+        {photos.length === 0 && <p className="text-xs text-stone-500">{t.photosFirst}</p>}
         <button className="btn w-full" onClick={generate} disabled={(photos.length === 0 && !scan && !scanPlan) || busy !== null}>
           <SparkIcon className="size-4" />
           {busy ? t.running : plan ? t.regenerate : t.generate}
@@ -214,7 +215,6 @@ export function RoomMapEditor({
           </button>
         )}
         {busy && <Loader inline label={busy} />}
-        {photos.length === 0 && <p className="text-xs text-stone-500">{t.photosFirst}</p>}
         <p className="text-xs text-stone-500">
           {t.alsoFinds}
           {scanPlan ? t.ifcExact : scan ? t.scanSizes : ""}.

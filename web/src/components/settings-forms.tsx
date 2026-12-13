@@ -253,7 +253,7 @@ export function SitterList({ text }: { text: string }) {
   const canShare = useSyncExternalStore(noSubscribe, () => "share" in navigator, () => false);
   return (
     <details className="group rounded-2xl border border-stone-200 dark:border-stone-800">
-      <summary className="flex cursor-pointer list-none items-center justify-between p-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between p-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
         {t.sitter}
         <span className="text-xs font-normal text-stone-500 group-open:hidden">{t.show}</span>
       </summary>

@@ -49,7 +49,11 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
     return <p className="py-10 text-center text-sm text-stone-500">{m.charts.empty}</p>;
   }
   const domain: [number, number] = [now - days * 86_400_000, now];
-  const x = <XAxis dataKey="t" type="number" scale="time" domain={domain} tickFormatter={tick(days, locale)} {...axis} minTickGap={24} />;
+  // one tick per day at midnight – otherwise the 7-day view shows every weekday twice
+  const first = new Date(domain[0]);
+  first.setHours(24, 0, 0, 0);
+  const ticks = Array.from({ length: days }, (_, i) => first.getTime() + i * 86_400_000).filter((t) => t <= domain[1]);
+  const x = <XAxis dataKey="t" type="number" scale="time" domain={domain} ticks={ticks} tickFormatter={tick(days, locale)} {...axis} minTickGap={24} />;
 
   return (
     <div className="space-y-5">
@@ -99,7 +103,7 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
             </defs>
             <CartesianGrid vertical={false} stroke="#e3e0d5" strokeOpacity={0.5} />
             {x}
-            <YAxis {...axis} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
+            <YAxis {...axis} tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString(tag(locale), { maximumFractionDigits: 1 })}k` : String(v))} />
             <Tooltip {...tooltipStyle} labelFormatter={tooltipTime(locale)} formatter={(v) => [`${Number(v).toLocaleString(locale === "de" ? "de-DE" : "en-GB")} lx`, m.charts.light]} />
             <Area type="monotone" dataKey="light" stroke="#d5a434" strokeWidth={1.5} fill="url(#light)" dot={false} connectNulls />
           </ComposedChart>

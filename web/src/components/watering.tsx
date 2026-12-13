@@ -49,7 +49,7 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
             key={v}
             type="button"
             onClick={() => setAmount(String(v))}
-            className={`rounded-full px-3 py-1.5 text-sm transition sm:py-1 sm:text-xs ${amount === String(v) ? "bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950" : "bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700"}`}
+            className={`tap rounded-full px-3 py-1.5 text-sm transition sm:py-1 sm:text-xs ${amount === String(v) ? "bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950" : "bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700"}`}
           >
             {v} ml
           </button>
@@ -145,13 +145,13 @@ export function WateringHistory({ items }: { items: { id: string; ts: string; am
             aria-pressed={w.runoff}
             title={w.runoff ? m.water.runoffOn : m.water.runoffOff}
             onClick={() => start(async () => void (await setWateringRunoff(w.id, !w.runoff)))}
-            className={`rounded-full px-2 text-xs transition ${w.runoff ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200" : "text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"}`}
+            className={`tap rounded-full px-2 text-xs transition ${w.runoff ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200" : "text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"}`}
           >
             {w.runoff ? m.water.ranOut : m.water.ranOutQ}
           </button>
           <span className="ml-auto">
             <ConfirmButton
-              className="text-xs text-stone-500 hover:text-rose-600"
+              className="tap text-xs text-stone-500 hover:text-rose-600"
               disabled={pending}
               question={m.water.deleteQ}
               onConfirm={() => start(async () => void (await deleteWatering(w.id)))}

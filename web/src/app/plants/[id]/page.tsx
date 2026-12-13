@@ -75,7 +75,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         <Row label={t.certainty}>{fmt(t.samples, { confidence: t.confidence[s.learning.confidence], n: s.learning.samples })}</Row>
         {pot && (
           <Row label={t.pot}>
-            {[pot.volume_l && `${num(pot.volume_l, 1)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm)} cm`, M.soil[pot.soil_type as keyof Messages["soil"]]]
+            {[pot.volume_l && `${num(pot.volume_l, 1, locale)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm, 0, locale)} cm`, M.soil[pot.soil_type as keyof Messages["soil"]]]
               .filter(Boolean)
               .join(" · ")}
             <span className="block text-xs text-stone-500">{fmt(t.since, { date: date(pot.started_at, locale) })}</span>
@@ -137,11 +137,11 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         <div className="card grid grid-cols-2 overflow-hidden md:grid-cols-4 [&>*]:border-stone-100 dark:[&>*]:border-stone-800 [&>*:nth-child(-n+2)]:border-b md:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(odd)]:border-r md:[&>*:not(:last-child)]:border-r">
           <Stat icon={<DropIcon className="size-4" />} label={t.moisture} value={`${num(s.moisture, 0, locale)} %`}>
             <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} status={s.status} />
-            <p className="mt-1 text-xs text-stone-500">Ziel {s.target.min}–{s.target.max} %</p>
+            <p className="mt-1 text-xs text-stone-500">{fmt(t.target, { min: s.target.min, max: s.target.max })}</p>
           </Stat>
           <Stat icon={<ThermoIcon className="size-4" />} label={t.temperature} value={`${num(s.temperature, 1, locale)} °C`} />
           <Stat icon={<SunIcon className="size-4" />} label={t.light} value={`${num(s.light, 0, locale)} lx`}>
-            {light && <p className="text-xs text-stone-500">{t.location}: <LightLabel light={light.key} /> ({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})</p>}
+            {light && <p className="text-xs text-stone-500">{t.location}: <LightLabel light={light.key} /> <span className="whitespace-nowrap">({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})</span></p>}
             {s.light_season?.min != null && s.light_peak_7d != null && (
               <p className="text-xs text-sky-700 dark:text-sky-300">
                 {s.light_peak_7d >= s.light_season.min ? t.winterNormal : t.winterTooDark}
@@ -150,8 +150,8 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
           </Stat>
           <Stat icon={<span className="text-xs">µS</span>} label={t.fertilizer} value={`${num(s.conductivity, 0, locale)} µS/cm`} />
         </div>
-          {measured && <p className="mt-1.5 px-1 text-xs text-stone-500">Gemessen {relTime(measured)}</p>}
-          {s.winter_note && <p className="mt-1 px-1 text-xs text-sky-700 dark:text-sky-300">{s.winter_note}</p>}
+          {measured && <p className="mt-1.5 px-1 text-xs text-stone-500">{fmt(t.measured, { when: relTime(measured, undefined, locale) })}</p>}
+          {s.winter && <p className="mt-1 px-1 text-xs text-sky-700 dark:text-sky-300">{s.winter === "rest" ? t.winterNoteRest : t.winterNotePause}</p>}
         </div>
       )}
 
