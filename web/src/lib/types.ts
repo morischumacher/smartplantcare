@@ -6,6 +6,7 @@ export interface Hint {
   code: string;
   severity: "info" | "warning";
   message: string;
+  params?: Record<string, number>;
 }
 
 export interface PlantSummary {

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { withAiCopies } from "@/lib/ai-copy";
+import { fmt } from "@/lib/i18n/locale";
 import { getMessages } from "@/lib/i18n/server";
 import { callFunction, createClient } from "@/lib/supabase/server";
 import type { CandidateSuggestion, FloorPlan, Species } from "@/lib/types";
@@ -22,8 +23,8 @@ const num = (fd: FormData, key: string) => {
   return Number.isFinite(n) ? n : null;
 };
 
-function fail(e: unknown): ActionResult {
-  const message = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String(e.message) : "Fehler";
+async function fail(e: unknown): Promise<ActionResult> {
+  const message = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String(e.message) : (await getMessages()).common.error;
   return { ok: false, error: message };
 }
 
@@ -76,7 +77,7 @@ export async function logWatering(input: {
 }): Promise<ActionResult> {
   await requireUser();
   if (input.amountMl === null ? input.source !== "detected" : !Number.isFinite(input.amountMl) || input.amountMl <= 0 || input.amountMl > 20000) {
-    return { ok: false, error: "Bitte eine Menge zwischen 1 und 20000 ml eingeben." };
+    return { ok: false, error: (await getMessages()).act.amount };
   }
   const ts = input.ts ? new Date(input.ts) : new Date();
   try {
@@ -94,7 +95,7 @@ export async function logWatering(input: {
     return fail(e);
   }
   refresh();
-  return { ok: true, message: input.amountMl === null ? "Als gegossen eingetragen" : `${Math.round(input.amountMl)} ml eingetragen` };
+  return { ok: true, message: input.amountMl === null ? (await getMessages()).act.wateredLogged : fmt((await getMessages()).act.mlLogged, { ml: Math.round(input.amountMl) }) };
 }
 
 /** Marks a logged watering as "ran out of the bottom" (or not), also afterwards. */
@@ -144,8 +145,8 @@ export async function savePlant(_prev: ActionResult | null, fd: FormData): Promi
     photo_interval_days: num(fd, "photo_interval_days") ?? 30,
     notes: str(fd, "notes"),
   };
-  if (!fields.name) return { ok: false, error: "Bitte einen Namen eingeben." };
-  if (fields.moisture_min >= fields.moisture_max) return { ok: false, error: "Feuchte: Minimum muss kleiner als Maximum sein." };
+  if (!fields.name) return { ok: false, error: (await getMessages()).act.nameMissing };
+  if (fields.moisture_min >= fields.moisture_max) return { ok: false, error: (await getMessages()).act.moistureRange };
   const sensorIds = fd.getAll("sensor_ids").map(String);
   const photoPath = str(fd, "photo_path");
 
@@ -220,7 +221,7 @@ export async function deletePlant(id: string): Promise<ActionResult> {
     return fail(e);
   }
   refresh();
-  return { ok: true, message: "Pflanze gelöscht" };
+  return { ok: true, message: (await getMessages()).act.plantDeleted };
 }
 
 /** Creates a plant straight from the room map, with the species' care values as targets. */
@@ -233,7 +234,7 @@ export async function createPlantOnMap(input: {
   h: number | null;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   await requireUser();
-  if (!input.name.trim()) return { ok: false, error: "Bitte einen Namen eingeben." };
+  if (!input.name.trim()) return { ok: false, error: (await getMessages()).act.nameMissing };
   try {
     const supabase = await createClient();
     const sp = input.speciesId
@@ -258,7 +259,7 @@ export async function createPlantOnMap(input: {
     refresh();
     return { ok: true, id: plant.id };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Fehler" };
+    return { ok: false, error: e instanceof Error ? e.message : (await getMessages()).common.error };
   }
 }
 
@@ -266,7 +267,7 @@ export async function repot(_prev: ActionResult | null, fd: FormData): Promise<A
   await requireUser();
   const plantId = str(fd, "plant_id");
   const date = str(fd, "started_at");
-  if (!plantId) return { ok: false, error: "Pflanze fehlt." };
+  if (!plantId) return { ok: false, error: (await getMessages()).act.plantMissing };
   try {
     const supabase = await createClient();
     const { error } = await supabase.from("pots").insert({
@@ -283,7 +284,7 @@ export async function repot(_prev: ActionResult | null, fd: FormData): Promise<A
     return fail(e);
   }
   refresh();
-  return { ok: true, message: "Umtopfen gespeichert – die App lernt jetzt neu." };
+  return { ok: true, message: (await getMessages()).act.repotSaved };
 }
 
 // --- Photos ----------------------------------------------------------------
@@ -303,13 +304,13 @@ export async function registerPhoto(input: { plantId: string; path: string; reas
       await callFunction("analyze-photo", { body: { photo_id: data.id } });
     } catch (e) {
       refresh();
-      return { ok: true, message: `Foto gespeichert, KI-Check fehlgeschlagen: ${e instanceof Error ? e.message : e}` };
+      return { ok: true, message: fmt((await getMessages()).act.photoAiFailed, { error: e instanceof Error ? e.message : String(e) }) };
     }
   } catch (e) {
     return fail(e);
   }
   refresh();
-  return { ok: true, message: "Foto gespeichert und ausgewertet." };
+  return { ok: true, message: (await getMessages()).act.photoSaved };
 }
 
 export async function reanalyzePhoto(photoId: string): Promise<ActionResult> {
@@ -344,7 +345,7 @@ export async function saveRoom(_prev: ActionResult | null, fd: FormData): Promis
     humidity_min: num(fd, "humidity_min") ?? 40,
     humidity_max: num(fd, "humidity_max") ?? 60,
   };
-  if (!fields.name) return { ok: false, error: "Bitte einen Namen eingeben." };
+  if (!fields.name) return { ok: false, error: (await getMessages()).act.nameMissing };
   const hygrometerId = str(fd, "hygrometer_id");
   try {
     const supabase = await createClient();
@@ -364,7 +365,7 @@ export async function saveRoom(_prev: ActionResult | null, fd: FormData): Promis
     return fail(e);
   }
   refresh();
-  return { ok: true, message: "Gespeichert" };
+  return { ok: true, message: (await getMessages()).act.saved };
 }
 
 export async function deleteRoom(id: string): Promise<ActionResult> {
@@ -399,7 +400,7 @@ export async function suggestFloorPlan(roomId: string): Promise<{ ok: true; sugg
   try {
     return { ok: true, suggestion: await callFunction<PlanSuggestion>("plan-room", { body: { room_id: roomId } }) };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Fehler" };
+    return { ok: false, error: e instanceof Error ? e.message : (await getMessages()).common.error };
   }
 }
 
@@ -434,7 +435,7 @@ export async function rescanPlants(roomId: string): Promise<ActionResult> {
     }
     refresh();
     const n = r.candidates.length;
-    return { ok: true, message: n === 0 ? "Keine neuen Pflanzen gefunden." : `${n} neue Pflanze(n) gefunden – unten prüfen und anlegen.` };
+    return { ok: true, message: n === 0 ? (await getMessages()).act.noNewPlants : fmt((await getMessages()).act.newPlants, { n }) };
   } catch (e) {
     return fail(e);
   }
@@ -480,7 +481,7 @@ export async function saveFloorPlan(input: {
     return fail(e);
   }
   refresh();
-  return { ok: true, message: "Karte gespeichert" };
+  return { ok: true, message: (await getMessages()).act.mapSaved };
 }
 
 // --- Sensors & vacations ---------------------------------------------------
@@ -488,12 +489,12 @@ export async function saveFloorPlan(input: {
 export async function saveSensor(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requireUser();
   const id = str(fd, "id");
-  if (!id) return { ok: false, error: "Sensor fehlt." };
+  if (!id) return { ok: false, error: (await getMessages()).act.sensorMissing };
   const supabase = await createClient();
   const { error } = await supabase.from("sensors").update({ name: str(fd, "name"), room_id: str(fd, "room_id") }).eq("id", id);
   if (error) return fail(error);
   refresh();
-  return { ok: true, message: "Gespeichert" };
+  return { ok: true, message: (await getMessages()).act.saved };
 }
 
 export async function deleteSensor(id: string): Promise<ActionResult> {
@@ -530,12 +531,12 @@ export async function addVacation(_prev: ActionResult | null, fd: FormData): Pro
   await requireUser();
   const starts = str(fd, "starts_on");
   const ends = str(fd, "ends_on");
-  if (!starts || !ends || ends < starts) return { ok: false, error: "Bitte gültigen Zeitraum wählen." };
+  if (!starts || !ends || ends < starts) return { ok: false, error: (await getMessages()).act.period };
   const supabase = await createClient();
   const { error } = await supabase.from("vacations").insert({ starts_on: starts, ends_on: ends, notes: str(fd, "notes") });
   if (error) return fail(error);
   refresh();
-  return { ok: true, message: "Urlaub eingetragen" };
+  return { ok: true, message: (await getMessages()).act.vacationAdded };
 }
 
 export async function deleteVacation(id: string): Promise<ActionResult> {
@@ -559,7 +560,7 @@ export async function saveWateringDays(_prev: ActionResult | null, fd: FormData)
     .eq("id", true);
   if (error) return fail(error);
   refresh();
-  return { ok: true, message: days.length ? "Gespeichert" : "Gespeichert – jede Pflanze an ihrem eigenen Tag" };
+  return { ok: true, message: days.length ? (await getMessages()).act.saved : (await getMessages()).act.savedOwnDay };
 }
 
 // --- Notifications ---------------------------------------------------------
@@ -570,7 +571,7 @@ const TOPIC = /^[A-Za-z0-9_-]{1,64}$/;
 export async function saveNotifySettings(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requireUser();
   const topic = str(fd, "ntfy_topic");
-  if (topic && !TOPIC.test(topic)) return { ok: false, error: "Topic: nur Buchstaben, Ziffern, - und _ (max. 64 Zeichen)." };
+  if (topic && !TOPIC.test(topic)) return { ok: false, error: (await getMessages()).act.topicFormat };
   const hour = (key: string) => {
     const n = num(fd, key);
     return n === null ? null : Math.min(23, Math.max(0, Math.round(n)));
@@ -582,21 +583,21 @@ export async function saveNotifySettings(_prev: ActionResult | null, fd: FormDat
     .eq("id", true);
   if (error) return fail(error);
   refresh();
-  return { ok: true, message: topic ? "Gespeichert" : "Gespeichert – Benachrichtigungen aus" };
+  return { ok: true, message: topic ? (await getMessages()).act.saved : (await getMessages()).act.savedNotifyOff };
 }
 
 export async function sendTestPush(topic: string): Promise<ActionResult> {
   await requireUser();
-  if (!TOPIC.test(topic)) return { ok: false, error: "Erst ein gültiges Topic eintragen." };
+  if (!TOPIC.test(topic)) return { ok: false, error: (await getMessages()).act.topicFirst };
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) return { ok: false, error: "Nicht angemeldet" };
+  if (!data.user) return { ok: false, error: (await getMessages()).common.notSignedIn };
   const res = await fetch(NTFY_SERVER, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ topic, title: "Plant Care", message: "Test: Benachrichtigungen kommen an.", tags: ["seedling"] }),
+    body: JSON.stringify({ topic, title: "Plant Care", message: (await getMessages()).act.pushTest, tags: ["seedling"] }),
   });
-  return res.ok ? { ok: true, message: "Gesendet – kommt sie in der ntfy-App an?" } : { ok: false, error: `ntfy: HTTP ${res.status}` };
+  return res.ok ? { ok: true, message: (await getMessages()).act.sent } : { ok: false, error: `ntfy: HTTP ${res.status}` };
 }
 
 export async function setRoomScan(roomId: string, path: string | null): Promise<ActionResult> {
@@ -633,7 +634,7 @@ export async function ensureSpecies(name: string): Promise<{ ok: true; species: 
     refresh();
     return { ok: true, species };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Fehler" };
+    return { ok: false, error: e instanceof Error ? e.message : (await getMessages()).common.error };
   }
 }
 
@@ -642,7 +643,7 @@ export async function loadSpeciesImages(): Promise<ActionResult> {
   try {
     const r = await callFunction<{ checked: number; found: number }>("plant-species", { body: { action: "images", limit: 30 } });
     refresh();
-    return { ok: true, message: `${r.found} von ${r.checked} Bildern gefunden` };
+    return { ok: true, message: fmt((await getMessages()).act.imagesFound, { found: r.found, checked: r.checked }) };
   } catch (e) {
     return fail(e);
   }
@@ -651,7 +652,7 @@ export async function loadSpeciesImages(): Promise<ActionResult> {
 export async function saveSpecies(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   await requireUser();
   const id = str(fd, "id");
-  if (!id) return { ok: false, error: "Art fehlt." };
+  if (!id) return { ok: false, error: (await getMessages()).act.speciesMissing };
   const fields = {
     common_name_de: str(fd, "common_name_de"),
     moisture_min: num(fd, "moisture_min"),
@@ -670,14 +671,14 @@ export async function saveSpecies(_prev: ActionResult | null, fd: FormData): Pro
     care_notes: str(fd, "care_notes"),
   };
   if (!fields.common_name_de || fields.moisture_min === null || fields.moisture_max === null) {
-    return { ok: false, error: "Name und Feuchtebereich sind Pflicht." };
+    return { ok: false, error: (await getMessages()).act.nameAndRange };
   }
-  if (fields.moisture_min >= fields.moisture_max) return { ok: false, error: "Feuchte: Minimum muss kleiner als Maximum sein." };
+  if (fields.moisture_min >= fields.moisture_max) return { ok: false, error: (await getMessages()).act.moistureRange };
   const supabase = await createClient();
   const { error } = await supabase.from("species").update(fields).eq("id", id);
   if (error) return fail(error);
   refresh();
-  return { ok: true, message: "Gespeichert" };
+  return { ok: true, message: (await getMessages()).act.saved };
 }
 
 /** Identifies the species on an uploaded photo; creates a species profile if it is missing. */
@@ -696,7 +697,7 @@ export async function identifyPhoto(path: string): Promise<
     refresh();
     return { ok: true, species: r.species, name: r.species?.common_name_de ?? r.common_name_de ?? r.guess, confidence: r.confidence, reasoning: r.reasoning };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Fehler" };
+    return { ok: false, error: e instanceof Error ? e.message : (await getMessages()).common.error };
   }
 }
 
@@ -719,7 +720,7 @@ export async function identifyCandidate(candidateId: string, closeupPath: string
       .eq("id", candidateId);
     if (error) throw error;
     refresh();
-    if (!r.guess) return { ok: true, message: "Auf dem Foto ist keine Pflanze zu erkennen." };
+    if (!r.guess) return { ok: true, message: (await getMessages()).act.noPlantOnPhoto };
     return { ok: true, message: `${r.species?.common_name_de ?? r.common_name_de ?? r.guess} (${r.reasoning})` };
   } catch (e) {
     return fail(e);
@@ -729,7 +730,7 @@ export async function identifyCandidate(candidateId: string, closeupPath: string
 /** Creates a plant from a detected candidate, with the species' care values as targets. */
 export async function acceptCandidate(input: { candidateId: string; name: string; speciesId: string | null }): Promise<ActionResult> {
   await requireUser();
-  if (!input.name.trim()) return { ok: false, error: "Bitte einen Namen eingeben." };
+  if (!input.name.trim()) return { ok: false, error: (await getMessages()).act.nameMissing };
   try {
     const supabase = await createClient();
     const { data: c, error: cError } = await supabase.from("plant_candidates").select("*").eq("id", input.candidateId).single();
@@ -761,7 +762,7 @@ export async function acceptCandidate(input: { candidateId: string; name: string
     return fail(e);
   }
   refresh();
-  return { ok: true, message: "Pflanze angelegt" };
+  return { ok: true, message: (await getMessages()).act.plantCreated };
 }
 
 export async function dismissCandidate(id: string): Promise<ActionResult> {

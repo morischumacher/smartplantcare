@@ -26,7 +26,7 @@ ANON="$(get ANON_KEY)"
 PUB="$(get PUBLISHABLE_KEY)"; PUB="${PUB:-$ANON}"
 ADMIN="$(get SECRET_KEY)"; ADMIN="${ADMIN:-$(get SERVICE_ROLE_KEY)}"
 
-SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON" node --test 'tests/*.int.test.mjs'
+SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON" SUPABASE_ADMIN_KEY="$ADMIN" node --test 'tests/*.int.test.mjs'
 
 docker exec -i supabase_db_smartplantcare psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < supabase/demo/demo.sql
 

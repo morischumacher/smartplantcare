@@ -10,6 +10,8 @@ import { normalize } from "@/lib/search";
 import { num } from "@/lib/format";
 import type { Species } from "@/lib/types";
 import { NAV_FORWARD } from "@/components/page-transition";
+import { useLocale, useMessages } from "@/lib/i18n/client";
+import { fmt } from "@/lib/i18n/locale";
 
 export function SpeciesImage({ species, className = "" }: { species: Pick<Species, "image_url" | "common_name_de">; className?: string }) {
   return species.image_url ? (
@@ -23,10 +25,11 @@ export function SpeciesImage({ species, className = "" }: { species: Pick<Specie
 }
 
 export function ImageCredit({ species }: { species: Species }) {
+  const t = useMessages().speciesUi;
   if (!species.image_url) return null;
   return (
     <p className="text-[11px] text-stone-500">
-      Foto:{" "}
+      {t.photo}{" "}
       <a href={species.image_source_url ?? "#"} target="_blank" rel="noreferrer" className="underline">
         {species.image_author ?? "Wikimedia Commons"}
       </a>
@@ -37,6 +40,8 @@ export function ImageCredit({ species }: { species: Species }) {
 
 export function SpeciesBrowser({ species }: { species: Species[] }) {
   const [q, setQ] = useState("");
+  const t = useMessages().speciesUi;
+  const locale = useLocale();
   const shown = useMemo(() => {
     const n = normalize(q);
     if (!n) return species;
@@ -47,10 +52,10 @@ export function SpeciesBrowser({ species }: { species: Species[] }) {
   return (
     <div className="space-y-4">
       {/* one field: search, and when nothing matches, add what was typed as a new species */}
-      <input className="input" type="search" placeholder="Art suchen – deutsch oder botanisch" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input" type="search" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
       {shown.length === 0 && (
         <div className="card space-y-3 p-4">
-          <p className="text-sm text-stone-500">„{q}“ ist noch nicht dabei. Die KI schreibt ein Pflegeprofil mit Zielwerten, das du danach anpassen kannst.</p>
+          <p className="text-sm text-stone-500">{fmt(t.notYet, { q })}</p>
           <AddSpecies name={q} />
         </div>
       )}
@@ -62,10 +67,10 @@ export function SpeciesBrowser({ species }: { species: Species[] }) {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{s.common_name_de}</span>
                 <span className="block truncate text-xs text-stone-500">
-                  <span className="italic">{s.scientific_name}</span> · Feuchte {num(s.moisture_min)}–{num(s.moisture_max)} %{s.winter_rest && " · Winterruhe"}
+                  <span className="italic">{s.scientific_name}</span> · {t.moisture} {num(s.moisture_min, 0, locale)}–{num(s.moisture_max, 0, locale)} %{s.winter_rest && ` · ${t.winterRest}`}
                 </span>
               </span>
-              {s.source === "ai" && <span className="shrink-0 rounded bg-violet-100 px-1 text-xs text-violet-700 dark:bg-violet-500/20 dark:text-violet-200">KI</span>}
+              {s.source === "ai" && <span className="shrink-0 rounded bg-violet-100 px-1 text-xs text-violet-700 dark:bg-violet-500/20 dark:text-violet-200">{t.ai}</span>}
               <ChevronIcon className="size-4 shrink-0 text-stone-300 dark:text-stone-600" />
             </Link>
           </li>
@@ -78,6 +83,7 @@ export function SpeciesBrowser({ species }: { species: Species[] }) {
 
 function AddSpecies({ name }: { name: string }) {
   const router = useRouter();
+  const t = useMessages().speciesUi;
   const [state, setState] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -93,7 +99,7 @@ function AddSpecies({ name }: { name: string }) {
           })
         }
       >
-        <SparkIcon className="size-4" /> {pending ? "KI schreibt Profil…" : `„${name.trim()}“ als neue Art anlegen`}
+        <SparkIcon className="size-4" /> {pending ? t.writingProfile : fmt(t.addNew, { name: name.trim() })}
       </button>
       <FormStatus state={state} />
     </div>
@@ -101,12 +107,13 @@ function AddSpecies({ name }: { name: string }) {
 }
 
 function LoadImages({ count }: { count: number }) {
+  const t = useMessages().speciesUi;
   const [state, setState] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
   return (
     <div className="flex items-center gap-2">
       <button className="btn-ghost" disabled={pending} onClick={() => start(async () => setState(await loadSpeciesImages()))}>
-        {pending ? "Lade Bilder…" : `Fehlende Bilder laden (${count})`}
+        {pending ? t.loadingImages : fmt(t.loadImages, { n: count })}
       </button>
       <FormStatus state={state} />
     </div>
@@ -115,6 +122,7 @@ function LoadImages({ count }: { count: number }) {
 
 export function SpeciesForm({ species: s }: { species: Species }) {
   const [state, onSubmit, pending] = useFormAction(saveSpecies);
+  const t = useMessages().speciesUi;
   const field = (name: keyof Species, label: string) => (
     <label>
       <span className="label">{label}</span>
@@ -125,32 +133,32 @@ export function SpeciesForm({ species: s }: { species: Species }) {
     <form onSubmit={onSubmit} className="space-y-4">
       <input type="hidden" name="id" value={s.id} />
       <label className="block">
-        <span className="label">Deutscher Name</span>
+        <span className="label">{t.germanName}</span>
         <input className="input" name="common_name_de" defaultValue={s.common_name_de} />
       </label>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {field("moisture_min", "Feuchte min %")}
-        {field("moisture_max", "Feuchte max %")}
-        {field("light_min_lux", "Licht min lx")}
-        {field("light_max_lux", "Licht max lx")}
-        {field("temp_min_c", "Temp. min °C")}
-        {field("temp_max_c", "Temp. max °C")}
-        {field("humidity_min", "Luftfeuchte min %")}
-        {field("humidity_max", "Luftfeuchte max %")}
-        {field("conductivity_min", "Dünger min µS")}
-        {field("conductivity_max", "Dünger max µS")}
-        {field("fertilize_every_days", "Düngen alle … Tage")}
-        {field("winter_moisture_min", "Winter: Feuchte min %")}
+        {field("moisture_min", t.moistureMin)}
+        {field("moisture_max", t.moistureMax)}
+        {field("light_min_lux", t.lightMin)}
+        {field("light_max_lux", t.lightMax)}
+        {field("temp_min_c", t.tempMin)}
+        {field("temp_max_c", t.tempMax)}
+        {field("humidity_min", t.humidityMin)}
+        {field("humidity_max", t.humidityMax)}
+        {field("conductivity_min", t.ecMin)}
+        {field("conductivity_max", t.ecMax)}
+        {field("fertilize_every_days", t.fertilizeEvery)}
+        {field("winter_moisture_min", t.winterMoisture)}
       </div>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="winter_rest" defaultChecked={s.winter_rest} className="accent-emerald-600" /> Winterruhe (weniger gießen, nicht düngen)
+        <input type="checkbox" name="winter_rest" defaultChecked={s.winter_rest} className="accent-emerald-600" /> {t.winterRestLong}
       </label>
       <label className="block">
-        <span className="label">Pflegetipps</span>
+        <span className="label">{t.careNotes}</span>
         <textarea className="input" name="care_notes" rows={3} defaultValue={s.care_notes ?? ""} />
       </label>
       <div className="flex items-center gap-3">
-        <button className="btn" disabled={pending}>Speichern</button>
+        <button className="btn" disabled={pending}>{t.save}</button>
         <FormStatus state={state} />
       </div>
     </form>
@@ -163,7 +171,7 @@ export function SpeciesSelect({
   value,
   onChange,
   name,
-  label = "Pflanzenart",
+  label,
 }: {
   species: Species[];
   value: string | null;
@@ -171,15 +179,16 @@ export function SpeciesSelect({
   name?: string;
   label?: string;
 }) {
+  const t = useMessages().speciesUi;
   return (
     <select
       className="input"
-      aria-label={label}
+      aria-label={label ?? t.species}
       name={name}
       value={value ?? ""}
       onChange={(e) => onChange(species.find((s) => s.id === e.target.value) ?? null)}
     >
-      <option value="">– Art wählen –</option>
+      <option value="">{t.pick}</option>
       {species.map((s) => (
         <option key={s.id} value={s.id}>
           {s.common_name_de} ({s.scientific_name})

@@ -6,32 +6,35 @@ import { deletePhoto, reanalyzePhoto, registerPhoto, type ActionResult } from "@
 import { FormStatus } from "@/components/form-status";
 import { CameraIcon } from "@/components/icons";
 import type { Photo } from "@/lib/data";
-import { PHOTO_REASONS, date } from "@/lib/format";
+import { date } from "@/lib/format";
 import { uploadPhoto } from "@/lib/image";
+import { PhotoReasonLabel } from "@/components/labels";
+import { useLocale, useMessages } from "@/lib/i18n/client";
 
 const HEALTH = {
-  good: { label: "Gesund", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200" },
-  fair: { label: "Geht so", cls: "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200" },
-  poor: { label: "Schlecht", cls: "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200" },
-};
+  good: { key: "good", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200" },
+  fair: { key: "fair", cls: "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200" },
+  poor: { key: "poor", cls: "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200" },
+} as const;
 
 export function PhotoUpload({ plantId, reason }: { plantId: string; reason: string | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<ActionResult | null>(null);
   const [step, setStep] = useState<string | null>(null);
   const [, start] = useTransition();
+  const t = useMessages().photos;
 
   function onFile(file: File | undefined) {
     if (!file) return;
     setState(null);
     start(async () => {
       try {
-        setStep("Lade hoch…");
+        setStep(t.uploading);
         const path = await uploadPhoto(file, plantId);
-        setStep("KI schaut sich das Foto an…");
+        setStep(t.analysing);
         setState(await registerPhoto({ plantId, path, reason }));
       } catch (e) {
-        setState({ ok: false, error: e instanceof Error ? e.message : "Upload fehlgeschlagen" });
+        setState({ ok: false, error: e instanceof Error ? e.message : t.uploadFailed });
       } finally {
         setStep(null);
         if (input.current) input.current.value = "";
@@ -44,7 +47,7 @@ export function PhotoUpload({ plantId, reason }: { plantId: string; reason: stri
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
       <button className="btn" onClick={() => input.current?.click()} disabled={step !== null}>
         <CameraIcon className="size-4" />
-        {step ?? "Foto hinzufügen"}
+        {step ?? t.add}
       </button>
       <FormStatus state={state} />
     </div>
@@ -55,7 +58,9 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
   // null = the newest photo, so a fresh upload shows up right away
   const [open, setOpen] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  if (photos.length === 0) return <p className="text-sm text-stone-500">Noch keine Fotos. Das erste Foto ist der Ausgangspunkt für spätere Vergleiche.</p>;
+  const t = useMessages().photos;
+  const locale = useLocale();
+  if (photos.length === 0) return <p className="text-sm text-stone-500">{t.empty}</p>;
   const current = photos.find((p) => p.id === open) ?? photos[0];
   const a = current.analysis;
 
@@ -84,9 +89,9 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
       </div>
       <div className="space-y-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{date(current.taken_at)}</span>
-          {current.reason && <span className="text-xs text-stone-500">{PHOTO_REASONS[current.reason] ?? current.reason}</span>}
-          {a && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${HEALTH[a.health].cls}`}>{HEALTH[a.health].label}</span>}
+          <span className="font-medium">{date(current.taken_at, locale)}</span>
+          {current.reason && <span className="text-xs text-stone-500"><PhotoReasonLabel reason={current.reason} /></span>}
+          {a && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${HEALTH[a.health].cls}`}>{t[HEALTH[a.health].key]}</span>}
         </div>
         {a ? (
           <>
@@ -102,26 +107,26 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
               </ul>
             )}
             <dl className="space-y-2 rounded-xl bg-stone-50 p-3 text-xs dark:bg-stone-800/50">
-              <div><dt className="font-medium">Gießen</dt><dd className="text-stone-600 dark:text-stone-300">{a.watering_assessment}</dd></div>
-              <div><dt className="font-medium">Licht</dt><dd className="text-stone-600 dark:text-stone-300">{a.light_assessment}</dd></div>
-              <div><dt className="font-medium">Seit dem letzten Foto</dt><dd className="text-stone-600 dark:text-stone-300">{a.growth_vs_previous}</dd></div>
+              <div><dt className="font-medium">{t.watering}</dt><dd className="text-stone-600 dark:text-stone-300">{a.watering_assessment}</dd></div>
+              <div><dt className="font-medium">{t.light}</dt><dd className="text-stone-600 dark:text-stone-300">{a.light_assessment}</dd></div>
+              <div><dt className="font-medium">{t.sinceLast}</dt><dd className="text-stone-600 dark:text-stone-300">{a.growth_vs_previous}</dd></div>
             </dl>
             {a.recommendations.length > 0 && (
               <div>
-                <p className="mb-1 text-xs font-medium">Empfehlungen</p>
+                <p className="mb-1 text-xs font-medium">{t.recommendations}</p>
                 <ul className="list-disc space-y-0.5 pl-4">{a.recommendations.map((r) => <li key={r}>{r}</li>)}</ul>
               </div>
             )}
           </>
         ) : (
-          <p className="text-stone-500">Noch nicht ausgewertet.</p>
+          <p className="text-stone-500">{t.notAnalysed}</p>
         )}
         <div className="flex gap-2 pt-1">
           <button className="btn-ghost" disabled={pending} onClick={() => start(async () => void (await reanalyzePhoto(current.id)))}>
-            {pending ? "…" : a ? "Neu auswerten" : "Auswerten"}
+            {pending ? "…" : a ? t.reanalyse : t.analyse}
           </button>
-          <ConfirmButton disabled={pending} question="Foto löschen?" onConfirm={() => start(async () => void (await deletePhoto(current.id)))}>
-            Löschen
+          <ConfirmButton disabled={pending} question={t.deleteQuestion} onConfirm={() => start(async () => void (await deletePhoto(current.id)))}>
+            {t.delete}
           </ConfirmButton>
         </div>
       </div>

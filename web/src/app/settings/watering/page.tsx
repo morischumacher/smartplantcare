@@ -5,17 +5,19 @@ import { SettingsHeader } from "@/components/settings-ui";
 import { Loader } from "@/components/loader";
 import { getCareSettings } from "@/lib/data";
 import { PageTransition } from "@/components/page-transition";
+import { getMessages } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Gießtage" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getMessages()).daysPage.title };
+}
 
-export default function WateringDaysPage() {
+export default async function WateringDaysPage() {
+  const m = await getMessages();
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-5">
-        <SettingsHeader title="Gießtage">
-          An festen Wochentagen wird gemeinsam gegossen statt jede Pflanze an ihrem eigenen Tag. An einem Gießtag bekommt jede
-          Pflanze Wasser, die nicht bis zum nächsten Gießtag durchhält – und zwar so viel, dass sie möglichst lange reicht. Eine
-          Pflanze, die vorher zu trocken würde, bekommt einen Extra-Hinweis. Keinen Tag gewählt = wie bisher.
+        <SettingsHeader title={m.daysPage.title}>
+          {m.daysPage.intro}
         </SettingsHeader>
         <Suspense fallback={<Loader className="h-32" />}>
           <Form />
@@ -29,7 +31,7 @@ async function Form() {
   const care = await getCareSettings();
   return (
     <div className="card p-4">
-      {care ? <WateringDaysForm days={care.watering_days} /> : <p className="text-sm text-stone-500">Wird gerade eingerichtet – Datenbank noch nicht aktualisiert.</p>}
+      {care ? <WateringDaysForm days={care.watering_days} /> : <p className="text-sm text-stone-500">{(await getMessages()).pages.notifyPending}</p>}
     </div>
   );
 }

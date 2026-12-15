@@ -34,7 +34,8 @@ export const TEMP_CRITICAL = 3;
 /** used when none of the room's plants has a temperature target */
 export const DEFAULT_TEMP = { min: 12, max: 30 };
 
-const fmt = (v: number, unit: string) => `${String(Math.round(v * 10) / 10).replace(".", ",")} ${unit}`;
+const round1 = (v: number) => Math.round(v * 10) / 10;
+const fmt = (v: number, unit: string) => `${String(round1(v)).replace(".", ",")} ${unit}`;
 
 function tempRange(room: ClimateRoom) {
   const mins = room.plant_targets.map((t) => t.temp_min_c).filter((v): v is number => v !== null);
@@ -118,6 +119,7 @@ export function plantTemperatureHint(p: PlantTemperature, roomAlert: "low" | "hi
       code: "too_cold",
       severity: "warning",
       message: `Steht zu kalt (${fmt(t, "°C")}, mag ab ${fmt(min, "°C")}) – weg von Fenster oder Zugluft`,
+      params: { t: round1(t), limit: round1(min) },
     };
   }
   if (t > max + PLANT_HOT_MARGIN && roomAlert !== "high") {
@@ -125,6 +127,7 @@ export function plantTemperatureHint(p: PlantTemperature, roomAlert: "low" | "hi
       code: "too_hot",
       severity: "warning",
       message: `Steht zu warm (${fmt(t, "°C")}, mag bis ${fmt(max, "°C")}) – weg von Heizung oder praller Sonne`,
+      params: { t: round1(t), limit: round1(max) },
     };
   }
   return null;

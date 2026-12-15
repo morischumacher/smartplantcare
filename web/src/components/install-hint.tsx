@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useMessages } from "@/lib/i18n/client";
 
 // On an iPhone in Safari (not yet added to the home screen): how to install the app. Dismissible;
 // the choice is remembered in this browser only.
@@ -25,17 +26,17 @@ function subscribe(cb: () => void) {
 
 export function InstallHint() {
   const show = useSyncExternalStore(subscribe, visible, () => false);
+  const m = useMessages();
   if (!show) return null;
   return (
     <div className="card flex items-start gap-3 border-emerald-200 bg-emerald-50/70 p-4 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
       <ShareIcon className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
       <p className="flex-1 text-emerald-950 dark:text-emerald-100">
-        <span className="font-medium">Als App aufs iPhone:</span> unten auf <span className="font-medium">Teilen</span> tippen, dann{" "}
-        <span className="font-medium">„Zum Home-Bildschirm“</span>. Dann öffnet sie sich im Vollbild.
+        <span className="font-medium">{m.install.title}</span> {m.install.text}
       </p>
       <button
         type="button"
-        aria-label="Hinweis ausblenden"
+        aria-label={m.install.dismiss}
         className="-m-1 rounded-full p-1 text-stone-500 hover:bg-emerald-100 dark:hover:bg-emerald-900"
         onClick={() => {
           try {

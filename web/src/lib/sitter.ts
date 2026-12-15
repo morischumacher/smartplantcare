@@ -1,4 +1,8 @@
 import type { RoomSummary } from "./types";
+import { fmt, type Locale } from "./i18n/locale.ts";
+import { MESSAGES } from "./i18n/messages.ts";
+
+type T = (typeof MESSAGES)["de"]["sitter"];
 
 // Watering list for whoever looks after the plants during a vacation: per plant how often and how much,
 // from what the app has learned (watering from the target minimum up to the maximum).
@@ -19,16 +23,17 @@ export function sitterItems(rooms: RoomSummary[]): { room: string; plants: Sitte
     }));
 }
 
-function line(p: SitterItem): string {
-  if (p.everyDays && p.ml) return `${p.name}: ${p.everyDays === 1 ? "jeden Tag" : `alle ${p.everyDays} Tage`} ca. ${p.ml} ml`;
-  if (p.ml) return `${p.name}: ca. ${p.ml} ml, wenn die Erde oben trocken ist`;
-  return `${p.name}: gießen, wenn die Erde oben trocken ist`;
+function line(p: SitterItem, t: T): string {
+  if (p.everyDays && p.ml) return `${p.name}: ${p.everyDays === 1 ? t.daily : fmt(t.every, { n: p.everyDays })} ${t.about} ${p.ml} ml`;
+  if (p.ml) return `${p.name}: ${t.about} ${p.ml} ml, ${t.whenDry}`;
+  return `${p.name}: ${t.water}, ${t.whenDry}`;
 }
 
-export function sitterText(rooms: RoomSummary[], period?: string): string {
+export function sitterText(rooms: RoomSummary[], period?: string, locale: Locale = "de"): string {
+  const t = MESSAGES[locale].sitter;
   const groups = sitterItems(rooms);
-  const parts = [`Gießliste${period ? ` (${period})` : ""}`];
-  for (const g of groups) parts.push([g.room, ...g.plants.map((p) => `• ${line(p)}`)].join("\n"));
-  parts.push("Im Zweifel lieber etwas weniger als zu viel. Danke! 🌿");
+  const parts = [`${t.title}${period ? ` (${period})` : ""}`];
+  for (const g of groups) parts.push([g.room, ...g.plants.map((p) => `• ${line(p, t)}`)].join("\n"));
+  parts.push(t.closing);
   return parts.join("\n\n");
 }

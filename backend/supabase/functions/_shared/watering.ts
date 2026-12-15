@@ -49,6 +49,8 @@ export interface Hint {
   code: string;
   severity: "info" | "warning";
   message: string;
+  /** Values in the message, so the web app can word it in another language. */
+  params?: Record<string, number>;
 }
 
 export interface Rise {

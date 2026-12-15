@@ -30,15 +30,35 @@ test("neuer Messwert (Realtime) lädt die Seite ohne Eingabe neu", async ({ page
   expect(await reason(page)).toBe("realtime");
 });
 
-test("zurück in die App (sichtbar) lädt neu", async ({ page }) => {
+// Verbergen und Zurückkommen; `away` verschiebt die Uhr der Seite um so viele Millisekunden.
+async function leaveAndReturn(page: Page, away: number) {
+  await page.evaluate((away) => {
+    const set = (v: string) => {
+      Object.defineProperty(document, "visibilityState", { value: v, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    set("hidden");
+    const now = Date.now;
+    Date.now = () => now() + away;
+    set("visible");
+    Date.now = now;
+  }, away);
+}
+
+test("zurück in die App nach über 30 s lädt neu", async ({ page }) => {
   await ready(page);
   const before = await count(page);
-  await page.evaluate(() => {
-    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
+  await leaveAndReturn(page, 31_000);
   await expect.poll(() => count(page)).toBeGreaterThan(before);
   expect(await reason(page)).toBe("visible");
+});
+
+test("kurz weg (2 s) lädt nicht neu", async ({ page }) => {
+  await ready(page);
+  const before = await count(page);
+  await leaveAndReturn(page, 2_000);
+  await page.waitForTimeout(1_500);
+  expect(await count(page)).toBe(before);
 });
 
 test("Knopf „Aktualisieren“ lädt neu und behält Getipptes", async ({ page }) => {
