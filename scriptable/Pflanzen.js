@@ -276,7 +276,7 @@ function list(w, data, stale, max, large) {
   for (const [kind, item] of rows.slice(0, max)) {
     if (kind === "plant") plantRow(w, item, 13, large);
     else alertRow(w, item, 13);
-    w.addSpacer(large ? 8 : 5);
+    w.addSpacer(large ? 8 : 3);
   }
   w.addSpacer();
   footer(w, data, stale);
@@ -328,7 +328,7 @@ function build(family, { data, stale, error }) {
   }
   if (lock) lockScreen(w, data, family);
   else if (family === "small") small(w, data, stale);
-  else list(w, data, stale, family === "medium" ? 3 : 9, family === "large");
+  else list(w, data, stale, family === "medium" ? 4 : 9, family === "large");
   return w;
 }
 

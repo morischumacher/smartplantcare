@@ -5,7 +5,7 @@
 | Größe | Inhalt |
 | --- | --- |
 | klein | Blatt-Zeichen und große Zahl (was jetzt zu tun ist), „1 Pflanze gießen“, dringendste Pflanze mit Feuchte und Menge |
-| mittel / groß | Kopfzeile „Plant Care“, Überschrift in der Farbe des Status, 3 bzw. 9 Zeilen mit Symbol, Feuchte und bei „Gießen“ der Menge; groß mit Feuchte-Balken; was nicht passt, zählt „+ n weitere“ oben rechts |
+| mittel / groß | Kopfzeile „Plant Care“, Überschrift in der Farbe des Status, 4 bzw. 9 Zeilen mit Symbol, Feuchte und bei „Gießen“ der Menge; groß mit Feuchte-Balken; was nicht passt, zählt „+ n weitere“ oben rechts |
 | Sperrbildschirm | rund: Anzahl; rechteckig: Überschrift + 2 dringendste; Zeile: Überschrift |
 
 Aussehen nach Mo’s Design wie die Web-App: Papier-Grund, ein Grün als Akzent, Mo’s Blatt-Zeichen; Rot nur für „gießen“,
