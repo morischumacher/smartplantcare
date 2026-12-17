@@ -4,11 +4,14 @@
 
 | Größe | Inhalt |
 | --- | --- |
-| klein | „2 Pflanzen gießen“, dringendste Pflanze mit Feuchte und Menge |
-| mittel / groß | Liste (4 bzw. 10 Pflanzen) mit Status, Feuchte, bei „Gießen“ die Menge in ml |
+| klein | Blatt-Zeichen und große Zahl (was jetzt zu tun ist), „1 Pflanze gießen“, dringendste Pflanze mit Feuchte und Menge |
+| mittel / groß | Kopfzeile „Plant Care“, Überschrift in der Farbe des Status, 3 bzw. 9 Zeilen mit Symbol, Feuchte und bei „Gießen“ der Menge; groß mit Feuchte-Balken; was nicht passt, zählt „+ n weitere“ oben rechts |
 | Sperrbildschirm | rund: Anzahl; rechteckig: Überschrift + 2 dringendste; Zeile: Überschrift |
 
-Ohne Netz zeigt das Widget die letzte Antwort mit „offline“. Antippen öffnet die Web-App.
+Aussehen nach Mo’s Design wie die Web-App: Papier-Grund, ein Grün als Akzent, Mo’s Blatt-Zeichen; Rot nur für „gießen“,
+Ocker für „bald“ und Raumklima. Die Uhrzeit des Abrufs steht nur da, wenn sie etwas bedeutet: offline oder älter als zwei
+Abrufe (30 Min.). Ohne Netz zeigt das Widget die letzte Antwort mit „offline“. Antippen öffnet die Web-App
+(Standard `https://plantcare.momacher.com`).
 
 ## Einrichten
 

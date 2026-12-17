@@ -2,34 +2,40 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-green; icon-glyph: leaf;
 
-// Mo'sSmartPlantCare-Widget für Scriptable (iPhone). Liest die kompakte Übersicht der Edge Function `summary`
+// Mo’s Plant Care – Widget für Scriptable (iPhone). Liest die kompakte Übersicht der Edge Function `summary`
 // und zeigt, welche Pflanzen Wasser brauchen. Größen: klein, mittel, groß und Sperrbildschirm.
+// Aussehen nach Mo’s Design: Papier-Grund, ein Grün als Akzent, das Blatt-Zeichen aus `vendor/mos-design/marks.js`.
 //
 // Einrichtung: Skript in Scriptable einmal direkt starten – es fragt nach dem Read-Token
 // (SUMMARY_TOKEN) und der Adresse der Web-App und legt beides im Schlüsselbund ab. Später zeigt ein
 // Start in der App eine Vorschau oder ändert die Einstellungen.
 
 const SUMMARY_URL = "https://zvymcgkkjrfxqoartwrp.supabase.co/functions/v1/summary?view=compact";
+const WEB_DEFAULT = "https://plantcare.momacher.com";
 const TOKEN_KEY = "plants.summary-token";
 const WEB_KEY = "plants.web-url";
 const CACHE_FILE = "plants-summary.json";
 const REFRESH_MIN = 15;
 
+// Farben wie in der Web-App (hell / dunkel); Text mindestens 4,5 : 1 auf dem Grund.
+const dyn = (light, dark) => Color.dynamic(new Color(light), new Color(dark));
+const BG = dyn("#f7f6f1", "#141411");
+const TEXT = dyn("#1f1e1a", "#f7f6f1");
+const MUTED = dyn("#68635a", "#a5a091");
+const GREEN = dyn("#276b41", "#82bb93");
 const STATUS = {
-  water_now: { label: "Gießen", color: new Color("#c25637"), symbol: "drop.fill" },
-  water_soon: { label: "Bald", color: new Color("#d5a434"), symbol: "drop" },
-  no_data: { label: "Keine Daten", color: new Color("#a5a091"), symbol: "wifi.slash" },
-  ok: { label: "Gut", color: new Color("#348152"), symbol: "leaf.fill" },
+  water_now: { label: "Gießen", color: dyn("#b4462a", "#f0937a"), bar: "#c25637", symbol: "drop.fill" },
+  water_soon: { label: "Bald", color: dyn("#8a5a06", "#e0b85a"), bar: "#d5a434", symbol: "drop" },
+  no_data: { label: "Keine Daten", color: MUTED, bar: "#a5a091", symbol: "wifi.slash" },
+  ok: { label: "Gut", color: GREEN, bar: "#2f8a55", symbol: "leaf.fill" },
 };
 const ALERT = {
-  critical: new Color("#c25637"),
-  warning: new Color("#d5a434"),
+  critical: STATUS.water_now.color,
+  warning: STATUS.water_soon.color,
   symbol: { humidity: "humidity.fill", temperature: "thermometer.medium" },
 };
-const TEXT = Color.dynamic(new Color("#1f1e1a"), new Color("#f7f6f1"));
-const MUTED = Color.dynamic(new Color("#7a7568"), new Color("#a5a091"));
-// same palette as the web app ("Gewächshaus")
-const BG = Color.dynamic(new Color("#f7f6f1"), new Color("#141411"));
+// Blatt-Zeichen „Plant Care“ (24er-Raster), gleiche Form wie Web-App und Homebase-Kachel.
+const LEAF = [[4, 20.4], [3.2, 13, 8.2, 4.8, 20.6, 3.4], [21, 10.6, 16.8, 18.6, 9.6, 19.9], [7.6, 20.3, 5.6, 20.6, 4.6, 20.3], [4.4, 20.4, 4.2, 20.4, 4, 20.4]];
 
 // --- Setup -------------------------------------------------------------------
 
@@ -47,7 +53,7 @@ async function ask(title, message, placeholder, current) {
 async function setup() {
   const token = await ask("Read-Token", "SUMMARY_TOKEN aus Supabase (Edge Functions → Secrets).", "Token", null);
   if (token) Keychain.set(TOKEN_KEY, token);
-  const web = await ask("Web-App", "Adresse der Web-App, wird beim Antippen geöffnet.", "https://…vercel.app", Keychain.contains(WEB_KEY) ? Keychain.get(WEB_KEY) : "");
+  const web = await ask("Web-App", "Adresse der Web-App, wird beim Antippen geöffnet.", WEB_DEFAULT, Keychain.contains(WEB_KEY) ? Keychain.get(WEB_KEY) : WEB_DEFAULT);
   if (web) Keychain.set(WEB_KEY, web.replace(/\/$/, ""));
 }
 
@@ -116,6 +122,52 @@ function headline(data) {
 
 // --- Drawing -----------------------------------------------------------------
 
+/** Mo’s Blatt-Zeichen als Bild (Bilder kennen kein Hell/Dunkel: ein Grün, das auf beiden Gründen trägt). */
+function leaf() {
+  const dc = new DrawContext();
+  dc.size = new Size(24, 24);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const p = new Path();
+  const [start, ...curves] = LEAF;
+  p.move(new Point(start[0], start[1]));
+  for (const [c1x, c1y, c2x, c2y, x, y] of curves) p.addCurve(new Point(x, y), new Point(c1x, c1y), new Point(c2x, c2y));
+  p.closeSubpath();
+  dc.addPath(p);
+  dc.setFillColor(new Color("#2f8a55"));
+  dc.fillPath();
+  return dc.getImage();
+}
+
+function addLeaf(stack, size) {
+  const img = stack.addImage(leaf());
+  img.imageSize = new Size(size, size);
+  return img;
+}
+
+/** Feuchte als schmaler Balken: Spur grau, Füllung in der Farbe des Status. */
+function bar(stack, p, width) {
+  const dc = new DrawContext();
+  dc.size = new Size(width, 6);
+  dc.opaque = false;
+  dc.respectScreenScale = true;
+  const track = new Path();
+  track.addRoundedRect(new Rect(0, 0, width, 6), 3, 3);
+  dc.addPath(track);
+  dc.setFillColor(new Color("#a5a091", 0.3));
+  dc.fillPath();
+  if (p.moisture !== null) {
+    const fill = new Path();
+    fill.addRoundedRect(new Rect(0, 0, Math.max(6, (width * Math.min(100, p.moisture)) / 100), 6), 3, 3);
+    dc.addPath(fill);
+    dc.setFillColor(new Color(STATUS[p.status].bar));
+    dc.fillPath();
+  }
+  const img = stack.addImage(dc.getImage());
+  img.imageSize = new Size(width, 6);
+  return img;
+}
+
 function symbol(name, size, color, stack) {
   const img = stack.addImage(SFSymbol.named(name).image);
   img.imageSize = new Size(size, size);
@@ -123,42 +175,65 @@ function symbol(name, size, color, stack) {
   return img;
 }
 
-function text(stack, value, size, { bold = false, color = TEXT, lines = 1 } = {}) {
+function text(stack, value, size, { bold = false, weight = null, color = TEXT, lines = 1 } = {}) {
   const t = stack.addText(value);
-  t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size);
+  t.font = weight === "semibold" ? Font.semiboldSystemFont?.(size) ?? Font.boldSystemFont(size)
+    : bold ? Font.boldSystemFont(size) : Font.systemFont(size);
   t.textColor = color;
   t.lineLimit = lines;
-  t.minimumScaleFactor = 0.7;
+  t.minimumScaleFactor = 0.8;
   return t;
 }
 
-function plantRow(stack, p, size) {
+/** Kopfzeile: Zeichen + Name der App, rechts optional ein Raumwert. */
+function header(w, right) {
+  const head = w.addStack();
+  head.layoutHorizontally();
+  head.centerAlignContent();
+  head.spacing = 5;
+  addLeaf(head, 14);
+  text(head, "Plant Care", 12, { weight: "semibold", color: MUTED });
+  head.addSpacer();
+  if (right) text(head, right, 11, { color: MUTED });
+}
+
+function plantRow(stack, p, size, withBar) {
   const row = stack.addStack();
   row.layoutHorizontally();
   row.centerAlignContent();
-  row.spacing = 6;
-  symbol(STATUS[p.status].symbol, size, STATUS[p.status].color, row);
+  row.spacing = 8;
+  symbol(STATUS[p.status].symbol, size - 1, STATUS[p.status].color, row);
   text(row, p.name, size, { bold: p.status === "water_now" });
   row.addSpacer();
+  if (withBar) bar(row, p, 44);
   const detail = p.status === "water_now" && p.ml ? `${moisture(p)} · ${p.ml} ml` : moisture(p);
-  text(row, detail, size - 1, { color: MUTED });
+  text(row, detail, size - 1, { color: p.status === "water_now" ? STATUS.water_now.color : MUTED, bold: p.status === "water_now" });
 }
 
 function alertRow(stack, a, size) {
   const row = stack.addStack();
   row.layoutHorizontally();
   row.centerAlignContent();
-  row.spacing = 6;
-  symbol(ALERT.symbol[a.kind] ?? "exclamationmark.triangle.fill", size, ALERT[a.severity] ?? ALERT.warning, row);
+  row.spacing = 8;
+  symbol(ALERT.symbol[a.kind] ?? "exclamationmark.triangle.fill", size - 1, ALERT[a.severity] ?? ALERT.warning, row);
   text(row, a.room, size, { bold: a.severity === "critical" });
   row.addSpacer();
   text(row, a.message, size - 1, { color: MUTED });
 }
 
+/** Alter nur, wenn es etwas bedeutet: offline oder länger als zwei Abrufe her. */
 function footer(w, data, stale) {
-  w.addSpacer();
-  const f = text(w, `${stale ? "⚠︎ offline · " : ""}${ago(data.generated_at)}`, 9, { color: MUTED });
-  f.rightAlignText();
+  const old = Date.now() - new Date(data.generated_at).getTime() > 2 * REFRESH_MIN * 60000;
+  if (!stale && !old) return;
+  w.addSpacer(4);
+  text(w, `${stale ? "offline · " : ""}${ago(data.generated_at)}`, 10, { color: MUTED });
+}
+
+/** Farbe der großen Zahl: rot bei „gießen“, ocker bei Klima/bald, sonst grün. */
+function heroColor(data) {
+  if (data.plants.some((p) => p.status === "water_now")) return STATUS.water_now.color;
+  if (todo(data) > 0) return STATUS.water_soon.color;
+  return GREEN;
 }
 
 function small(w, data, stale) {
@@ -167,44 +242,43 @@ function small(w, data, stale) {
   // a climate alert outranks "water soon", not "water now"
   const showAlert = alert && top?.status !== "water_now";
   const head = w.addStack();
+  head.layoutHorizontally();
   head.centerAlignContent();
-  if (showAlert) symbol(ALERT.symbol[alert.kind], 16, ALERT[alert.severity], head);
-  else symbol(top ? STATUS[top.status].symbol : "leaf.fill", 16, top ? STATUS[top.status].color : STATUS.ok.color, head);
+  addLeaf(head, 18);
   head.addSpacer();
-  text(head, String(todo(data)), 22, { bold: true, color: todo(data) > 0 ? STATUS.water_now.color : MUTED });
-  w.addSpacer(6);
-  text(w, headline(data), 14, { bold: true, lines: 2 });
+  text(head, String(todo(data)), 34, { bold: true, color: heroColor(data) });
+  w.addSpacer();
+  text(w, headline(data), 15, { bold: true, lines: 2 });
+  w.addSpacer(2);
   if (showAlert) {
-    w.addSpacer(2);
-    text(w, alert.message, 11, { color: MUTED, lines: 2 });
+    text(w, alert.message, 12, { color: MUTED, lines: 2 });
   } else if (top && top.status !== "ok" && top.status !== "no_data") {
-    w.addSpacer(2);
-    text(w, `${top.name} · ${moisture(top)}`, 11, { color: MUTED });
-    if (top.ml) text(w, `${top.ml} ml`, 11, { color: MUTED });
+    text(w, `${top.name} · ${moisture(top)}`, 12, { color: MUTED });
+    if (top.ml) text(w, `${top.ml} ml`, 12, { bold: true, color: STATUS[top.status].color });
   } else if (top) {
     const next = data.plants.map((p) => p.next).filter(Boolean).sort()[0];
-    if (next) text(w, `Nächstes Gießen ${until(next)}`, 11, { color: MUTED, lines: 2 });
+    if (next) text(w, `Nächstes Gießen ${until(next)}`, 12, { color: MUTED, lines: 2 });
   }
   footer(w, data, stale);
 }
 
-function list(w, data, stale, max) {
-  const head = w.addStack();
-  head.centerAlignContent();
-  text(head, headline(data), 14, { bold: true });
-  head.addSpacer();
-  const room = data.rooms.find((r) => r.humidity !== null);
-  if (room) text(head, `${room.name} ${room.humidity} %`, 10, { color: MUTED });
-  w.addSpacer(6);
+function list(w, data, stale, max, large) {
   // rows: water now, climate alerts, then the rest of the plants
   const now = data.plants.filter((p) => p.status === "water_now");
   const rest = data.plants.filter((p) => p.status !== "water_now");
-  const rows = [...now.map((p) => [plantRow, p]), ...alerts(data).map((a) => [alertRow, a]), ...rest.map((p) => [plantRow, p])];
-  for (const [draw, item] of rows.slice(0, max)) {
-    draw(w, item, 12);
-    w.addSpacer(3);
+  const rows = [...now.map((p) => ["plant", p]), ...alerts(data).map((a) => ["alert", a]), ...rest.map((p) => ["plant", p])];
+  const room = data.rooms.find((r) => r.humidity !== null);
+  // what does not fit is counted in the header, so every row keeps its place
+  header(w, rows.length > max ? `+ ${rows.length - max} weitere` : room ? `${room.name} ${room.humidity} %` : null);
+  w.addSpacer(large ? 10 : 6);
+  text(w, headline(data), large ? 20 : 17, { bold: true, color: todo(data) > 0 ? heroColor(data) : TEXT });
+  w.addSpacer(large ? 10 : 6);
+  for (const [kind, item] of rows.slice(0, max)) {
+    if (kind === "plant") plantRow(w, item, 13, large);
+    else alertRow(w, item, 13);
+    w.addSpacer(large ? 8 : 5);
   }
-  if (rows.length > max) text(w, `+ ${rows.length - max} weitere`, 10, { color: MUTED });
+  w.addSpacer();
   footer(w, data, stale);
 }
 
@@ -237,20 +311,24 @@ function lockScreen(w, data, family) {
 function build(family, { data, stale, error }) {
   const w = new ListWidget();
   w.refreshAfterDate = new Date(Date.now() + REFRESH_MIN * 60000);
-  if (Keychain.contains(WEB_KEY)) w.url = Keychain.get(WEB_KEY);
+  w.url = Keychain.contains(WEB_KEY) ? Keychain.get(WEB_KEY) : WEB_DEFAULT;
   const lock = family.startsWith("accessory");
   if (!lock) {
     w.backgroundColor = BG;
-    w.setPadding(12, 14, 10, 14);
+    w.setPadding(14, 16, 12, 16);
   }
   if (!data) {
-    text(w, "Mo'sPlantCare", 14, { bold: true, color: lock ? Color.white() : TEXT });
-    text(w, error ?? "Keine Daten", 11, { color: lock ? Color.white() : MUTED, lines: 4 });
+    if (!lock) {
+      header(w, null);
+      w.addSpacer(8);
+    }
+    text(w, lock ? "Plant Care" : "Noch keine Daten", 15, { bold: true, color: lock ? Color.white() : TEXT });
+    text(w, error ?? "Keine Daten", 12, { color: lock ? Color.white() : MUTED, lines: 4 });
     return w;
   }
   if (lock) lockScreen(w, data, family);
   else if (family === "small") small(w, data, stale);
-  else list(w, data, stale, family === "medium" ? 4 : 10);
+  else list(w, data, stale, family === "medium" ? 3 : 9, family === "large");
   return w;
 }
 
@@ -259,7 +337,7 @@ function build(family, { data, stale, error }) {
 async function inApp() {
   if (!Keychain.contains(TOKEN_KEY)) await setup();
   const menu = new Alert();
-  menu.title = "Mo'sSmartPlantCare";
+  menu.title = "Mo’s Plant Care";
   for (const a of ["Vorschau klein", "Vorschau mittel", "Vorschau groß", "Token / Adresse ändern"]) menu.addAction(a);
   menu.addCancelAction("Fertig");
   const choice = await menu.presentSheet();

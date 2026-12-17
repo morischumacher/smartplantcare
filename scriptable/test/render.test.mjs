@@ -40,6 +40,10 @@ function run({ family, response, cached = null, token = "t" }) {
     Font: { systemFont: () => ({}), boldSystemFont: () => ({}) },
     Size: function () {},
     SFSymbol: { named: () => ({ image: {} }) },
+    DrawContext: class { addPath() {} setFillColor() {} fillPath() {} getImage() { return {}; } },
+    Path: class { move() {} addCurve() {} closeSubpath() {} addRoundedRect() {} },
+    Point: function () {},
+    Rect: function () {},
     Keychain: { contains: (k) => keychain.has(k), get: (k) => keychain.get(k), set: (k, v) => keychain.set(k, v), remove: (k) => keychain.delete(k) },
     FileManager: {
       local: () => ({
