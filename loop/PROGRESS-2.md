@@ -13,7 +13,7 @@
 | B2 bestehende Tests grün | offen | |
 | C1 Rahmen (Kopf, Reiter, Seitenleiste) | läuft | `layout.tsx` (m-page m-app, luftig), `nav.tsx` (m-head, m-nav, m-side__more), Wortmarke im Fuß; Tab-Leiste unten entfernt |
 | C2 Übersicht | läuft | `page.tsx`: m-section, m-list/m-item, water_now = `.m-now`, Hinweise als `.m-agent`; `plant-card.tsx` = m-item mit Feuchte in Mono; Bild fehlt |
-| C3 Pflanze | offen | |
+| C3 Pflanze | läuft | Kopf m-section, Messwerte `.m-rows`, Feuchte `.m-band` (Ziel getönt, Marke = Wert), Hinweise `.m-agent`, Verlauf `.m-chart`; Bild fehlt |
 | C4 Räume + Grundriss | offen | |
 | C5 Arten, neue Pflanze, Pflanzen-Einstellungen | offen | |
 | C6 Einstellungen, Login, Fehler | offen | |

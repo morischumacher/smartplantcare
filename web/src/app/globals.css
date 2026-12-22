@@ -454,3 +454,8 @@ textarea.input {
   color: var(--m-ink-2);
   margin-left: var(--m-s1);
 }
+
+/* Text-Zeile im Stil von .m-row (Name links, Text rechts) – für „Was die App gelernt hat“. */
+.pc-row-text {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
