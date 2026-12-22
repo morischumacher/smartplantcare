@@ -15,7 +15,7 @@ import { secretsMatch } from "../ingest/validate.ts";
 import { climateAlerts, plantTemperatureHint } from "../_shared/climate.ts";
 import { compactSummary } from "../_shared/compact.ts";
 import { plantDetail, roomDetail } from "../_shared/detail.ts";
-import { seasonTargets, winterNote } from "../_shared/season.ts";
+import { lightHint, seasonTargets, winterNote } from "../_shared/season.ts";
 import { applyRoutine, wateringDays } from "../_shared/schedule.ts";
 import { type HourPoint, type PlantInput, type PlantSummary, type Pot, type PotPeriod, fillTarget, potVolumeL, summarize } from "../_shared/watering.ts";
 import { logError } from "../_shared/log.ts";
@@ -64,6 +64,12 @@ function dailyPeakLight(hourly: { hour: string; light: number | null }[], now: n
   return Math.round([...peaks.values()].reduce((s, v) => s + v, 0) / peaks.size);
 }
 
+/** Average temperature over the last 7 days (°C), from the hourly values. */
+function avgTemp7d(hourly: { hour: string; temperature: number | null }[], now: number): number | null {
+  const temps = hourly.filter((h) => h.temperature !== null && ms(h.hour) >= now - 7 * DAY).map((h) => Number(h.temperature));
+  return temps.length === 0 ? null : temps.reduce((s, v) => s + v, 0) / temps.length;
+}
+
 function climateStatus(humidity: number | null, min: number, max: number) {
   if (humidity === null) return "no_data";
   if (humidity < min) return "too_dry";
@@ -108,7 +114,7 @@ async function buildSummary(now: number, history: History = new Map()) {
     const [hourly, waterings] = await Promise.all([
       query(supabase.rpc("plant_hourly", { p_plant_id: plant.id, p_since: new Date(from).toISOString() })),
       query(supabase.from("waterings").select("ts, amount_ml, during_vacation, runoff").eq("plant_id", plant.id).gte("ts", new Date(from).toISOString())),
-    ]) as [{ hour: string; moisture: number | null; light: number | null }[], { ts: string; amount_ml: number | null; during_vacation: boolean }[]];
+    ]) as [{ hour: string; moisture: number | null; light: number | null; temperature: number | null }[], { ts: string; amount_ml: number | null; during_vacation: boolean }[]];
 
     const series: HourPoint[] = hourly.map((h) => ({ hour: ms(h.hour), moisture: num(h.moisture) }));
     const ws = waterings.map((w) => ({ ts: ms(w.ts), amount_ml: w.amount_ml, during_vacation: w.during_vacation, runoff: w.runoff }));
@@ -142,6 +148,7 @@ async function buildSummary(now: number, history: History = new Map()) {
       winter_rest: sp?.winter_rest ?? false,
       winter_moisture_min: num(sp?.winter_moisture_min ?? null),
       light_peak: lightPeak,
+      temp_avg_7d: avgTemp7d(hourly, now),
       now,
     });
 
@@ -173,6 +180,15 @@ async function buildSummary(now: number, history: History = new Map()) {
     s.next_watering_at = routine.next_watering_at;
     s.recommended_ml = routine.recommended_ml;
     s.hints = routine.hints;
+    const dark = lightHint(lightPeak, season);
+    if (dark) s.hints.push(dark);
+    if (season.rest_too_warm) {
+      s.hints.push({
+        code: "rest_too_warm",
+        severity: "info",
+        message: "Steht für eine Winterruhe zu warm – deshalb normal weitergießen. Kühler (12–15 °C) dürfte sie im Winter trockener stehen.",
+      });
+    }
 
     // Findings of the AI photo check, while the photo is recent.
     const analysis = lastPhoto?.analysis as { health?: string; summary?: string } | null;

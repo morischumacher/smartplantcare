@@ -208,12 +208,17 @@ export function learnMlPerPoint(period: PotPeriod, now: number): { value: number
   return { value: weightedLowerQuartile(samples), samples: samples.length };
 }
 
-/** How full the pot can get: the lowest peak after a watering that ran out of the bottom. */
-export function saturationOf(period: PotPeriod): number | null {
+/**
+ * How full the pot can get: the lowest peak after a watering that ran out of the bottom. Not when
+ * the soil was bone dry before (below the minimum): dried-out soil repels water and lets it run
+ * straight through, so the pot was not full at all.
+ */
+export function saturationOf(period: PotPeriod, min: number): number | null {
   const peaks = period.waterings
     .filter((w) => w.runoff)
-    .map((w) => measureWatering(period.series, w.ts)?.peak)
-    .filter((p): p is number => p !== undefined);
+    .map((w) => measureWatering(period.series, w.ts))
+    .filter((m): m is { before: number; peak: number } => m !== null && m.before >= min)
+    .map((m) => m.peak);
   return peaks.length === 0 ? null : Math.min(...peaks);
 }
 
@@ -358,7 +363,7 @@ export function learn(input: PlantInput): Learning {
     confidence: confidenceOf(own.samples),
     pot_since: current.pot.started_at,
     max_ml: maxMl(current, own.samples),
-    saturation: saturationOf(current),
+    saturation: saturationOf(current, input.moisture_min),
   };
 }
 
@@ -402,6 +407,20 @@ export function summarize(input: PlantInput): PlantSummary {
       code: "just_watered",
       severity: "info",
       message: "Gerade gegossen – der Sensor zeigt den Anstieg in den nächsten Minuten.",
+    });
+  }
+
+  // Ran out of the bottom although the soil was dry: it repels water, soaking from below helps.
+  const dryRunoff = current.waterings.some((w) => {
+    if (!w.runoff || now - w.ts > 14 * DAY) return false;
+    const m = measureWatering(current.series, w.ts);
+    return m !== null && m.before < min;
+  });
+  if (dryRunoff) {
+    hints.push({
+      code: "dry_soil_runoff",
+      severity: "info",
+      message: "Die Erde war so trocken, dass sie das Wasser kaum aufgenommen hat – von unten wässern: Topf 15–20 Minuten in eine Schüssel Wasser stellen, dann abtropfen lassen.",
     });
   }
 

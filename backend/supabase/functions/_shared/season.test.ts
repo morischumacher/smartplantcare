@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { berlinTime, seasonTargets, winterPause } from "./season.ts";
+import { berlinTime, lightHint, seasonTargets, winterPause } from "./season.ts";
 
 const at = (iso: string) => Date.parse(iso);
 const base = {
@@ -11,6 +11,7 @@ const base = {
   winter_rest: false,
   winter_moisture_min: null,
   light_peak: 2000,
+  temp_avg_7d: 15 as number | null,
 };
 
 test("Berlin month and hour, across the date line", () => {
@@ -51,4 +52,27 @@ test("winter rest: drier threshold and cooler minimum; a little cooler at night 
   assert.equal(rest.temp.min, 12);
   const night = seasonTargets({ ...base, now: at("2026-07-10T23:00:00Z") });
   assert.equal(night.temp.min, 13);
+});
+
+test("winter rest only when the plant stands cool (Pilea at 21 °C dried out to 10 %)", () => {
+  const dec = at("2026-12-10T12:00:00Z");
+  const warm = seasonTargets({ ...base, winter_rest: true, winter_moisture_min: 8, temp_avg_7d: 21, now: dec });
+  assert.equal(warm.winter, "pause");
+  assert.equal(warm.moisture.min, 15, "normal minimum, not the rest minimum");
+  assert.equal(warm.rest_too_warm, true);
+  const unknown = seasonTargets({ ...base, winter_rest: true, winter_moisture_min: 8, temp_avg_7d: null, now: dec });
+  assert.equal(unknown.winter, "pause", "without temperature data no rest (safe side)");
+  const cool = seasonTargets({ ...base, winter_rest: true, winter_moisture_min: 8, temp_avg_7d: 14, now: dec });
+  assert.equal(cool.winter, "rest");
+  assert.equal(cool.rest_too_warm, false);
+});
+
+test("light warning: below the seasonal minimum also in winter, none when bright enough", () => {
+  const dec = seasonTargets({ ...base, light: { min: 1500, max: 20000 }, now: at("2026-12-10T12:00:00Z") });
+  assert.equal(dec.light_season?.min, 525);
+  assert.equal(lightHint(380, dec)?.code, "too_dark");
+  assert.equal(lightHint(600, dec), null);
+  const july = seasonTargets({ ...base, light: { min: 1500, max: 20000 }, now: at("2026-07-10T12:00:00Z") });
+  assert.equal(lightHint(1000, july)?.code, "too_dark");
+  assert.equal(lightHint(null, july), null);
 });
