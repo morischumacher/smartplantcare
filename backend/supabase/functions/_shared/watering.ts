@@ -296,12 +296,17 @@ const RUNOFF_FACTOR = 0.8;
  * sensor sits at one spot of a large pot). So: at most what the pot can hold, and while there are
  * few samples at most 1.5 × the largest amount watered in this pot.
  */
-export function maxMl(period: PotPeriod, samples: number): number | null {
+export function maxMl(period: PotPeriod, samples: number, min: number): number | null {
   const limits: number[] = [];
   if (period.pot.volume_l !== null) limits.push(period.pot.volume_l * 1000 * POT_WATER_SHARE);
-  const amounts = period.waterings.filter((w) => !w.during_vacation && !w.runoff && w.amount_ml !== null).map((w) => w.amount_ml!);
+  // Runoff from bone-dry soil says nothing about how much the pot holds (the water ran through).
+  const dry = (w: Watering) => {
+    const m = measureWatering(period.series, w.ts);
+    return m !== null && m.before < min;
+  };
+  const amounts = period.waterings.filter((w) => !w.during_vacation && (!w.runoff || dry(w)) && w.amount_ml !== null).map((w) => w.amount_ml!);
   if (samples <= 2 && amounts.length > 0) limits.push(Math.max(...amounts) * FEW_SAMPLES_FACTOR);
-  const overflowed = period.waterings.filter((w) => w.runoff && w.amount_ml !== null).map((w) => w.amount_ml!);
+  const overflowed = period.waterings.filter((w) => w.runoff && w.amount_ml !== null && !dry(w)).map((w) => w.amount_ml!);
   if (overflowed.length > 0) limits.push(Math.min(...overflowed) * RUNOFF_FACTOR);
   return limits.length === 0 ? null : roundTo10(Math.min(...limits));
 }
@@ -364,7 +369,7 @@ export function learn(input: PlantInput): Learning {
     samples: own.samples,
     confidence: confidenceOf(own.samples),
     pot_since: current.pot.started_at,
-    max_ml: maxMl(current, own.samples),
+    max_ml: maxMl(current, own.samples, input.moisture_min),
     saturation: saturationOf(current, input.moisture_min),
   };
 }
