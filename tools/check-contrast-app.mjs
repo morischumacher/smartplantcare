@@ -39,7 +39,8 @@ for (const [mode, v] of Object.entries(modes)) {
         ['Beschriftung Möbel im Grundriss', c('--m-ink-2'), c('--m-rule'), 4.5],
         ['Beschriftung Pflanze im Grundriss', c('--m-ink'), c('--m-band'), 4.5],
         ['Heizung und Punkt ohne Daten auf Boden', c('--m-ink-3'), c('--m-band'), 3],
-        ['Rand des Gieß-Quadrats: Blatt auf Orange', rgb(v['--m-on-orange'] ?? v['--m-ink']), c('--m-orange'), 3],
+        ['Blatt auf Gieß-Quadrat', c('--m-on-orange'), c('--m-orange'), 3],
+        ['Rand des Gieß-Quadrats auf Boden', c('--m-ink'), c('--m-band'), 3],
         ['Verlaufslinie auf Zielbereich', c('--m-chart-main'), tint, 4.5],
     ];
     for (const [name, a, b, min] of pairs) {

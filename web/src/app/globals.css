@@ -585,7 +585,7 @@ a.m-btn,
   align-items: baseline;
 }
 
-/* Tages-Etiketten stehen am Tagesbeginn auf der Zeitachse (das System verteilt sie sonst nur gleichmäßig). */
+/* Tages-Etiketten stehen in der Mitte ihres Tages auf der Zeitachse (das System verteilt sie sonst nur gleichmäßig). */
 .pc-chart-x {
   display: block;
 }
@@ -606,6 +606,12 @@ a.m-btn,
 /* Letzter Abschnitt vor dem Fuß: nur eine Linie (die des Fußes). */
 .pc-page > .m-section:last-child {
   border-bottom: 0;
+}
+@media (min-width: 40rem) {
+  /* „Pflanze hinzufügen“ am Ende gibt es nur am Telefon; darüber ist der Raum davor der letzte Abschnitt. */
+  .pc-page > .m-section:has(+ .pc-phone-add) {
+    border-bottom: 0;
+  }
 }
 .pc-main > .pc-foot {
   margin-top: var(--m-s6);

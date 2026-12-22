@@ -1,6 +1,6 @@
 "use client";
 
-import { dayRanges, dayStarts } from "@/lib/chart-days";
+import { dayNoons, dayRanges } from "@/lib/chart-days";
 import type { HourPoint } from "@/lib/types";
 import { fmt } from "@/lib/i18n/locale";
 import { useLocale, useMessages } from "@/lib/i18n/client";
@@ -88,11 +88,11 @@ function Chart({
   const last = points.at(-1);
   const ticks = [hi, (hi + lo) / 2, lo];
 
-  // Tage (Mitternacht in Wien) für die x-Achse und die Textfassung. Ein Etikett steht dort, wo der Tag beginnt;
-  // ganz am Rand fällt es weg, sonst ragte es über den Graphen hinaus.
-  const starts = dayStarts(domain[0], domain[1]);
-  const step = days <= 7 ? 1 : Math.ceil(starts.length / 5);
-  const xLabels = starts.filter((t, i) => i % step === 0 && x(t) > 4 && x(t) < 96);
+  // Ein Etikett steht in der Mitte seines Tages (Wien): mittags beim Licht-Gipfel, nicht auf der Grenze zum Vortag.
+  // Ganz am Rand fällt es weg, sonst ragte es über den Graphen hinaus.
+  const noons = dayNoons(domain[0], domain[1]);
+  const step = days <= 7 ? 1 : Math.ceil(noons.length / 5);
+  const xLabels = noons.filter((t, i) => i % step === 0 && x(t) > 4 && x(t) < 96);
   const rows = dayRanges(points, domain[0], domain[1]);
 
   return (

@@ -60,6 +60,20 @@ export function RoomForm({
   );
 }
 
+/**
+ * Closed once the sensor has a name; a new one starts open so it can be named right away. The start value is kept:
+ * naming it must not close the form and hide "saved" with it.
+ */
+export function SensorDetails({ startOpen, label, children }: { startOpen: boolean; label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="tap cursor-pointer text-sm underline underline-offset-4">{label}</summary>
+      <div className="pt-2 pb-1">{children}</div>
+    </details>
+  );
+}
+
 export function SensorForm({ sensor, rooms }: { sensor: { id: string; name: string | null; mac: string; type: string; room_id: string | null }; rooms: Option[] }) {
   const [state, onSubmit, pending] = useFormAction(saveSensor);
   const t = useMessages().forms;

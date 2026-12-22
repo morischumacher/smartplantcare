@@ -66,9 +66,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
   const about = (
     <>
       <section className="m-section" aria-label={t.learnedTitle}>
-        <h2 className="m-label">
-          <span>{t.learnedTitle}</span>
-        </h2>
+        <h2 className="m-heading">{t.learnedTitle}</h2>
         <dl className="m-rows">
           <Row label={t.mlPerPoint}>{s.learning.ml_per_point ? `${num(s.learning.ml_per_point, 0, locale)} ml` : "–"}</Row>
           <Row label={t.dryRate}>{s.learning.dry_rate_per_day ? fmt(t.perDay, { value: num(s.learning.dry_rate_per_day, 1, locale) }) : "–"}</Row>
@@ -134,61 +132,104 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         </div>
       </header>
 
-      {s.moisture == null && s.temperature == null ? (
-        <NoReadings t={t} plantId={id} hasSensor={plant.plant_sensors.length > 0} />
-      ) : (
-        <section className="m-section" aria-label={t.moisture}>
-          <div className="m-rows pc-values">
-            <div className="m-row">
-              <span className="m-row__name">{t.moisture}</span>
-              <span className="m-row__value">{num(s.moisture, 0, locale)}</span>
-              <span className="m-row__unit">%</span>
-              <span className="m-row__status">{fmt(t.target, { min: s.target.min, max: s.target.max })}</span>
-            </div>
-          </div>
-          <div className="max-w-(--m-max)">
-            <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} />
-          </div>
-          <div className="m-rows pc-values">
-            <div className="m-row">
-              <span className="m-row__name">{t.temperature}</span>
-              <span className="m-row__value">{num(s.temperature, 1, locale)}</span>
-              <span className="m-row__unit">°C</span>
-              <span className="m-row__status" />
-            </div>
-            <div className="m-row">
-              <span className="m-row__name">{t.light}</span>
-              <span className="m-row__value">{num(s.light, 0, locale)}</span>
-              <span className="m-row__unit">lx</span>
-              <span className={`m-row__status ${s.light_season?.min != null && s.light_peak_7d != null && s.light_peak_7d < s.light_season.min ? "m-row__status--warn" : ""}`}>
-                {s.light_season?.min != null && s.light_peak_7d != null && (s.light_peak_7d >= s.light_season.min ? t.winterNormal : t.winterTooDark)}
-              </span>
-              {light && (
-                <span className="col-span-full -mt-3 text-sm text-ink-2">
-                  {t.location}: <LightLabel light={light.key} /> ({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})
-                </span>
-              )}
-            </div>
-            <div className="m-row">
-              <span className="m-row__name">{t.fertilizer}</span>
-              <span className="m-row__value">{num(s.conductivity, 0, locale)}</span>
-              <span className="m-row__unit">µS/cm</span>
-              <span className="m-row__status" />
-            </div>
-          </div>
-          {measured && <p className="m-label m-label--plain">{fmt(t.measured, { when: relTime(measured, undefined, locale) })}</p>}
-          {s.winter && <p className="m-sub">{s.winter === "rest" ? t.winterNoteRest : t.winterNotePause}</p>}
-        </section>
-      )}
-
-      <div className="grid gap-x-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {/* large screens: chart, diary and log in one column so the space beside the facts is used */}
+      <div className="grid gap-x-10 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {/* large screens: readings, chart, diary and log on the left; hints, watering and facts beside them from the top */}
         <div className="min-w-0">
+          {s.moisture == null && s.temperature == null ? (
+            <NoReadings t={t} plantId={id} hasSensor={plant.plant_sensors.length > 0} />
+          ) : (
+            <section className="m-section" aria-label={t.moisture}>
+              <div className="m-rows pc-values">
+                <div className="m-row">
+                  <span className="m-row__name">{t.moisture}</span>
+                  <span className="m-row__value">{num(s.moisture, 0, locale)}</span>
+                  <span className="m-row__unit">%</span>
+                  <span className="m-row__status">{fmt(t.target, { min: s.target.min, max: s.target.max })}</span>
+                </div>
+              </div>
+              <div className="max-w-(--m-max)">
+                <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} />
+              </div>
+              <div className="m-rows pc-values">
+                <div className="m-row">
+                  <span className="m-row__name">{t.temperature}</span>
+                  <span className="m-row__value">{num(s.temperature, 1, locale)}</span>
+                  <span className="m-row__unit">°C</span>
+                  <span className="m-row__status" />
+                </div>
+                <div className="m-row">
+                  <span className="m-row__name">{t.light}</span>
+                  <span className="m-row__value">{num(s.light, 0, locale)}</span>
+                  <span className="m-row__unit">lx</span>
+                  <span className={`m-row__status ${s.light_season?.min != null && s.light_peak_7d != null && s.light_peak_7d < s.light_season.min ? "m-row__status--warn" : ""}`}>
+                    {s.light_season?.min != null && s.light_peak_7d != null && (s.light_peak_7d >= s.light_season.min ? t.winterNormal : t.winterTooDark)}
+                  </span>
+                  {light && (
+                    <span className="col-span-full -mt-3 text-sm text-ink-2">
+                      {t.location}: <LightLabel light={light.key} /> ({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})
+                    </span>
+                  )}
+                </div>
+                <div className="m-row">
+                  <span className="m-row__name">{t.fertilizer}</span>
+                  <span className="m-row__value">{num(s.conductivity, 0, locale)}</span>
+                  <span className="m-row__unit">µS/cm</span>
+                  <span className="m-row__status" />
+                </div>
+              </div>
+              {measured && <p className="m-label m-label--plain">{fmt(t.measured, { when: relTime(measured, undefined, locale) })}</p>}
+              {s.winter && <p className="m-sub">{s.winter === "rest" ? t.winterNoteRest : t.winterNotePause}</p>}
+            </section>
+          )}
+        </div>
+
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {hints.length > 0 && (
+            <section className="m-agent" aria-label={M.home.agent}>
+              <p className="m-agent__who">
+                <span className="m-dot" aria-hidden="true" />
+                {M.home.agent}
+              </p>
+              {hints.map((h) => (
+                <p key={h.code} className={`m-agent__text ${h.severity === "warning" ? "font-semibold" : ""}`}>
+                  {hintText(h, locale)}
+                </p>
+              ))}
+            </section>
+          )}
+
+          <section className="m-section" aria-labelledby="watering">
+            <h2 id="watering" className="m-heading">{t.watering}</h2>
+            <p className="m-sub">
+              {s.status === "water_now"
+                ? s.recommended_ml ? fmt(t.waterNowMl, { ml: num(s.recommended_ml, 0, locale) }) : t.waterNowEven
+                : s.next_watering_at
+                  ? fmt(t.nextWatering, { when: relTime(s.next_watering_at, undefined, locale) })
+                  : s.status === "no_data"
+                    ? t.noRecommendation
+                    : t.inRange}
+              {waterings[0] && (
+                <span className="block text-sm">{fmt(t.lastWatered, { when: relTime(waterings[0].ts, undefined, locale) })}{waterings[0].amount_ml !== null && ` · ${num(waterings[0].amount_ml, 0, locale)} ml`}</span>
+              )}
+            </p>
+            <WateringForm plantId={id} recommended={s.recommended_ml} />
+            {s.pending_waterings.length > 0 && (
+              <div className="mt-3">
+                <h3 className="m-label mb-2">
+                  <span>{t.confirmDetected}</span>
+                </h3>
+                <PendingWaterings plantId={id} pending={s.pending_waterings} mlPerPoint={s.learning.ml_per_point} />
+              </div>
+            )}
+          </section>
+
+          <div className="hidden lg:block">{about}</div>
+        </div>
+
+        <div className="min-w-0 lg:col-start-1">
           <section className="m-section" aria-labelledby="history">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="history" className="m-label">
-                <span>{t.history}</span>
-              </h2>
+              <h2 id="history" className="m-heading">{t.history}</h2>
               <div className="flex gap-4">
                 {[7, 30].map((d) => (
                   <Link
@@ -214,9 +255,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
 
         <section className="m-section" aria-labelledby="diary">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="diary" className="m-label">
-              <span>{t.diary}</span>
-            </h2>
+            <h2 id="diary" className="m-heading">{t.diary}</h2>
             <PhotoUpload plantId={id} reason={s.photo_request?.reason ?? null} />
           </div>
           {s.photo_request && (
@@ -232,56 +271,9 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         </section>
 
         <section className="m-section lg:border-b-0" aria-labelledby="log">
-          <h2 id="log" className="m-label">
-            <span>{t.log}</span>
-          </h2>
+          <h2 id="log" className="m-heading">{t.log}</h2>
           <WateringHistory items={waterings} />
         </section>
-        </div>
-
-        <div className="order-first lg:order-none">
-          {hints.length > 0 && (
-            <section className="m-agent" aria-label={M.home.agent}>
-              <p className="m-agent__who">
-                <span className="m-dot" aria-hidden="true" />
-                {M.home.agent}
-              </p>
-              {hints.map((h) => (
-                <p key={h.code} className={`m-agent__text ${h.severity === "warning" ? "font-semibold" : ""}`}>
-                  {hintText(h, locale)}
-                </p>
-              ))}
-            </section>
-          )}
-
-          <section className="m-section" aria-labelledby="watering">
-            <h2 id="watering" className="m-label">
-              <span>{t.watering}</span>
-            </h2>
-            <p className="m-sub">
-              {s.status === "water_now"
-                ? s.recommended_ml ? fmt(t.waterNowMl, { ml: num(s.recommended_ml, 0, locale) }) : t.waterNowEven
-                : s.next_watering_at
-                  ? fmt(t.nextWatering, { when: relTime(s.next_watering_at, undefined, locale) })
-                  : s.status === "no_data"
-                    ? t.noRecommendation
-                    : t.inRange}
-              {waterings[0] && (
-                <span className="block text-sm">{fmt(t.lastWatered, { when: relTime(waterings[0].ts, undefined, locale) })}{waterings[0].amount_ml !== null && ` · ${num(waterings[0].amount_ml, 0, locale)} ml`}</span>
-              )}
-            </p>
-            <WateringForm plantId={id} recommended={s.recommended_ml} />
-            {s.pending_waterings.length > 0 && (
-              <div className="mt-3">
-                <h3 className="m-label mb-2">
-                  <span>{t.confirmDetected}</span>
-                </h3>
-                <PendingWaterings plantId={id} pending={s.pending_waterings} mlPerPoint={s.learning.ml_per_point} />
-              </div>
-            )}
-          </section>
-
-          <div className="hidden lg:block">{about}</div>
         </div>
       </div>
 

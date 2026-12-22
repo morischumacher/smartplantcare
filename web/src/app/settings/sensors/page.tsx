@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SensorForm, UnignoreSensor } from "@/components/settings-forms";
+import { SensorDetails, SensorForm, UnignoreSensor } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
 import { Empty } from "@/components/ui";
 import { Loader } from "@/components/loader";
@@ -68,11 +68,9 @@ async function Sensors() {
               {s.last_battery !== null && <span>{fmt(t.battery, { value: s.last_battery })}</span>}
               {s.last_rssi !== null && <span>{fmt(t.signal, { value: s.last_rssi })}</span>}
             </p>
-            {/* closed once it has a name; a new sensor opens so it can be named right away */}
-            <details open={!s.name}>
-              <summary className="tap cursor-pointer text-sm underline underline-offset-4">{t.edit}</summary>
-              <div className="pt-2 pb-1"><SensorForm sensor={s} rooms={rooms} /></div>
-            </details>
+            <SensorDetails startOpen={!s.name} label={t.edit}>
+              <SensorForm sensor={s} rooms={rooms} />
+            </SensorDetails>
           </div>
         );
       })}

@@ -19,10 +19,10 @@
 | C6 Einstellungen, Login, Fehler | erfüllt | alle Unterseiten, Login (ein oranger Knopf: Passkey), 404, Fehlerseite |
 | C7 Zustände leer/lädt/Fehler | erfüllt | leer `.m-empty`, lädt `.m-loading`, Fehlerseite `.m-empty` mit Knöpfen, Formularfehler `.m-field__error` |
 | D1 Bilder angesehen + Moritz gezeigt | erfüllt | Bilder an Moritz geschickt (2026-12-22); Auftrag „mach alles“ ⇒ nicht auf Antwort gewartet |
-| D2 UI-Prüfer 0 Blocker | läuft | Runde 1: 1 Blocker, 14 wichtig, 5 klein – siehe Prüfer-Runden |
-| D3 Code-Prüfer 0 kritisch | läuft | Runde 1: 1 kritisch, 13 wichtig – alle behoben |
-| D4 Abnahme iPhone | offen | |
-| E1 Homebase Datenschutz Passkeys | läuft | Homebase-Branch `claude/pensive-johnson-ienh7k`: Passkeys in EN + DE, Fund Cookbook in `docs/aufgaben.md`; PR offen |
+| D2 UI-Prüfer 0 Blocker | erfüllt | Runde 2: 0 Blocker, 4 wichtig, alle behoben und selbst angesehen |
+| D3 Code-Prüfer 0 kritisch | erfüllt | Runde 2: 0 kritisch, 5 kleinere Folgefehler, alle behoben |
+| D4 Abnahme iPhone | wartet auf Moritz | Anleitung unten |
+| E1 Homebase Datenschutz Passkeys | wartet auf Moritz | Homebase-Branch `claude/pensive-johnson-ienh7k` fertig und grün; PR/Merge |
 
 ## Iterationen
 
@@ -63,13 +63,32 @@
 - **Code Runde 1:** 1 kritisch (Tages-Etiketten im Graph standen bis 20 % neben dem richtigen Tag), 13 wichtig. Behoben mit
   Tests: `lib/chart-days.ts` (Mitternacht Wien, Zeitumstellung), Schriften ohne Anmeldung (`proxy.ts`, Server-Test),
   Browser-Fehler im E2E, Zustand im Grundriss auch als Form, schärferer Look-Prüfer, Fokus, Meldungen brechen um.
+- **UI Runde 2:** 0 Blocker, 4 wichtig ⇒ Gießen auf dem Laptop neben den Messwerten (ohne Scrollen), Namen im Grundriss nie
+  über Wand oder anderer Pflanze, Tagesnamen in der Tagesmitte, Abschnitte als Text-Überschrift.
+- **Code Runde 2:** 0 kritisch, 5 weitere ⇒ Gieß-Quadrat mit Rand in Tinte (Orange auf Boden nur 2,8:1), neuer Sensor
+  bleibt nach dem Benennen offen (im Browser geprüft), Look-Prüfer erkennt Farbnamen und `rgb()`, doppelte Linie weg.
 - **Vorschlag Homebase:** `.m-chart__x` verteilt Etiketten gleichmäßig – falsch, wenn die Zeitachse nicht an einer
   Tagesgrenze beginnt; Etiketten nach Zeit setzen. Coach prüfen.
 | Runde | Befunde | davon Blocker/kritisch | Frage |
 |---|---|---|---|
 
+## Abnahme am iPhone (D4)
+Erst nach dem Merge auf `main` (Vercel baut dann etwa 2 Minuten).
+1. Safari: `plantcare.momacher.com` öffnen, mit Passkey anmelden ⇒ Übersicht im neuen Design, Symbol mit Blatt.
+2. Alte App vom Home-Bildschirm löschen, neu hinzufügen (Teilen → „Zum Home-Bildschirm“) ⇒ neues Symbol.
+3. Eine Pflanze und einen Raum öffnen ⇒ Grün nur bei „Alles gut“ und Zielbereich, Orange nur bei „jetzt“.
+4. Passt etwas nicht: Screenshot schicken.
+
 ## Restrisiko
-- 
+- Korrekturen nach Prüferrunde 2 sind nur selbst geprüft (E2E 227 grün, Bilder angesehen), nicht mehr gegengelesen.
+- Mit echten Daten und echten Fotos nicht gesehen, nur mit erfundenen.
+- Beim Berühren der Graphen erscheint kein Einzelwert mehr (folgt aus C3); bei Bedarf eigene Schleife.
+- KI-Texte und Artennamen bleiben auf Englisch deutsch (kommen so aus der Datenbank).
 
 ## Retro
-- 
+- **Spec zu dünn:** „Karten durch Haarlinien ersetzen“ sagte nichts über Innenabstände und Kaskade – das kostete eine Runde.
+- **Prüfsignal:** E2E blieb auf einer Fehlerseite grün; der Look-Prüfer übersah SVG-Farben. Beides fiel erst beim Ansehen
+  auf. Schwere Befunde sanken: UI 1 → 0 Blocker, Code 1 → 0 kritisch.
+- **Lektionen für den Skill** [software]: Jeder E2E-Test prüft zuerst, dass nicht die Fehlerseite steht. Browser und Server
+  im Test in verschiedenen Zeitzonen laufen lassen. Demo-Daten müssen jeden Zustand zeigen, sonst prüft der UI-Prüfer nur
+  den Normalfall. (Noch nicht im Skill-Repo eingetragen.)

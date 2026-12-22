@@ -40,3 +40,13 @@ export function dayRanges(points: { t: number; v: number }[], from: number, to: 
     return vs.length ? [{ start, min: Math.min(...vs), max: Math.max(...vs) }] : [];
   });
 }
+
+/** Noon in Vienna of every day that touches the range and whose noon lies inside it: where a day's label belongs. */
+export function dayNoons(from: number, to: number): number[] {
+  return dayStarts(from - 24 * HOUR, to + 24 * HOUR)
+    .map((midnight) => {
+      const t = midnight + 12 * HOUR;
+      return t - (wall(t) - (wall(midnight) + 12 * HOUR)); // an hour off on the days the clocks change
+    })
+    .filter((t) => t >= from && t <= to);
+}

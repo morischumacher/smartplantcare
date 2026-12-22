@@ -67,7 +67,7 @@ export function checkLine(code) {
     // One gutter (--m-gutter, 1.25 rem = px-5): a page container or a full-bleed row with px-4/-mx-4 is 4 px off.
     if (/\bcontainer mx-auto\b/.test(code) && /(?<![\w:-])px-4(?![\w-])/.test(code)) hits.push('abstand');
     if (/(?<![\w:-])-mx-4(?![\w-])/.test(code)) hits.push('abstand');
-    for (const m of code.matchAll(/(?<=[\s"'`])((?:[a-z0-9-]+:)*)([a-z][a-z0-9-/.[\]]*)!?(?=[\s"'`])/g)) {
+    for (const m of code.matchAll(/(?<=[\s"'`])((?:[a-z0-9-/]+:)*)!?([a-z][a-z0-9-/.[\]]*)!?(?=[\s"'`])/g)) {
         const cls = m[2];
         if (/^((drop|inset|text)-)?shadow(-(2xs|xs|sm|md|lg|xl|2xl|inner))?$/.test(cls)) hits.push('schatten');
         if (/^bg-(gradient|linear|radial|conic)(-|$)/.test(cls)) hits.push('verlauf');
@@ -80,7 +80,10 @@ export function checkLine(code) {
     if (/var\(--[\w-]+,\s*(#|rgb|hsl)/.test(code)) hits.push('farbe');
     // Any quoted value with a literal colour (objects, ternaries, borders), and variants like [&>*]:border-stone-100.
     if (/["'`][^"'`]*(?<![\w&/#-])#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})(?![\w-])[^"'`]*["'`]/i.test(code)) hits.push('farbe');
-    for (const m of code.matchAll(/\]:((?:[a-z0-9-]+:)*)([a-z][a-z0-9-/]*)/g)) if (PALETTE.test(m[2])) hits.push('farbe');
+    // Colour functions and names as a value: { fill: "white" }, stroke={x ? "white" : …}, border: '1px solid rgb(…)'.
+    if (/(?<![\w-])(fill|stroke|color|background\w*|border\w*|outline\w*)\s*[:=].*["'`][^"'`]*(?<![\w-])(rgba?\(|hsla?\(|oklch\(|oklab\()/i.test(code)) hits.push('farbe');
+    if (/(?<![\w-])(fill|stroke|stopColor|color|background(Color)?|borderColor|outlineColor)\s*[:=][^;,]*["'`](white|black|red|green|blue|orange|yellow|gr[ae]y)["'`]/.test(code)) hits.push('farbe');
+    for (const m of code.matchAll(/\]:((?:[a-z0-9-/]+:)*)!?([a-z][a-z0-9-/]*)/g)) if (PALETTE.test(m[2])) hits.push('farbe');
     if (/<(linear|radial)Gradient\b/.test(code)) hits.push('verlauf');
     if (/<feDropShadow\b/.test(code)) hits.push('schatten');
     // Pills: round is only for small dots of a fixed size (`size-…`), never for buttons or badges.
@@ -152,6 +155,13 @@ export const SELF_TEST = [
     ['<path stroke={x ? "#fff" : "#000"} />', 'farbe'],
     ["<div style={{ border: '1px solid #ccc' }}>", 'farbe'],
     ['<div className="bg-stone-50! p-2">', 'farbe'],
+    ['  ok: { fill: "white" },', 'farbe'],
+    ['  ok: { fill: "rgb(1 2 3)" },', 'farbe'],
+    ["<div style={{ border: '1px solid rgb(1,2,3)' }}>", 'farbe'],
+    ['<path stroke={x ? "white" : "black"} />', 'farbe'],
+    ['<ul className="[&>*]:hover:!border-stone-100">', 'farbe'],
+    ['<div className="group-hover/x:bg-red-500">', 'farbe'],
+    ['<div className="!shadow-md">', 'schatten'],
     ['<ul className="[&>*]:border-stone-100">', 'farbe'],
     ['stroke="var(--halo-text, #ecfdf5)"', 'farbe'],
     ['<radialGradient id="x">', 'verlauf'],

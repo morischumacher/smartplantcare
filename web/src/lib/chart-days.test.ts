@@ -1,7 +1,7 @@
 // Tagesgrenzen der Graphen: immer Mitternacht in Wien, egal in welcher Zeitzone der Server oder Browser läuft.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayStarts, dayRanges } from "./chart-days.ts";
+import { dayNoons, dayStarts, dayRanges } from "./chart-days.ts";
 
 const iso = (ts: number[]) => ts.map((t) => new Date(t).toISOString());
 
@@ -25,4 +25,9 @@ test("Min/Max: der angebrochene erste Tag endet um Mitternacht und nimmt keine W
     { t: to, v: 12 },
   ];
   assert.deepEqual(dayRanges(points, from, to).map(({ min, max }) => [min, max]), [[50, 50], [10, 12]]);
+});
+
+test("Etiketten: Mittag in Wien, auch am Tag der Zeitumstellung", () => {
+  assert.deepEqual(iso(dayNoons(Date.parse("2026-03-28T00:00:00Z"), Date.parse("2026-03-30T09:00:00Z"))), ["2026-03-28T11:00:00.000Z", "2026-03-29T10:00:00.000Z"]);
+  assert.deepEqual(iso(dayNoons(Date.parse("2026-10-24T12:00:00Z"), Date.parse("2026-10-26T12:00:00Z"))), ["2026-10-25T11:00:00.000Z", "2026-10-26T11:00:00.000Z"]);
 });

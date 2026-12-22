@@ -82,8 +82,8 @@ async function Overview() {
         const urgent = status === "water_now";
         return (
           <section key={status} className="m-section" aria-labelledby={status}>
-            <h2 id={status} className={urgent ? "m-heading" : "m-label"}>
-              {urgent ? (due.length === 1 ? h.thirstyOne : fmt(h.thirstyMany, { n: due.length })) : <span>{h.soonTitle}</span>}
+            <h2 id={status} className="m-heading">
+              {urgent ? (due.length === 1 ? h.thirstyOne : fmt(h.thirstyMany, { n: due.length })) : h.soonTitle}
             </h2>
             <ul className="m-list">
               {due.map((p) => (
@@ -112,9 +112,7 @@ async function Overview() {
 
       {summary.routine?.next_day && groups.length === 0 && (
         <section className="m-section" aria-labelledby="routine">
-          <h2 id="routine" className="m-label">
-            <span>{h.routineLabel}</span>
-          </h2>
+          <h2 id="routine" className="m-heading">{h.routineLabel}</h2>
           <Link href="/settings/watering" transitionTypes={NAV_FORWARD} className="m-item m-item--text">
             <span className="min-w-0">
               <span className="m-item__title">
@@ -140,7 +138,7 @@ async function Overview() {
       ))}
 
       {/* phones: adding is rare, so it follows the lists instead of pushing them down */}
-      <section className="m-section sm:hidden">
+      <section className="pc-phone-add m-section sm:hidden">
         <div className="m-actions">
           <Link href="/plants/new" transitionTypes={NAV_FORWARD} className="m-btn">
             <PlusIcon className="size-4" aria-hidden="true" /> {h.add}

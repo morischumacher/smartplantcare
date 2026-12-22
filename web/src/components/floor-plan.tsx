@@ -134,12 +134,11 @@ export function FloorPlanMap({
   const vb = { x: -PAD, y: -PAD, w: w + 2 * PAD, h: d + 2 * PAD };
   /** Text sits as HTML over the drawing: fixed size on every screen, and pushed inwards near the walls. */
   const at = (x: number, y: number) => ({ left: `${((x - vb.x) / vb.w) * 100}%`, top: `${((y - vb.y) / vb.h) * 100}%` });
-  const align = (x: number) => (x < w * 0.08 ? "-translate-x-3" : x > w * 0.92 ? "-translate-x-full ml-3" : "-translate-x-1/2");
-
-  /** Room for a label until the next pin on the same height, so neighbours never cover each other. */
-  const labelWidth = (p: Pos) => {
-    const near = placed.map((o) => o.shown).filter((o) => o !== p && Math.abs(o.y - p.y) < 0.35).map((o) => Math.abs(o.x - p.x));
-    return near.length ? `${(Math.max(0.3, Math.min(...near)) / vb.w) * 100}%` : undefined;
+  /** Centred under the pin, but never across an outer wall (cqw = width of the map). */
+  const within = (x: number) => {
+    const left = ((x - 0.1) / vb.w) * 100;
+    const right = ((w - 0.1 - x) / vb.w) * 100;
+    return { transform: `translateX(max(min(-50%, calc(${right}cqw - 100%)), ${-left}cqw))` };
   };
 
   const placed = spread(
@@ -147,6 +146,19 @@ export function FloorPlanMap({
       .map((p) => ({ plant: p, pos: positions && p.id in positions ? positions[p.id] : p.map }))
       .filter((e): e is { plant: PlantSummary; pos: PlantPos } => e.pos !== null && e.pos !== undefined),
   );
+
+  // Neighbours on the same height: on a small map every second name moves one line down, so names never overlap.
+  const lowered = new Set<string>();
+  for (const e of [...placed].sort((a, b) => a.shown.x - b.shown.x)) {
+    const clash = placed.some(
+      (o) => o !== e && !lowered.has(o.plant.id) && o.shown.x <= e.shown.x && e.shown.x - o.shown.x < 1.7 && Math.abs(o.shown.y - e.shown.y) < 0.35,
+    );
+    if (clash) lowered.add(e.plant.id);
+  }
+
+  /** Another pin right below: the name goes above its own pin instead of covering that one. */
+  const pinBelow = (p: Pos) =>
+    [...placed.map((o) => o.shown), ...candidates].some((o) => o.y - p.y >= 0.35 && o.y - p.y < 0.8 && Math.abs(o.x - p.x) < 0.8);
 
   function toRoom(e: React.PointerEvent): Pos {
     const svg = svgRef.current!;
@@ -364,7 +376,7 @@ export function FloorPlanMap({
       </svg>
 
       {/* labels */}
-      <div className="pointer-events-none absolute inset-0 text-xs" aria-hidden="true">
+      <div className="@container pointer-events-none absolute inset-0 text-xs" aria-hidden="true">
         {!compact &&
           plan.furniture
             // a plant standing on it would cover the name
@@ -376,7 +388,7 @@ export function FloorPlanMap({
             ))}
         {!compact &&
           candidates.map((c) => (
-            <span key={c.id} className={`absolute mt-0.5 max-w-28 truncate bg-band px-0.5 text-ink-2 ${align(c.x)}`} style={at(c.x, c.y + 0.2)}>
+            <span key={c.id} className="absolute mt-0.5 max-w-28 truncate bg-band px-0.5 text-ink-2" style={{ ...at(c.x, c.y + 0.2), ...within(c.x) }}>
               {c.label}
             </span>
           ))}
@@ -386,11 +398,12 @@ export function FloorPlanMap({
           // stacked pins: label beside the pin, towards the room's middle
           const stacked = p.y !== pos.y;
           const left = p.x > w / 2;
+          const above = !stacked && pinBelow(p);
           return (
             <span
               key={plant.id}
-              className={`absolute max-w-28 truncate bg-band px-0.5 font-medium text-ink ${stacked ? `-translate-y-1/2 ${left ? "-translate-x-full" : ""}` : `mt-0.5 ${align(p.x)}`}`}
-              style={stacked ? at(p.x + (left ? -0.24 : 0.24), p.y) : { ...at(p.x, p.y + (lit ? 0.33 : 0.2)), maxWidth: labelWidth(p) }}
+              className={`absolute max-w-28 truncate bg-band px-0.5 font-medium text-ink ${stacked ? `-translate-y-1/2 ${left ? "-translate-x-full" : ""}` : above ? "-mt-0.5" : lowered.has(plant.id) ? "mt-0.5 @max-md:mt-5" : "mt-0.5"}`}
+              style={stacked ? at(p.x + (left ? -0.24 : 0.24), p.y) : { ...at(p.x, p.y + (lit ? 0.33 : 0.2) * (above ? -1 : 1)), ...within(p.x), translate: above ? "0 -100%" : undefined }}
             >
               {plant.name}
             </span>
@@ -496,13 +509,14 @@ function PlantTooltip({
  */
 function PlantMark({ status, r }: { status: PlantSummary["status"]; r: number }) {
   const s = STATUS[status];
-  const stroke = status === "water_soon" ? "var(--m-ink)" : "var(--m-surface)";
+  // orange alone is too weak on the light floor (2.8:1), so the square gets an ink edge
+  const stroke = status === "water_soon" || status === "water_now" ? "var(--m-ink)" : "var(--m-surface)";
   const move = { transition: "all 200ms var(--m-ease)" };
   if (status === "no_data") return <circle r={r * 0.65} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.045" />;
   return (
     <>
       {status === "water_now" ? (
-        <rect x={-r} y={-r} width={2 * r} height={2 * r} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.045" />
+        <rect x={-r} y={-r} width={2 * r} height={2 * r} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.03" />
       ) : (
         <circle r={r} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.045" />
       )}
