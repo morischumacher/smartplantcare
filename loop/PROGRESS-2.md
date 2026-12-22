@@ -12,7 +12,7 @@
 | B1 check-look CSS + Klassen | erfüllt | `tools/check-look.ts` (Homebase, unverändert) + `tools/check-look-app.mjs` (aus Cookbook, Selbsttest); erster Lauf 37 Funde (rot), danach 0; in `make check-design` |
 | B2 bestehende Tests grün | offen | |
 | C1 Rahmen (Kopf, Reiter, Seitenleiste) | läuft | `layout.tsx` (m-page m-app, luftig), `nav.tsx` (m-head, m-nav, m-side__more), Wortmarke im Fuß; Tab-Leiste unten entfernt |
-| C2 Übersicht | offen | |
+| C2 Übersicht | läuft | `page.tsx`: m-section, m-list/m-item, water_now = `.m-now`, Hinweise als `.m-agent`; `plant-card.tsx` = m-item mit Feuchte in Mono; Bild fehlt |
 | C3 Pflanze | offen | |
 | C4 Räume + Grundriss | offen | |
 | C5 Arten, neue Pflanze, Pflanzen-Einstellungen | offen | |

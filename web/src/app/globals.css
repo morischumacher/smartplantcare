@@ -442,3 +442,15 @@ textarea.input {
   height: 0;
   border-top: var(--m-line) dashed var(--m-chart-compare);
 }
+
+/* Feuchte vorn in der Pflanzenzeile: Zahl in Mono, Einheit klein (components/plant-card.tsx). */
+.pc-moist {
+  font: var(--m-t-metric);
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+.pc-moist__unit {
+  font: var(--m-t-small);
+  color: var(--m-ink-2);
+  margin-left: var(--m-s1);
+}

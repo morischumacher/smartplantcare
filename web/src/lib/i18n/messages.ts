@@ -85,6 +85,9 @@ const de = {
   },
   home: {
     title: "Deine Pflanzen",
+    agent: "Dein Pflanzen-Assistent",
+    thirstyLabel: "Heute gießen",
+    routineLabel: "Gießroutine",
     countOne: "1 Pflanze",
     countMany: "{n} Pflanzen",
     readings: "Messwerte {when}",
@@ -747,6 +750,9 @@ const en: Shape<Messages> = {
   },
   home: {
     title: "Your plants",
+    agent: "Your plant assistant",
+    thirstyLabel: "Water today",
+    routineLabel: "Watering routine",
     countOne: "1 plant",
     countMany: "{n} plants",
     readings: "readings {when}",

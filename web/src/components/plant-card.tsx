@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronIcon } from "@/components/icons";
-import { STATUS, lightCategory, num } from "@/lib/format";
+import { lightCategory, num } from "@/lib/format";
 import { plantTodos } from "@/lib/todos";
 import type { PlantSummary } from "@/lib/types";
 import { NAV_FORWARD } from "@/components/page-transition";
@@ -10,7 +9,7 @@ import { useLocale, useMessages } from "@/lib/i18n/client";
 import { fmt } from "@/lib/i18n/locale";
 import { StatusLabel } from "@/components/labels";
 
-// One plant as a list row (like iOS Settings): moisture badge, name, the most important thing to do.
+// One plant as a list row (.m-item): moisture in mono, name, the most important thing to do; water_now = orange mark.
 // Rows are short so a whole room fits on one phone screen.
 
 const ORDER = { water_now: 0, water_soon: 1, ok: 2, no_data: 3 };
@@ -25,7 +24,6 @@ export function PlantRow({ plant }: { plant: PlantSummary }) {
   const m = useMessages();
   const todo = plantTodos(plant, locale).find((t) => t.level !== "info");
   const light = lightCategory(plant.light_peak_7d);
-  const s = STATUS[plant.status];
   const values = [light && m.light[light.key], plant.temperature != null && `${num(plant.temperature, 1, locale)} °C`];
   // "✓ Gerade gegossen" is good news, not a task: keep the values after it
   const detail = (
@@ -39,43 +37,34 @@ export function PlantRow({ plant }: { plant: PlantSummary }) {
     .join(" · ");
   const species = plant.species && plant.species !== plant.name ? plant.species : null;
 
+  const urgent = plant.status === "water_now";
   return (
-    <Link href={`/plants/${plant.id}`} transitionTypes={NAV_FORWARD} className="row group flex items-center gap-3 px-4 py-3 hover:bg-paper active:bg-band">
+    <Link href={`/plants/${plant.id}`} transitionTypes={NAV_FORWARD} className="m-item">
       <span
-        className="flex size-12 shrink-0 flex-col items-center justify-center rounded-full border-[3px] tabular-nums"
-        style={{ borderColor: s.fill }}
+        className="pc-moist"
         aria-label={fmt(m.todo.moistureAria, { value: num(plant.moisture, 0, locale), status: m.status[plant.status] })}
       >
-        <span className="text-sm leading-none font-semibold">{plant.moisture == null ? "–" : num(plant.moisture, 0, locale)}</span>
-        <span className="text-xs leading-none text-ink-2">%</span>
+        {plant.moisture == null ? "–" : num(plant.moisture, 0, locale)}
+        <span className="pc-moist__unit">%</span>
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2">
-          <span className="max-w-full shrink-0 truncate font-medium group-hover:text-ink">{plant.name}</span>
-          {species && <span className="min-w-0 truncate text-xs text-ink-2 italic">{species}</span>}
+      <span className="min-w-0">
+        <span className="m-item__title truncate">
+          {plant.name}
+          {species && <span className="m-item__text inline italic"> · {species}</span>}
         </span>
-        <span
-          className={`block truncate text-sm ${
-            todo?.level === "urgent"
-              ? "font-medium text-signal-text"
-              : todo?.level === "done"
-                ? "font-medium text-ink"
-                : todo
-                  ? "text-ink-2"
-                  : "text-ink-2"
-          }`}
-        >
+        <span className={`m-item__text truncate ${todo?.level === "urgent" || todo?.level === "done" ? "font-semibold text-ink" : ""}`}>
+          {urgent && <span className="m-now mr-2">{m.status.water_now}</span>}
           {detail || <StatusLabel status={plant.status} />}
         </span>
       </span>
-      <ChevronIcon className="size-4 shrink-0 text-control" />
+      <span className="m-item__go" aria-hidden="true">›</span>
     </Link>
   );
 }
 
 export function PlantList({ plants, onHover }: { plants: PlantSummary[]; onHover?: (id: string | null) => void }) {
   return (
-    <ul className="card divide-y divide-band overflow-hidden">
+    <ul className="m-list">
       {byUrgency(plants).map((p) => (
         <li
           key={p.id}

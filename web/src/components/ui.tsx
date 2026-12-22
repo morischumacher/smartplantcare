@@ -34,5 +34,9 @@ export function MoistureBar({ value, min, max, status }: { value: number | null;
 
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-control p-8 text-sm text-ink-2">{children}</div>;
+  return (
+    <div className="m-empty">
+      <p className="m-empty__text">{children}</p>
+    </div>
+  );
 }
