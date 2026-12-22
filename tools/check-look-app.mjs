@@ -67,10 +67,10 @@ export function checkLine(code) {
     // One gutter (--m-gutter, 1.25 rem = px-5): a page container or a full-bleed row with px-4/-mx-4 is 4 px off.
     if (/\bcontainer mx-auto\b/.test(code) && /(?<![\w:-])px-4(?![\w-])/.test(code)) hits.push('abstand');
     if (/(?<![\w:-])-mx-4(?![\w-])/.test(code)) hits.push('abstand');
-    for (const m of code.matchAll(/(?<=[\s"'`])((?:[a-z0-9-]+:)*)([a-z][a-z0-9-/.[\]]*)(?=[\s"'`])/g)) {
+    for (const m of code.matchAll(/(?<=[\s"'`])((?:[a-z0-9-]+:)*)([a-z][a-z0-9-/.[\]]*)!?(?=[\s"'`])/g)) {
         const cls = m[2];
-        if (/^(drop-)?shadow(-(sm|md|lg|xl|2xl|inner))?$/.test(cls)) hits.push('schatten');
-        if (/^bg-gradient-/.test(cls)) hits.push('verlauf');
+        if (/^((drop|inset|text)-)?shadow(-(2xs|xs|sm|md|lg|xl|2xl|inner))?$/.test(cls)) hits.push('schatten');
+        if (/^bg-(gradient|linear|radial|conic)(-|$)/.test(cls)) hits.push('verlauf');
         if (cls === 'text-center') hits.push('zentriert');
         // Tailwind's own palette is not in the config any more; a class naming it yields no colour at all.
         if (PALETTE.test(cls)) hits.push('farbe');
@@ -78,6 +78,9 @@ export function checkLine(code) {
     // SVG in JSX: literal colours, gradients and shadow filters (grew in floor-plan.tsx unseen until Loop 2, It. 2).
     if (/\b(fill|stroke|stopColor|floodColor)=(\{)?["'](#|rgb|hsl|white|black)/.test(code)) hits.push('farbe');
     if (/var\(--[\w-]+,\s*(#|rgb|hsl)/.test(code)) hits.push('farbe');
+    // Any quoted value with a literal colour (objects, ternaries, borders), and variants like [&>*]:border-stone-100.
+    if (/["'`][^"'`]*(?<![\w&/#-])#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})(?![\w-])[^"'`]*["'`]/i.test(code)) hits.push('farbe');
+    for (const m of code.matchAll(/\]:((?:[a-z0-9-]+:)*)([a-z][a-z0-9-/]*)/g)) if (PALETTE.test(m[2])) hits.push('farbe');
     if (/<(linear|radial)Gradient\b/.test(code)) hits.push('verlauf');
     if (/<feDropShadow\b/.test(code)) hits.push('schatten');
     // Pills: round is only for small dots of a fixed size (`size-…`), never for buttons or badges.
@@ -140,6 +143,16 @@ export const SELF_TEST = [
     ['<div className="-mx-4 flex gap-2">', 'abstand'],
     ['<div className="bg-black/[0.04] text-gray-500">', 'farbe'],
     ['<circle r={1} stroke="white" />', 'farbe'],
+    ['<div className="bg-linear-to-b from-paper">', 'verlauf'],
+    ['<div className="bg-radial from-paper">', 'verlauf'],
+    ['<div className="shadow-xs">', 'schatten'],
+    ['<div className="inset-shadow-sm">', 'schatten'],
+    ['<div className="text-shadow-md">', 'schatten'],
+    ['  water_now: { fill: "#c25637" },', 'farbe'],
+    ['<path stroke={x ? "#fff" : "#000"} />', 'farbe'],
+    ["<div style={{ border: '1px solid #ccc' }}>", 'farbe'],
+    ['<div className="bg-stone-50! p-2">', 'farbe'],
+    ['<ul className="[&>*]:border-stone-100">', 'farbe'],
     ['stroke="var(--halo-text, #ecfdf5)"', 'farbe'],
     ['<radialGradient id="x">', 'verlauf'],
     ['<feDropShadow dx="0" />', 'schatten'],

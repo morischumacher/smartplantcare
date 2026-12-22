@@ -7,6 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Moisture, light and watering advice for your houseplants",
     start_url: "/",
     display: "standalone",
+    // look-ok: Manifest kennt keine CSS-Variablen; Wert = --m-paper
     background_color: "#fbfbf9",
     theme_color: "#fbfbf9",
     lang: "de",

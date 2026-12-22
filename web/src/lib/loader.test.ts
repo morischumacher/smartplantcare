@@ -28,3 +28,8 @@ test("Lader erscheint erst nach --pc-loader-delay", () => {
   const css = read("src/app/globals.css");
   assert.match(css, /\.pc-loader\s*\{[^}]*animation:[^;}]*var\(--pc-loader-delay\)/);
 });
+
+test("bei reduzierter Bewegung steht der Lader still (System)", () => {
+  const css = read("vendor/mos-design/momacher.css");
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^@]*\.m-loading \.m-dot\s*\{\s*animation: none/);
+});

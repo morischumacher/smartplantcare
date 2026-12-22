@@ -50,10 +50,9 @@ export function PlantRow({ plant }: { plant: PlantSummary }) {
       <span className="min-w-0">
         <span className="m-item__title truncate">{plant.name}</span>
         {species && <span className="m-item__text truncate italic">{species}</span>}
-        <span className={`m-item__text truncate ${todo?.level === "urgent" || todo?.level === "done" ? "font-semibold text-ink" : ""}`}>
+        <span className={`m-item__text ${todo?.level === "urgent" || todo?.level === "done" ? "font-semibold text-ink" : ""}`}>
           {urgent && <span className="m-now mr-2">{m.status.water_now}</span>}
           {plant.status === "ok" && <span className="pc-ok-mark" aria-hidden="true" />}
-          {plant.status === "ok" && todo && todo.level !== "done" && `${m.status.ok} · `}
           {detail || <StatusLabel status={plant.status} />}
         </span>
       </span>

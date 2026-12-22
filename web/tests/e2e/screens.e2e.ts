@@ -40,6 +40,7 @@ for (const [name, path] of PAGES) {
     await context.addCookies([{ name: "lang", value: "de", url: baseURL! }]);
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto(path, { waitUntil: "networkidle" });
+    await expect(page.locator("[data-error-page]")).toHaveCount(0);
     await page.screenshot({ path: `screens/${info.project.name}-de-dunkel-${name}.png`, fullPage: true });
   });
   test(`Bild de 1440 ${name}`, async ({ page, context, baseURL }, info) => {
@@ -47,6 +48,7 @@ for (const [name, path] of PAGES) {
     await context.addCookies([{ name: "lang", value: "de", url: baseURL! }]);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(path, { waitUntil: "networkidle" });
+    await expect(page.locator("[data-error-page]")).toHaveCount(0);
     await page.screenshot({ path: `screens/1440-de-${name}.png`, fullPage: true });
   });
 }

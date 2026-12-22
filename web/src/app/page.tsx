@@ -35,7 +35,10 @@ async function Overview() {
   // when the data is from, rather than when the page was built: the gateway may have stopped sending
   const lastSeen = sensors.map((x) => x.last_seen_at).filter((t): t is string => !!t).sort().at(-1);
   const silent = silentSensors(sensors);
-  const thirsty = plants.filter((p) => p.status === "water_now" || p.status === "water_soon");
+  // orange only for "now"; plants that are due soon follow in their own list with a plain button
+  const groups = (["water_now", "water_soon"] as const)
+    .map((status) => ({ status, plants: plants.filter((p) => p.status === status) }))
+    .filter((g) => g.plants.length > 0);
 
   return (
     <div className="pc-page">
@@ -45,7 +48,7 @@ async function Overview() {
           {plants.length === 1 ? h.countOne : fmt(h.countMany, { n: plants.length })}
           {lastSeen && ` · ${fmt(h.readings, { when: relTime(lastSeen, undefined, locale) })}`}
         </p>
-        <div className="m-actions">
+        <div className="m-actions max-sm:hidden">
           <Link href="/plants/new" transitionTypes={NAV_FORWARD} className="m-btn">
             <PlusIcon className="size-4" aria-hidden="true" /> {h.add}
           </Link>
@@ -75,39 +78,39 @@ async function Overview() {
         </section>
       )}
 
-      {thirsty.length > 0 && (
-        <section className="m-section" aria-labelledby="thirsty">
-          <h2 id="thirsty" className="m-label">
-            <span>{thirsty.length === 1 ? h.thirstyOne : fmt(h.thirstyMany, { n: thirsty.length })}</span>
-          </h2>
-          <ul className="m-list">
-            {thirsty.map((p) => (
-              <li key={p.id} className="flex items-center gap-3">
-                <Link href={`/plants/${p.id}`} transitionTypes={NAV_FORWARD} className="m-item m-item--text min-w-0 flex-1">
-                  <span className="min-w-0">
-                    <span className="m-item__title truncate">{p.name}</span>
-                    <span className="m-item__text">
-                      {p.status === "water_now" && <span className="m-now">{h.thirstyLabel}</span>}{" "}
-                      {num(p.moisture, 0, locale)} % ·{" "}
-                      {p.status === "water_now"
-                        ? p.recommended_ml
-                          ? fmt(h.nowMl, { ml: num(p.recommended_ml, 0, locale) })
-                          : h.now
-                        : p.next_watering_at
-                          ? relTime(p.next_watering_at, undefined, locale)
-                          : h.soon}
+      {groups.map(({ status, plants: due }) => {
+        const urgent = status === "water_now";
+        return (
+          <section key={status} className="m-section" aria-labelledby={status}>
+            <h2 id={status} className={urgent ? "m-heading" : "m-label"}>
+              {urgent ? (due.length === 1 ? h.thirstyOne : fmt(h.thirstyMany, { n: due.length })) : <span>{h.soonTitle}</span>}
+            </h2>
+            <ul className="m-list">
+              {due.map((p) => (
+                <li key={p.id} className="flex items-center gap-3">
+                  <Link href={`/plants/${p.id}`} transitionTypes={NAV_FORWARD} className="m-item m-item--text min-w-0 flex-1">
+                    <span className="min-w-0">
+                      <span className="m-item__title break-words">{p.name}</span>
+                      <span className="m-item__text flex flex-wrap items-baseline gap-x-2">
+                        {urgent && <span className="m-now">{h.thirstyLabel}</span>}
+                        <span>
+                          {num(p.moisture, 0, locale)}{"\u00a0"}%
+                          {!urgent && ` · ${p.next_watering_at ? relTime(p.next_watering_at, undefined, locale) : h.soon}`}
+                          {urgent && !p.recommended_ml && ` · ${h.now}`}
+                        </span>
+                      </span>
                     </span>
-                  </span>
-                  {!p.recommended_ml && <span className="m-item__go" aria-hidden="true">›</span>}
-                </Link>
-                {p.recommended_ml ? <QuickWater plantId={p.id} ml={p.recommended_ml} /> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                    {!p.recommended_ml && <span className="m-item__go" aria-hidden="true">›</span>}
+                  </Link>
+                  {p.recommended_ml ? <QuickWater plantId={p.id} ml={p.recommended_ml} now={urgent} /> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
 
-      {summary.routine?.next_day && thirsty.length === 0 && (
+      {summary.routine?.next_day && groups.length === 0 && (
         <section className="m-section" aria-labelledby="routine">
           <h2 id="routine" className="m-label">
             <span>{h.routineLabel}</span>
@@ -135,6 +138,15 @@ async function Overview() {
       {summary.rooms.filter((r) => r.plants.length > 0 || r.id).map((room) => (
         <RoomSection key={room.id ?? "none"} room={room} h={h} locale={locale} />
       ))}
+
+      {/* phones: adding is rare, so it follows the lists instead of pushing them down */}
+      <section className="m-section sm:hidden">
+        <div className="m-actions">
+          <Link href="/plants/new" transitionTypes={NAV_FORWARD} className="m-btn">
+            <PlusIcon className="size-4" aria-hidden="true" /> {h.add}
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

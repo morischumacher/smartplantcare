@@ -62,6 +62,14 @@ test("ohne Anmeldung: Server-Action-POST auf / wird umgeleitet", async () => {
   assert.ok([302, 303, 307, 308].includes(res.status), `Status ${res.status}`);
 });
 
+test("Schriften laden ohne Anmeldung (sonst Login in Ersatzschrift)", async () => {
+  for (const f of readdirSync("public/fonts").filter((n) => n.endsWith(".woff2"))) {
+    const res = await fetch(`${BASE}/fonts/${f}`, { redirect: "manual" });
+    assert.equal(res.status, 200, f);
+    assert.match(res.headers.get("content-type"), /font\/woff2/);
+  }
+});
+
 test("/login ist ohne Anmeldung erreichbar", async () => {
   const res = await fetch(`${BASE}/login`, { redirect: "manual" });
   assert.equal(res.status, 200);

@@ -42,7 +42,7 @@ async function Room({ params }: Pick<PageProps<"/rooms/[id]">, "params">) {
   const urls = await signedUrls(room.scan_path ? [...paths, room.scan_path] : paths);
 
   return (
-    // Found-but-not-added plants and the plant list come first on phones; the floor plan and its setup tools follow.
+    // The plants come first (who needs water?), then found-but-not-added ones, then the floor plan with its setup tools.
     <div className="flex flex-col gap-5">
       <div>
         <p className="hidden text-sm text-ink-2 sm:block"><Link href="/" transitionTypes={NAV_BACK} className="hover:underline">{M.plant.overview}</Link></p>
@@ -58,15 +58,15 @@ async function Room({ params }: Pick<PageProps<"/rooms/[id]">, "params">) {
           </p>
         )}
       </div>
-      <CandidateList candidates={candidates} species={species} />
       {plants.length > 0 && (
-        <section className="space-y-3 lg:order-last">
+        <section className="space-y-3">
           <h2 className="h2">{M.pages.roomPlants}</h2>
           <PlantList plants={plants} />
         </section>
       )}
+      <CandidateList candidates={candidates} species={species} />
       <section className="space-y-5">
-        <h2 className="h2 lg:hidden">{M.mapEditor.floorPlanTitle}</h2>
+        <h2 className="h2">{M.mapEditor.floorPlanTitle}</h2>
         <RoomMapEditor
           roomId={id}
           plan={room.floor_plan as FloorPlan | null}

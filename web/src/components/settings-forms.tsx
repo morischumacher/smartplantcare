@@ -44,7 +44,7 @@ export function RoomForm({
         </select>
       </label>
       <div className="col-span-2 flex gap-2 sm:col-span-1">
-        <button className="btn" disabled={pending}>{room ? t.save : t.create}</button>
+        <button className={room ? "btn" : "btn-ghost"} disabled={pending}>{room ? t.save : t.create}</button>
         {room && (
           <ConfirmButton
             disabled={deleting}
@@ -67,12 +67,12 @@ export function SensorForm({ sensor, rooms }: { sensor: { id: string; name: stri
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="id" value={sensor.id} />
-      <label className="min-w-40 flex-1">
+      <label className="w-full sm:w-auto sm:min-w-40 sm:flex-1">
         <span className="label">{t.name}</span>
         <input className="input" name="name" defaultValue={sensor.name ?? ""} placeholder={sensor.mac} />
       </label>
       {sensor.type === "hygrometer" && (
-        <label className="min-w-40 flex-1">
+        <label className="w-full sm:w-auto sm:min-w-40 sm:flex-1">
           <span className="label">{t.room}</span>
           <select className="input" name="room_id" defaultValue={sensor.room_id ?? ""}>
             <option value="">–</option>
@@ -146,7 +146,7 @@ export function WateringDaysForm({ days }: { days: number[] }) {
           return (
             <label
               key={day}
-              className={`flex pc-chip cursor-pointer has-[:focus-visible]:outline-2 ${on ? "pc-chip--on" : ""}`}
+              className={`flex pc-chip cursor-pointer ${on ? "pc-chip--on" : ""}`}
             >
               <input
                 type="checkbox"

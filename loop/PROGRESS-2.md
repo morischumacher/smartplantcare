@@ -19,10 +19,10 @@
 | C6 Einstellungen, Login, Fehler | erfüllt | alle Unterseiten, Login (ein oranger Knopf: Passkey), 404, Fehlerseite |
 | C7 Zustände leer/lädt/Fehler | erfüllt | leer `.m-empty`, lädt `.m-loading`, Fehlerseite `.m-empty` mit Knöpfen, Formularfehler `.m-field__error` |
 | D1 Bilder angesehen + Moritz gezeigt | erfüllt | Bilder an Moritz geschickt (2026-12-22); Auftrag „mach alles“ ⇒ nicht auf Antwort gewartet |
-| D2 UI-Prüfer 0 Blocker | offen | |
-| D3 Code-Prüfer 0 kritisch | offen | |
+| D2 UI-Prüfer 0 Blocker | läuft | Runde 1: 1 Blocker, 14 wichtig, 5 klein – siehe Prüfer-Runden |
+| D3 Code-Prüfer 0 kritisch | läuft | Runde 1: 1 kritisch, 13 wichtig – alle behoben |
 | D4 Abnahme iPhone | offen | |
-| E1 Homebase Datenschutz Passkeys | offen | |
+| E1 Homebase Datenschutz Passkeys | läuft | Homebase-Branch `claude/pensive-johnson-ienh7k`: Passkeys in EN + DE, Fund Cookbook in `docs/aufgaben.md`; PR offen |
 
 ## Iterationen
 
@@ -55,6 +55,16 @@
 - Lokales Supabase läuft in der Cloud-Sitzung mit `dockerd`; die Edge-Function-Pakete müssen vorab in den Deno-Cache.
 
 ## Prüfer-Runden
+- **UI Runde 1:** 1 Blocker (Schrift im Grundriss überlagert und skaliert), 14 wichtig, 5 klein. Behoben: Beschriftung im
+  Grundriss als HTML fester Größe; „jetzt“ und „bald dran“ getrennt (nur „jetzt“ orange); Tagebuch und Protokoll unter die
+  Graphen; Zeilen ohne Kürzung; Raumseite Pflanzen zuerst; Heizung ohne Orange; Tabelle, Zahlenformat, Sensoren
+  zugeklappt, Archiv immer sichtbar. **Bewusst offen:** KI-Texte und Artennamen kommen deutsch aus der Datenbank (Backend
+  tabu); Messwert oben (letzter Wert) und Graph (Stundenmittel) unterscheiden sich; Rückweg-Zeile je Seite verschieden.
+- **Code Runde 1:** 1 kritisch (Tages-Etiketten im Graph standen bis 20 % neben dem richtigen Tag), 13 wichtig. Behoben mit
+  Tests: `lib/chart-days.ts` (Mitternacht Wien, Zeitumstellung), Schriften ohne Anmeldung (`proxy.ts`, Server-Test),
+  Browser-Fehler im E2E, Zustand im Grundriss auch als Form, schärferer Look-Prüfer, Fokus, Meldungen brechen um.
+- **Vorschlag Homebase:** `.m-chart__x` verteilt Etiketten gleichmäßig – falsch, wenn die Zeitachse nicht an einer
+  Tagesgrenze beginnt; Etiketten nach Zeit setzen. Coach prüfen.
 | Runde | Befunde | davon Blocker/kritisch | Frage |
 |---|---|---|---|
 

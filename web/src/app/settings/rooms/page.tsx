@@ -36,7 +36,7 @@ async function Rooms() {
         </div>
       ))}
       <div className="py-4">
-        <p className="mb-2 text-sm font-medium">{(await getMessages()).pages.newRoom}</p>
+        <h2 className="m-heading mb-3">{(await getMessages()).pages.newRoom}</h2>
         <RoomForm hygrometers={hygrometers} />
       </div>
     </div>

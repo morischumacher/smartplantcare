@@ -49,7 +49,7 @@ async function Sensors() {
           <div key={s.id} className="space-y-2 py-4">
             <div className="flex items-baseline justify-between gap-3">
               <p className="font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : t.soilSensor)}</p>
-              <p className={`shrink-0 text-xs ${silent.has(s.id) ? "font-medium text-ink-2" : "text-ink-2"}`}>
+              <p className={`shrink-0 text-xs ${silent.has(s.id) ? "pc-tag pc-tag--warn font-semibold" : "text-ink-2"}`}>
                 {s.last_seen_at ? fmt(t.lastSeen, { when: relTime(s.last_seen_at, undefined, locale) }) : t.never}
               </p>
             </div>
@@ -58,7 +58,7 @@ async function Sensors() {
                 {plant ? (
                   <>{t.inPlant} <Link href={`/plants/${plant.plant_id}`} transitionTypes={NAV_FORWARD} className="font-medium text-ink hover:underline">{plantName(plant.plants)}</Link></>
                 ) : (
-                  <span className="text-ink-2">{t.unassigned}</span>
+                  <span className="font-semibold">{t.unassigned}</span>
                 )}
               </p>
             )}
@@ -68,7 +68,11 @@ async function Sensors() {
               {s.last_battery !== null && <span>{fmt(t.battery, { value: s.last_battery })}</span>}
               {s.last_rssi !== null && <span>{fmt(t.signal, { value: s.last_rssi })}</span>}
             </p>
-            <SensorForm sensor={s} rooms={rooms} />
+            {/* closed once it has a name; a new sensor opens so it can be named right away */}
+            <details open={!s.name}>
+              <summary className="tap cursor-pointer text-sm underline underline-offset-4">{t.edit}</summary>
+              <div className="pt-2 pb-1"><SensorForm sensor={s} rooms={rooms} /></div>
+            </details>
           </div>
         );
       })}

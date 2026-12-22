@@ -108,7 +108,7 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
                 ))}
               </ul>
             )}
-            <dl className="space-y-2 py-2 text-xs">
+            <dl className="space-y-2 py-2 text-sm">
               <div><dt className="font-medium">{t.watering}</dt><dd className="text-ink-2">{a.watering_assessment}</dd></div>
               <div><dt className="font-medium">{t.light}</dt><dd className="text-ink-2">{a.light_assessment}</dd></div>
               <div><dt className="font-medium">{t.sinceLast}</dt><dd className="text-ink-2">{a.growth_vs_previous}</dd></div>

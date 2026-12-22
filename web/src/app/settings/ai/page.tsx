@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const DAYS = 30;
-const fmtN = (locale: Locale) => (v: number) => v.toLocaleString(locale === "en" ? "en-GB" : "de-AT");
+const fmtN = (locale: Locale) => (v: number) => v.toLocaleString(locale === "en" ? "en-GB" : "de-DE");
 
 export default async function AiCostPage() {
   const t = (await getMessages()).aiPage;
@@ -46,7 +46,7 @@ async function Usage() {
             <Tile label={t.cost} value={usd(s.costUsd)} hint={t.costHint} />
           </div>
           <div className="overflow-x-auto">
-            <table className="m-table">
+            <table className="m-table pc-table">
               <thead>
                 <tr>
                   <th scope="col">{t.fn}</th>
@@ -123,7 +123,7 @@ async function Usage() {
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="card py-4">
+    <div className="border-t border-rule py-4">
       <p className="text-xs text-ink-2">{label}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
       {hint && <p className="mt-1 text-xs text-ink-2">{hint}</p>}

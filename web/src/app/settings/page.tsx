@@ -106,14 +106,12 @@ async function Menu() {
           title={t.aiCosts}
           detail={ai.calls ? fmt(t.aiCalls, { n: ai.calls, cost: usd(ai.costUsd) }) : t.aiNone}
         />
-        {archived.length > 0 && (
-          <SettingsRow
-            href="/settings/archive"
-            icon={<ArchiveIcon className="size-5" />}
-            title={t.archive}
-            detail={archived.length === 1 ? t.archivedOne : fmt(t.archivedMany, { n: archived.length })}
-          />
-        )}
+        <SettingsRow
+          href="/settings/archive"
+          icon={<ArchiveIcon className="size-5" />}
+          title={t.archive}
+          detail={archived.length === 0 ? t.archiveEmpty : archived.length === 1 ? t.archivedOne : fmt(t.archivedMany, { n: archived.length })}
+        />
       </div>
     </div>
   );

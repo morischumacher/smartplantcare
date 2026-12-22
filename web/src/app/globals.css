@@ -408,6 +408,10 @@ textarea.input {
   padding: 0;
   cursor: pointer;
 }
+.pc-head-action {
+  min-width: var(--m-target);
+  justify-content: flex-end; /* Text bleibt bündig mit dem Rand, die Tippfläche wächst nach links */
+}
 .pc-head-action:hover,
 .pc-side-link:hover {
   color: var(--m-ink);
@@ -526,11 +530,13 @@ a.m-btn,
   white-space: nowrap;
 }
 .pc-tag--ok,
-.pc-tag--warn {
+.pc-tag--warn,
+.pc-tag--open {
   color: var(--m-ink);
 }
 .pc-tag--ok::before,
-.pc-tag--warn::before {
+.pc-tag--warn::before,
+.pc-tag--open::before {
   content: "";
   width: var(--m-dot);
   height: var(--m-dot);
@@ -538,6 +544,12 @@ a.m-btn,
 }
 .pc-tag--warn::before {
   background: var(--m-orange);
+}
+/* noch unsicher: leeres Quadrat – Orange bleibt „jetzt handeln“ */
+.pc-tag--open::before {
+  background: none;
+  border: var(--m-line) solid var(--m-ink);
+  box-sizing: border-box;
 }
 
 /* Auswahl-Knopf (Menge, Wochentag, Höhe): Umriss, gewählt = Tinte. */
@@ -562,6 +574,31 @@ a.m-btn,
   color: var(--m-paper);
 }
 
+.pc-chip:has(:focus-visible) {
+  outline: var(--m-line) solid var(--m-focus);
+  outline-offset: var(--m-line);
+}
+
+/* Meldung nach dem Speichern: kann ein ganzer Satz sein, also umbrechen. */
+.pc-ok--text {
+  white-space: normal;
+  align-items: baseline;
+}
+
+/* Tages-Etiketten stehen am Tagesbeginn auf der Zeitachse (das System verteilt sie sonst nur gleichmäßig). */
+.pc-chart-x {
+  display: block;
+}
+.pc-chart-x > div {
+  position: relative;
+  height: 1.3em;
+}
+.pc-chart-x span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
 /* Liste am Ende eines Abschnitts: die Abschnittslinie genügt. */
 .m-section .m-list > li:last-child {
   border-bottom: 0;
@@ -572,4 +609,20 @@ a.m-btn,
 }
 .pc-main > .pc-foot {
   margin-top: var(--m-s6);
+}
+
+/* Tabelle mit Zahlen: Spalten klar getrennt, auch am Telefon. */
+.pc-table :is(th, td) + :is(th, td) {
+  padding-left: var(--m-s3);
+}
+.pc-table td {
+  font-size: var(--text-sm);
+}
+@media (min-width: 40rem) {
+  .pc-table td {
+    font-size: inherit;
+  }
+}
+.pc-table .m-num {
+  white-space: nowrap;
 }

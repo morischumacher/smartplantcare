@@ -132,13 +132,14 @@ export function FloorPlanMap({
   const outline = plan.outline.length >= 3 ? plan.outline : [[0, 0], [w, 0], [w, d], [0, d]];
   const centre = { x: w / 2, y: d / 2 };
   const vb = { x: -PAD, y: -PAD, w: w + 2 * PAD, h: d + 2 * PAD };
-  const fontSize = Math.max(0.13, Math.min(0.2, Math.max(w, d) / 28));
-  /** Keeps a label under a pin inside the map: near the left or right edge it is aligned to that side. */
-  const labelAt = (x: number, text: string, size: number) => {
-    const half = text.length * size * 0.3;
-    if (x + half > w + PAD - 0.05) return { textAnchor: "end" as const, x: 0.17 };
-    if (x - half < -PAD + 0.05) return { textAnchor: "start" as const, x: -0.17 };
-    return { textAnchor: "middle" as const };
+  /** Text sits as HTML over the drawing: fixed size on every screen, and pushed inwards near the walls. */
+  const at = (x: number, y: number) => ({ left: `${((x - vb.x) / vb.w) * 100}%`, top: `${((y - vb.y) / vb.h) * 100}%` });
+  const align = (x: number) => (x < w * 0.08 ? "-translate-x-3" : x > w * 0.92 ? "-translate-x-full ml-3" : "-translate-x-1/2");
+
+  /** Room for a label until the next pin on the same height, so neighbours never cover each other. */
+  const labelWidth = (p: Pos) => {
+    const near = placed.map((o) => o.shown).filter((o) => o !== p && Math.abs(o.y - p.y) < 0.35).map((o) => Math.abs(o.x - p.x));
+    return near.length ? `${(Math.max(0.3, Math.min(...near)) / vb.w) * 100}%` : undefined;
   };
 
   const placed = spread(
@@ -219,7 +220,6 @@ export function FloorPlanMap({
         {/* furniture */}
         {plan.furniture.map((f, i) => {
           const isSel = selected?.kind === "furniture" && selected.index === i;
-          const size = Math.min(fontSize, (f.w / Math.max(f.label.length, 3)) * 1.7, f.h * 0.6);
           return (
             <g
               key={`f${i}`}
@@ -235,30 +235,6 @@ export function FloorPlanMap({
                 className={`fill-rule ${isSel ? "stroke-ink" : "stroke-control"}`}
                 strokeWidth={isSel ? 0.05 : 0.015}
               />
-              {!compact && (
-                <text
-                  x={f.x + f.w / 2}
-                  y={f.y + f.h / 2}
-                  fontSize={size}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  className="pointer-events-none fill-ink-2"
-                >
-                  {f.label}
-                </text>
-              )}
-              {!compact && f.height_m ? (
-                <text
-                  x={f.x + f.w / 2}
-                  y={f.y + f.h / 2 + size * 1.1}
-                  fontSize={size * 0.75}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  className="pointer-events-none fill-ink-3"
-                >
-                  {fmt(t.furnitureHeight, { h: num(f.height_m, 1, locale) })}
-                </text>
-              ) : null}
             </g>
           );
         })}
@@ -303,7 +279,7 @@ export function FloorPlanMap({
                   y1={a.y + n.y * o}
                   x2={b.x + n.x * o}
                   y2={b.y + n.y * o}
-                  className="stroke-signal"
+                  className="stroke-ink-3"
                   strokeWidth="0.12"
                   strokeLinecap="round"
                 />
@@ -312,7 +288,7 @@ export function FloorPlanMap({
                   y1={a.y + n.y * o}
                   x2={b.x + n.x * o}
                   y2={b.y + n.y * o}
-                  className="stroke-tint"
+                  className="stroke-band"
                   strokeWidth="0.12"
                   strokeDasharray="0.02 0.06"
                 />
@@ -345,40 +321,23 @@ export function FloorPlanMap({
           <g key={c.id} transform={`translate(${c.x} ${c.y})`} className="pointer-events-none">
             <circle r={0.17} className="fill-surface/80 stroke-ink-2" strokeWidth="0.03" strokeDasharray="0.06 0.04" />
             <text fontSize={0.2} textAnchor="middle" dominantBaseline="central" className="fill-ink-2 font-medium">?</text>
-            {!compact && (
-              <text
-                y={0.17 + fontSize * 0.95}
-                fontSize={fontSize * 0.85}
-                {...labelAt(c.x, c.label, fontSize * 0.85)}
-                className="fill-ink-2"
-                style={{ paintOrder: "stroke" }}
-                stroke="var(--m-band)"
-                strokeWidth={fontSize * 0.25}
-              >
-                {c.label}
-              </text>
-            )}
           </g>
         ))}
 
         {/* plants */}
-        {placed.map(({ plant, pos, shown: at }) => {
+        {placed.map(({ plant, pos, shown: spot }) => {
           const light = lightCategory(plant.light_peak_7d);
           const r = 0.17;
           const lit = highlight === plant.id;
           const isActive = lit || shown === plant.id || (selected?.kind === "plant" && selected.id === plant.id);
           const lifted = dragging === plant.id;
-          const stacked = at.y !== pos.y;
-          const height = heightLabel(pos.h, locale);
-          const label = height ? `${plant.name} · ${height}` : plant.name;
-          // stacked pins: label beside the pin, towards the room's middle
-          const side = at.x > w / 2 ? { textAnchor: "end" as const, x: -(r + 0.07) } : { textAnchor: "start" as const, x: r + 0.07 };
+          const stacked = spot.y !== pos.y;
           return (
             <g
               key={plant.id}
               // CSS transform (user units) so a released pin glides to its spot; while dragging it tracks 1:1
               style={{
-                transform: `translate(${at.x}px, ${at.y}px)`,
+                transform: `translate(${spot.x}px, ${spot.y}px)`,
                 transition: lifted ? "opacity 200ms" : "transform 380ms var(--m-ease), opacity 200ms",
               }}
               opacity={highlight && !lit ? 0.35 : 1}
@@ -394,43 +353,50 @@ export function FloorPlanMap({
               }}
             >
               {stacked && (
-                <line x1={0} y1={0} x2={0} y2={pos.y - at.y} className="pointer-events-none stroke-ink-3" strokeWidth="0.015" strokeDasharray="0.04 0.03" />
+                <line x1={0} y1={0} x2={0} y2={pos.y - spot.y} className="pointer-events-none stroke-ink-3" strokeWidth="0.015" strokeDasharray="0.04 0.03" />
               )}
               {light && <circle r={0.22 + light.level * 0.13} fill="none" className="pointer-events-none stroke-ink-3" strokeWidth="0.02" strokeDasharray="0.05 0.05" />}
               {lit && <circle r={r * 1.9} fill="none" className="pointer-events-none stroke-ink" strokeWidth="0.035" />}
-              <circle
-                r={lifted ? r * 1.35 : lit ? r * 1.35 : isActive ? r * 1.15 : r}
-                style={{ transition: "r 200ms var(--m-ease)" }}
-                fill={STATUS[plant.status].fill}
-                stroke={plant.status === "water_soon" ? "var(--m-ink)" : "var(--m-surface)"}
-                strokeWidth="0.045"
-              />
-              <path
-                d="M-0.07 0.06c0-0.08 0.05-0.13 0.14-0.14-0.01 0.09-0.06 0.14-0.14 0.14Zm0 0 0.07-0.07"
-                fill="none"
-                stroke={STATUS[plant.status].line}
-                strokeWidth="0.022"
-                strokeLinecap="round"
-                className="pointer-events-none"
-              />
-              {(!compact || lit) && (
-                <text
-                  y={stacked ? fontSize * 0.35 : (lit ? r * 1.9 : r) + fontSize * 0.95}
-                  fontSize={fontSize}
-                  {...(stacked ? side : labelAt(at.x, label, fontSize))}
-                  className="pointer-events-none fill-ink font-medium"
-                  style={{ paintOrder: "stroke" }}
-                  stroke="var(--m-band)"
-                  strokeWidth={fontSize * 0.25}
-                >
-                  {plant.name}
-                  {height && <tspan className="fill-ink-2 font-normal"> · {height}</tspan>}
-                </text>
-              )}
+              <PlantMark status={plant.status} r={lifted || lit ? r * 1.35 : isActive ? r * 1.15 : r} />
             </g>
           );
         })}
       </svg>
+
+      {/* labels */}
+      <div className="pointer-events-none absolute inset-0 text-xs" aria-hidden="true">
+        {!compact &&
+          plan.furniture
+            // a plant standing on it would cover the name
+            .filter((f) => !placed.some(({ shown: p }) => p.x >= f.x - 0.2 && p.x <= f.x + f.w + 0.2 && p.y >= f.y - 0.3 && p.y <= f.y + f.h + 0.2))
+            .map((f, i) => (
+              <span key={i} className="absolute max-w-24 -translate-1/2 truncate text-ink-2" style={at(f.x + f.w / 2, f.y + f.h / 2)}>
+                {f.label}
+              </span>
+            ))}
+        {!compact &&
+          candidates.map((c) => (
+            <span key={c.id} className={`absolute mt-0.5 max-w-28 truncate bg-band px-0.5 text-ink-2 ${align(c.x)}`} style={at(c.x, c.y + 0.2)}>
+              {c.label}
+            </span>
+          ))}
+        {placed.map(({ plant, pos, shown: p }) => {
+          const lit = highlight === plant.id;
+          if (compact && !lit) return null;
+          // stacked pins: label beside the pin, towards the room's middle
+          const stacked = p.y !== pos.y;
+          const left = p.x > w / 2;
+          return (
+            <span
+              key={plant.id}
+              className={`absolute max-w-28 truncate bg-band px-0.5 font-medium text-ink ${stacked ? `-translate-y-1/2 ${left ? "-translate-x-full" : ""}` : `mt-0.5 ${align(p.x)}`}`}
+              style={stacked ? at(p.x + (left ? -0.24 : 0.24), p.y) : { ...at(p.x, p.y + (lit ? 0.33 : 0.2)), maxWidth: labelWidth(p) }}
+            >
+              {plant.name}
+            </span>
+          );
+        })}
+      </div>
 
       {shownEntry && !editable && (
         <PlantTooltip
@@ -524,6 +490,34 @@ function PlantTooltip({
   );
 }
 
+/**
+ * A plant's state by shape as well as colour (red-green blindness): square = water now, ring = soon, disc = fine,
+ * small grey dot = no data.
+ */
+function PlantMark({ status, r }: { status: PlantSummary["status"]; r: number }) {
+  const s = STATUS[status];
+  const stroke = status === "water_soon" ? "var(--m-ink)" : "var(--m-surface)";
+  const move = { transition: "all 200ms var(--m-ease)" };
+  if (status === "no_data") return <circle r={r * 0.65} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.045" />;
+  return (
+    <>
+      {status === "water_now" ? (
+        <rect x={-r} y={-r} width={2 * r} height={2 * r} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.045" />
+      ) : (
+        <circle r={r} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.045" />
+      )}
+      <path
+        d="M-0.07 0.06c0-0.08 0.05-0.13 0.14-0.14-0.01 0.09-0.06 0.14-0.14 0.14Zm0 0 0.07-0.07"
+        fill="none"
+        stroke={s.line}
+        strokeWidth="0.022"
+        strokeLinecap="round"
+        className="pointer-events-none"
+      />
+    </>
+  );
+}
+
 /** Legend explaining map symbols. */
 export function MapLegend() {
   const t = useMessages().floorPlan;
@@ -531,11 +525,11 @@ export function MapLegend() {
     <div className="m-legend">
       {(["water_now", "water_soon", "ok", "no_data"] as const).map((s) => (
         <span key={s} className="flex items-center gap-1.5">
-          <span className={`size-2.5 rounded-full ${STATUS[s].dot}`} /> <StatusLabel status={s} />
+          <span className={`${s === "no_data" ? "size-1.5" : "size-2.5"} ${s === "water_now" ? "" : "rounded-full"} ${STATUS[s].dot}`} /> <StatusLabel status={s} />
         </span>
       ))}
       <span className="flex items-center gap-1.5"><span className="h-1 w-4 bg-ink-2" /> {t.window}</span>
-      <span className="flex items-center gap-1.5"><span className="h-1 w-4 bg-signal" /> {t.heaterLegend}</span>
+      <span className="flex items-center gap-1.5"><span className="h-1.5 w-4 border-x-4 border-double border-ink-3" /> {t.heaterLegend}</span>
       <span className="flex items-center gap-1.5"><span className="size-3 rounded-full border border-dashed border-ink-3" /> {t.lightLegend}</span>
     </div>
   );

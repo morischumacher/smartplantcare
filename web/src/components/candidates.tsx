@@ -17,7 +17,7 @@ import { useMessages } from "@/lib/i18n/client";
 const CONFIDENCE = {
   high: { key: "high", cls: "pc-tag--ok" },
   medium: { key: "medium", cls: "" },
-  low: { key: "low", cls: "pc-tag--warn" },
+  low: { key: "low", cls: "pc-tag--open" },
 } as const;
 
 /** Widens the AI's box by half its size – its coordinates are approximate, better show some context. */
@@ -200,7 +200,7 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
         <button className="btn-ghost" disabled={step !== null} onClick={() => input.current?.click()}>
           <CameraIcon className="size-4" /> {t.closeup}
         </button>
-        <button className="btn-danger ml-auto" disabled={step !== null} onClick={() => run("…", () => dismissCandidate(c.id))}>
+        <button className="btn-danger" disabled={step !== null} onClick={() => run("…", () => dismissCandidate(c.id))}>
           {t.dismiss}
         </button>
       </div>

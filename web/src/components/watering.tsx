@@ -64,7 +64,7 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
         </span>
       </label>
       <details className="text-sm text-ink-2">
-        <summary className="tap cursor-pointer">{m.water.otherTime}</summary>
+        <summary className="tap cursor-pointer underline underline-offset-4">{m.water.otherTime}</summary>
         <input type="datetime-local" className="input mt-2" value={when} onChange={(e) => setWhen(e.target.value)} />
       </details>
       <FormStatus state={state} />
@@ -167,7 +167,7 @@ export function WateringHistory({ items }: { items: { id: string; ts: string; am
 }
 
 /** One tap from the overview: log the recommended amount now. */
-export function QuickWater({ plantId, ml }: { plantId: string; ml: number }) {
+export function QuickWater({ plantId, ml, now = true }: { plantId: string; ml: number; now?: boolean }) {
   const m = useMessages();
   const locale = useLocale();
   const [pending, start] = useTransition();
@@ -177,7 +177,7 @@ export function QuickWater({ plantId, ml }: { plantId: string; ml: number }) {
   return (
     <button
       type="button"
-      className="btn shrink-0"
+      className={`${now ? "btn" : "btn-ghost"} shrink-0`}
       disabled={pending}
       title={error ?? undefined}
       onClick={() =>

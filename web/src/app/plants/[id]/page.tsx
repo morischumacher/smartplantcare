@@ -65,15 +65,15 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
   // background facts: beside the chart on large screens, at the very end on phones
   const about = (
     <>
-      <section className="m-section" aria-labelledby="learned">
-        <h2 id="learned" className="m-label">
+      <section className="m-section" aria-label={t.learnedTitle}>
+        <h2 className="m-label">
           <span>{t.learnedTitle}</span>
         </h2>
         <dl className="m-rows">
           <Row label={t.mlPerPoint}>{s.learning.ml_per_point ? `${num(s.learning.ml_per_point, 0, locale)} ml` : "–"}</Row>
           <Row label={t.dryRate}>{s.learning.dry_rate_per_day ? fmt(t.perDay, { value: num(s.learning.dry_rate_per_day, 1, locale) }) : "–"}</Row>
           <Row label={t.basis}>{t.source[s.learning.source]}</Row>
-          <Row label={t.certainty}>{fmt(t.samples, { confidence: t.confidence[s.learning.confidence], n: s.learning.samples })}</Row>
+          <Row label={t.certainty}>{fmt(s.learning.samples === 1 ? t.samplesOne : t.samples, { confidence: t.confidence[s.learning.confidence], n: s.learning.samples })}</Row>
           {pot && (
             <Row label={t.pot}>
               {[pot.volume_l && `${num(pot.volume_l, 1, locale)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm, 0, locale)} cm`, M.soil[pot.soil_type as keyof Messages["soil"]]]
@@ -182,33 +182,62 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
       )}
 
       <div className="grid gap-x-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section className="m-section" aria-labelledby="history">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="history" className="m-label">
-              <span>{t.history}</span>
-            </h2>
-            <div className="flex gap-4">
-              {[7, 30].map((d) => (
-                <Link
-                  key={d}
-                  href={`/plants/${id}${d === 30 ? "?days=30" : ""}`}
-                  scroll={false}
-                  aria-current={d === days ? "true" : undefined}
-                  className={`tap m-label m-label--plain ${d === days ? "text-ink underline underline-offset-4" : ""}`}
-                >
-                  {fmt(t.days, { n: d })}
-                </Link>
-              ))}
+        {/* large screens: chart, diary and log in one column so the space beside the facts is used */}
+        <div className="min-w-0">
+          <section className="m-section" aria-labelledby="history">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="history" className="m-label">
+                <span>{t.history}</span>
+              </h2>
+              <div className="flex gap-4">
+                {[7, 30].map((d) => (
+                  <Link
+                    key={d}
+                    href={`/plants/${id}${d === 30 ? "?days=30" : ""}`}
+                    scroll={false}
+                    aria-current={d === days ? "true" : undefined}
+                    className={`tap m-label m-label--plain ${d === days ? "text-ink underline underline-offset-4" : ""}`}
+                  >
+                    {fmt(t.days, { n: d })}
+                  </Link>
+                ))}
+              </div>
             </div>
+            <SensorCharts
+              data={hourly}
+              target={s.target}
+              days={days}
+              now={now}
+              waterings={waterings.filter((w) => new Date(w.ts).getTime() >= since)}
+            />
+          </section>
+
+        <section className="m-section" aria-labelledby="diary">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="diary" className="m-label">
+              <span>{t.diary}</span>
+            </h2>
+            <PhotoUpload plantId={id} reason={s.photo_request?.reason ?? null} />
           </div>
-          <SensorCharts
-            data={hourly}
-            target={s.target}
-            days={days}
-            now={now}
-            waterings={waterings.filter((w) => new Date(w.ts).getTime() >= since)}
-          />
+          {s.photo_request && (
+            <div className="m-agent m-agent--inline">
+              <p className="m-agent__who">
+                <span className="m-dot" aria-hidden="true" />
+                {M.home.agent}
+              </p>
+              <p className="m-agent__text">{photoRequestText(s.photo_request, locale)}</p>
+            </div>
+          )}
+          <PhotoTimeline key={photos[0]?.id ?? "none"} photos={photos} />
         </section>
+
+        <section className="m-section lg:border-b-0" aria-labelledby="log">
+          <h2 id="log" className="m-label">
+            <span>{t.log}</span>
+          </h2>
+          <WateringHistory items={waterings} />
+        </section>
+        </div>
 
         <div className="order-first lg:order-none">
           {hints.length > 0 && (
@@ -255,32 +284,6 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
           <div className="hidden lg:block">{about}</div>
         </div>
       </div>
-
-      <section className="m-section" aria-labelledby="diary">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="diary" className="m-label">
-            <span>{t.diary}</span>
-          </h2>
-          <PhotoUpload plantId={id} reason={s.photo_request?.reason ?? null} />
-        </div>
-        {s.photo_request && (
-          <div className="m-agent m-agent--inline">
-            <p className="m-agent__who">
-              <span className="m-dot" aria-hidden="true" />
-              {M.home.agent}
-            </p>
-            <p className="m-agent__text">{photoRequestText(s.photo_request, locale)}</p>
-          </div>
-        )}
-        <PhotoTimeline key={photos[0]?.id ?? "none"} photos={photos} />
-      </section>
-
-      <section className="m-section border-b-rule lg:border-b-0" aria-labelledby="log">
-        <h2 id="log" className="m-label">
-          <span>{t.log}</span>
-        </h2>
-        <WateringHistory items={waterings} />
-      </section>
 
       <div className="pc-page lg:hidden">{about}</div>
     </div>
