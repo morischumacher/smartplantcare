@@ -30,6 +30,8 @@ const de = {
     submit: "Anmelden",
     submitting: "Anmelden …",
     failed: "E-Mail oder Passwort falsch.",
+    mos: "Mit Mo’s Konto anmelden",
+    mosFailed: "Anmeldung mit Mo’s Konto hat nicht geklappt. Nimm den Passkey oder das Passwort.",
   },
   notFound: {
     title: "Nicht gefunden",
@@ -701,6 +703,8 @@ const en: Shape<Messages> = {
     submit: "Sign in",
     submitting: "Signing in …",
     failed: "Wrong email or password.",
+    mos: "Sign in with Mo’s account",
+    mosFailed: "Signing in with Mo’s account didn't work. Use the passkey or the password.",
   },
   notFound: {
     title: "Not found",

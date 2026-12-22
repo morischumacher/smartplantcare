@@ -27,7 +27,8 @@ export default defineConfig({
     command: `npx next start -p ${PORT} -H 127.0.0.1`,
     url: `http://127.0.0.1:${PORT}/login`,
     reuseExistingServer: false,
-    env: { TZ: "UTC" }, // wie auf Vercel; der Browser läuft in Wien, so fallen Zeitzonen-Fehler auf
+    // MOS_LOGIN: Login-Seite mit zentraler Anmeldung prüfen (Bilder, axe). TZ wie auf Vercel; der Browser läuft in Wien, so fallen Zeitzonen-Fehler auf
+    env: { TZ: "UTC", MOS_LOGIN: "1" },
     timeout: 60_000,
   },
 });
