@@ -5,8 +5,8 @@ import type { ActionResult } from "@/app/actions";
 
 export function FormStatus({ state }: { state: ActionResult | null }) {
   if (!state) return null;
-  if (!state.ok) return <p role="alert" className="text-sm text-rose-600">{state.error}</p>;
-  return state.message ? <p className="text-sm text-emerald-700 dark:text-emerald-400">{state.message}</p> : null;
+  if (!state.ok) return <p role="alert" className="m-field__error">{state.error}</p>;
+  return state.message ? <p role="status" className="pc-ok pc-ok--text">{state.message}</p> : null;
 }
 
 // Like useActionState with <form action>, but the form is only reset after a successful save.

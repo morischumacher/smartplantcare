@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SensorForm, UnignoreSensor } from "@/components/settings-forms";
+import { SensorDetails, SensorForm, UnignoreSensor } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
 import { Empty } from "@/components/ui";
 import { Loader } from "@/components/loader";
@@ -20,7 +20,7 @@ export default async function SensorsPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="max-w-2xl space-y-5">
         <SettingsHeader title={m.sensorsPage.title}>
           {m.sensorsPage.intro}
         </SettingsHeader>
@@ -42,33 +42,35 @@ async function Sensors() {
   if (sensors.length === 0) return <Empty>{t.empty}</Empty>;
   const silent = new Set(silentSensors(sensors).map((s) => s.id));
   return (
-    <div className="card divide-y divide-stone-100 dark:divide-stone-800">
+    <div className="card divide-y divide-band">
       {sensors.map((s) => {
         const plant = s.plant_sensors[0];
         return (
-          <div key={s.id} className="space-y-2 p-4">
+          <div key={s.id} className="space-y-2 py-4">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : "Bodensensor")}</p>
-              <p className={`shrink-0 text-xs ${silent.has(s.id) ? "font-medium text-amber-700 dark:text-amber-300" : "text-stone-500"}`}>
+              <p className="font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : t.soilSensor)}</p>
+              <p className={`shrink-0 text-xs ${silent.has(s.id) ? "pc-tag pc-tag--warn font-semibold" : "text-ink-2"}`}>
                 {s.last_seen_at ? fmt(t.lastSeen, { when: relTime(s.last_seen_at, undefined, locale) }) : t.never}
               </p>
             </div>
             {s.type !== "hygrometer" && (
               <p className="text-sm">
                 {plant ? (
-                  <>{t.inPlant} <Link href={`/plants/${plant.plant_id}`} transitionTypes={NAV_FORWARD} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">{plantName(plant.plants)}</Link></>
+                  <>{t.inPlant} <Link href={`/plants/${plant.plant_id}`} transitionTypes={NAV_FORWARD} className="font-medium text-ink hover:underline">{plantName(plant.plants)}</Link></>
                 ) : (
-                  <span className="text-amber-700 dark:text-amber-300">{t.unassigned}</span>
+                  <span className="font-semibold">{t.unassigned}</span>
                 )}
               </p>
             )}
-            <p className="flex flex-wrap gap-x-3 text-xs text-stone-500">
+            <p className="flex flex-wrap gap-x-3 text-xs text-ink-2">
               <span>{s.type === "hygrometer" ? "Hygrometer" : "Flower Care"}</span>
               <span className="font-mono">{s.mac}</span>
               {s.last_battery !== null && <span>{fmt(t.battery, { value: s.last_battery })}</span>}
               {s.last_rssi !== null && <span>{fmt(t.signal, { value: s.last_rssi })}</span>}
             </p>
-            <SensorForm sensor={s} rooms={rooms} />
+            <SensorDetails startOpen={!s.name} label={t.edit}>
+              <SensorForm sensor={s} rooms={rooms} />
+            </SensorDetails>
           </div>
         );
       })}
@@ -84,14 +86,14 @@ async function Ignored() {
     <section className="space-y-3">
       <div>
         <h2 className="h2">{(await getMessages()).sensorsPage.ignored}</h2>
-        <p className="text-sm text-stone-500">{(await getMessages()).sensorsPage.ignoredText}</p>
+        <p className="text-sm text-ink-2">{(await getMessages()).sensorsPage.ignoredText}</p>
       </div>
-      <ul className="card divide-y divide-stone-100 text-sm dark:divide-stone-800">
+      <ul className="card divide-y divide-band text-sm">
         {ignored.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 p-4">
+          <li key={s.id} className="flex items-center gap-3 py-4">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : "Flower Care")}</span>
-              <span className="block truncate text-xs text-stone-500">
+              <span className="block truncate text-xs text-ink-2">
                 <span className="font-mono">{s.mac}</span> · {fmt(M.sensorsPage.lastSeenAt, { when: relTime(s.last_seen_at, undefined, locale) })}
                 {s.last_rssi !== null && ` · ${s.last_rssi} dBm`}
               </span>

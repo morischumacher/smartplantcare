@@ -1,126 +1,206 @@
 "use client";
 
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceArea,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { dayNoons, dayRanges } from "@/lib/chart-days";
 import type { HourPoint } from "@/lib/types";
+import { fmt } from "@/lib/i18n/locale";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import type { Locale } from "@/lib/i18n/locale";
 
-// Sensor history: moisture with target band and watering markers, temperature, light.
+// Verlauf der Messwerte nach Skill momacher-design §5/§6b: Linien im SVG (viewBox 0–100, non-scaling-stroke),
+// jede Beschriftung als HTML – die Schrift bleibt bei jeder Breite gleich. Eine Reihe in Tinte, Zielbereich als
+// Band, Gießen gestrichelt. Jeder Graph hat eine Textfassung (Tabelle je Tag, M16 F6).
 
 type Props = {
   data: HourPoint[];
   target: { min: number; max: number };
   waterings: { ts: string; amount_ml: number | null }[];
   days: number;
-  /** Server time of the data, used as the chart's right edge. */
+  /** Serverzeit der Daten = rechter Rand des Graphen. */
   now: number;
 };
 
-const tag = (locale: Locale) => (locale === "en" ? "en-GB" : "de-DE");
-const TZ = "Europe/Vienna";
+type Key = "moisture" | "temperature" | "light";
+type Pt = { t: number; v: number };
 
-const tick = (days: number, locale: Locale) => (t: number) =>
+const DAY = 86_400_000;
+const TZ = "Europe/Vienna";
+const tag = (locale: Locale) => (locale === "en" ? "en-GB" : "de-DE");
+
+const dayLabel = (t: number, days: number, locale: Locale) =>
   new Date(t).toLocaleDateString(tag(locale), days <= 7 ? { weekday: "short", timeZone: TZ } : { day: "numeric", month: "numeric", timeZone: TZ });
 
-const tooltipTime = (locale: Locale) => (t: unknown) =>
-  new Date(Number(t)).toLocaleString(tag(locale), { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+/** Linie als SVG-Pfad; Lücken über 3 h unterbrechen die Linie (fehlende Messwerte nicht verbinden). */
+function path(points: Pt[], x: (t: number) => number, y: (v: number) => number): string {
+  let d = "";
+  points.forEach((p, i) => {
+    const gap = i === 0 || p.t - points[i - 1].t > 3 * 3_600_000;
+    d += `${gap ? "M" : "L"}${x(p.t).toFixed(2)} ${y(p.v).toFixed(2)}`;
+  });
+  return d;
+}
 
-const axis = { stroke: "#a5a091", fontSize: 11, tickLine: false, axisLine: false } as const;
-const tooltipStyle = {
-  contentStyle: { borderRadius: 12, border: "1px solid #e3e0d5", fontSize: 12, background: "rgba(255,255,255,0.95)", color: "#1f1e1a" },
-};
+/** Runde Achsen-Grenzen: drei Marken (unten, Mitte, oben). */
+function scale(key: Key, values: number[], target?: { min: number; max: number }): [number, number] {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  if (key === "moisture") return [0, Math.max(60, Math.ceil(Math.max(hi, target?.max ?? 0) / 10) * 10)];
+  if (key === "temperature") return [Math.floor((lo - 2) / 2) * 2, Math.ceil((hi + 2) / 2) * 2];
+  return [0, Math.max(100, Math.ceil(hi / 100) * 100)];
+}
 
-export function SensorCharts({ data, target, waterings, days, now }: Props) {
+function useFormat(key: Key) {
+  const locale = useLocale();
+  return (v: number) => {
+    if (key === "light") return v >= 1000 ? `${(v / 1000).toLocaleString(tag(locale), { maximumFractionDigits: 1 })}k` : `${Math.round(v)}`;
+    return `${Math.round(v * (key === "temperature" ? 10 : 1)) / (key === "temperature" ? 10 : 1)}`.replace(".", locale === "de" ? "," : ".");
+  };
+}
+
+const UNIT: Record<Key, string> = { moisture: "%", temperature: "°C", light: "lx" };
+
+function Chart({
+  name,
+  k,
+  data,
+  domain,
+  days,
+  target,
+  waterings = [],
+}: {
+  name: string;
+  k: Key;
+  data: HourPoint[];
+  domain: [number, number];
+  days: number;
+  target?: { min: number; max: number };
+  waterings?: { ts: string; amount_ml: number | null }[];
+}) {
   const m = useMessages();
   const locale = useLocale();
-  const points = data.map((p) => ({ ...p, t: new Date(p.hour).getTime() }));
-  if (points.length === 0) {
-    return <p className="py-10 text-center text-sm text-stone-500">{m.charts.empty}</p>;
-  }
-  const domain: [number, number] = [now - days * 86_400_000, now];
-  // one tick per day at midnight – otherwise the 7-day view shows every weekday twice
-  const first = new Date(domain[0]);
-  first.setHours(24, 0, 0, 0);
-  const ticks = Array.from({ length: days }, (_, i) => first.getTime() + i * 86_400_000).filter((t) => t <= domain[1]);
-  const x = <XAxis dataKey="t" type="number" scale="time" domain={domain} ticks={ticks} tickFormatter={tick(days, locale)} {...axis} minTickGap={24} />;
+  const f = useFormat(k);
+  const points: Pt[] = data
+    .filter((p) => p[k] !== null)
+    .map((p) => ({ t: new Date(p.hour).getTime(), v: p[k] as number }))
+    .filter((p) => p.t >= domain[0] && p.t <= domain[1]);
+  const [lo, hi] = scale(k, points.length ? points.map((p) => p.v) : [0], target);
+  const x = (t: number) => ((t - domain[0]) / (domain[1] - domain[0])) * 100;
+  const y = (v: number) => 100 - ((v - lo) / (hi - lo || 1)) * 100;
+  const last = points.at(-1);
+  const ticks = [hi, (hi + lo) / 2, lo];
+
+  // Ein Etikett steht in der Mitte seines Tages (Wien): mittags beim Licht-Gipfel, nicht auf der Grenze zum Vortag.
+  // Ganz am Rand fällt es weg, sonst ragte es über den Graphen hinaus.
+  const noons = dayNoons(domain[0], domain[1]);
+  const step = days <= 7 ? 1 : Math.ceil(noons.length / 5);
+  const xLabels = noons.filter((t, i) => i % step === 0 && x(t) > 4 && x(t) < 96);
+  const rows = dayRanges(points, domain[0], domain[1]);
 
   return (
-    <div className="space-y-5">
-      <Panel title={m.charts.moisture} unit="%">
-        <ComposedChart data={points} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-          <defs>
-            <linearGradient id="moist" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#417587" stopOpacity={0.3} />
-              <stop offset="100%" stopColor="#417587" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid vertical={false} stroke="#e3e0d5" strokeOpacity={0.5} />
-          {x}
-          <YAxis domain={[0, (max: number) => Math.max(60, Math.ceil(max / 10) * 10)]} {...axis} />
-          <ReferenceArea y1={target.min} y2={target.max} fill="#348152" fillOpacity={0.08} />
-          <ReferenceLine y={target.min} stroke="#c25637" strokeDasharray="4 4" strokeOpacity={0.6} />
-          {waterings.map((w) => (
-            <ReferenceLine
-              key={w.ts}
-              x={new Date(w.ts).getTime()}
-              stroke="#345e6e"
-              strokeDasharray="2 3"
-              label={{ value: w.amount_ml === null ? m.charts.watered : `${w.amount_ml} ml`, position: "insideTopLeft", fontSize: 10, fill: "#345e6e" }}
-            />
+    <figure className="m-chart pc-target">
+      <figcaption className="m-label">
+        <span>
+          {name} ({UNIT[k]})
+        </span>
+        {last && (
+          <span className="flex items-center gap-2 text-ink" aria-hidden="true">
+            <span className="m-dot" />
+            {f(last.v)}
+          </span>
+        )}
+      </figcaption>
+      <div
+        className="m-chart__plot"
+        role="img"
+        aria-label={fmt(m.charts.summary, { name, days, value: last ? `${f(last.v)} ${UNIT[k]}` : "–" })}
+      >
+        {ticks.map((v) => (
+          <span key={v} className="m-chart__y" style={{ top: `${y(v)}%` }} aria-hidden="true">
+            {f(v)}
+          </span>
+        ))}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          {target && (
+            <rect className="m-chart__zone" x="0" width="100" y={y(Math.min(hi, target.max))} height={Math.max(0, y(target.min) - y(Math.min(hi, target.max)))} />
+          )}
+          {ticks.map((v) => (
+            <line key={v} className="m-chart__grid" x1="0" x2="100" y1={y(v)} y2={y(v)} strokeWidth="1" />
           ))}
-          <Tooltip {...tooltipStyle} labelFormatter={tooltipTime(locale)} formatter={(v) => [`${v} %`, m.charts.moistureShort]} />
-          <Area type="monotone" dataKey="moisture" stroke="#417587" strokeWidth={2} fill="url(#moist)" connectNulls dot={false} />
-        </ComposedChart>
-      </Panel>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Panel title={m.charts.temperature} unit="°C" small>
-          <ComposedChart data={points} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-            <CartesianGrid vertical={false} stroke="#e3e0d5" strokeOpacity={0.5} />
-            {x}
-            <YAxis domain={["dataMin - 2", "dataMax + 2"]} {...axis} allowDecimals={false} />
-            <Tooltip {...tooltipStyle} labelFormatter={tooltipTime(locale)} formatter={(v) => [`${v} °C`, m.charts.temperature]} />
-            <Line type="monotone" dataKey="temperature" stroke="#d5714f" strokeWidth={2} dot={false} connectNulls />
-          </ComposedChart>
-        </Panel>
-        <Panel title={m.charts.light} unit="lx" small>
-          <ComposedChart data={points} margin={{ top: 5, right: 5, bottom: 0, left: -10 }}>
-            <defs>
-              <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#d5a434" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#d5a434" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} stroke="#e3e0d5" strokeOpacity={0.5} />
-            {x}
-            <YAxis {...axis} tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString(tag(locale), { maximumFractionDigits: 1 })}k` : String(v))} />
-            <Tooltip {...tooltipStyle} labelFormatter={tooltipTime(locale)} formatter={(v) => [`${Number(v).toLocaleString(locale === "de" ? "de-DE" : "en-GB")} lx`, m.charts.light]} />
-            <Area type="monotone" dataKey="light" stroke="#d5a434" strokeWidth={1.5} fill="url(#light)" dot={false} connectNulls />
-          </ComposedChart>
-        </Panel>
+          {waterings
+            .map((w) => x(new Date(w.ts).getTime()))
+            .filter((wx) => wx >= 0 && wx <= 100)
+            .map((wx, i) => (
+              <line key={i} className="m-chart__compare" x1={wx} x2={wx} y1="0" y2="100" strokeWidth="1" strokeDasharray="3 3" />
+            ))}
+          {points.length > 0 && <path className="m-chart__line" d={path(points, x, y)} strokeWidth="2" />}
+        </svg>
+        {last && (
+            <span className="m-chart__pin" style={{ left: `calc(var(--m-chart-axis) + (100% - var(--m-chart-axis)) * ${x(last.t) / 100})`, top: `${y(last.v)}%` }} aria-hidden="true" />
+        )}
       </div>
-    </div>
+      <div className="pc-chart-x m-chart__x" aria-hidden="true">
+        <div>
+        {xLabels.map((t) => (
+          <span key={t} style={{ left: `${x(t)}%` }}>{dayLabel(t, days, locale)}</span>
+        ))}
+        </div>
+      </div>
+      {k === "moisture" && (
+        <p className="m-legend">
+          <span>
+            <span className="m-legend__key pc-key-line" aria-hidden="true" />
+            {m.charts.moistureShort}
+          </span>
+          {target && (
+            <span>
+              <span className="m-legend__key pc-key-zone" aria-hidden="true" />
+              {m.charts.target} {target.min}–{target.max} %
+            </span>
+          )}
+          {waterings.length > 0 && (
+            <span>
+              <span className="m-legend__key pc-key-dash" aria-hidden="true" />
+              {m.charts.watered}
+            </span>
+          )}
+        </p>
+      )}
+      <table className="m-sr">
+        <caption>{name}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{m.charts.day}</th>
+            <th scope="col">{m.charts.min}</th>
+            <th scope="col">{m.charts.max}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.start}>
+              <th scope="row">{dayLabel(r.start, 30, locale)}</th>
+              <td>
+                {f(r.min)} {UNIT[k]}
+              </td>
+              <td>
+                {f(r.max)} {UNIT[k]}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
   );
 }
 
-function Panel({ title, unit, small, children }: { title: string; unit: string; small?: boolean; children: React.ReactElement }) {
+export function SensorCharts({ data, target, waterings, days, now }: Props) {
+  const m = useMessages();
+  if (data.length === 0) return <p className="m-empty">{m.charts.empty}</p>;
+  const domain: [number, number] = [now - days * DAY, now];
   return (
-    <div>
-      <h3 className="mb-1 text-xs font-medium text-stone-500">
-        {title} <span className="text-stone-500">({unit})</span>
-      </h3>
-      <div className={small ? "h-36" : "h-56"}>
-        <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>
+    <div className="flex flex-col gap-10">
+      <Chart name={m.charts.moisture} k="moisture" data={data} domain={domain} days={days} target={target} waterings={waterings} />
+      <div className="grid gap-10 sm:grid-cols-2">
+        <Chart name={m.charts.temperature} k="temperature" data={data} domain={domain} days={days} />
+        <Chart name={m.charts.light} k="light" data={data} domain={domain} days={days} />
       </div>
     </div>
   );

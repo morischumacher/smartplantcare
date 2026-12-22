@@ -18,7 +18,7 @@ export function SpeciesImage({ species, className = "" }: { species: Pick<Specie
     // eslint-disable-next-line @next/next/no-img-element
     <img src={species.image_url} alt={species.common_name_de} className={`object-cover ${className}`} loading="lazy" />
   ) : (
-    <div className={`flex items-center justify-center bg-emerald-50 text-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-800 ${className}`}>
+    <div className={`flex items-center justify-center bg-leaf-tint text-leaf ${className}`}>
       <LeafIcon className="size-1/3" />
     </div>
   );
@@ -28,7 +28,7 @@ export function ImageCredit({ species }: { species: Species }) {
   const t = useMessages().speciesUi;
   if (!species.image_url) return null;
   return (
-    <p className="text-[11px] text-stone-500">
+    <p className="text-xs text-ink-2">
       {t.photo}{" "}
       <a href={species.image_source_url ?? "#"} target="_blank" rel="noreferrer" className="underline">
         {species.image_author ?? "Wikimedia Commons"}
@@ -52,26 +52,27 @@ export function SpeciesBrowser({ species }: { species: Species[] }) {
   return (
     <div className="space-y-4">
       {/* one field: search, and when nothing matches, add what was typed as a new species */}
-      <input className="input" type="search" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input" type="search" aria-label={t.search} placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
       {shown.length === 0 && (
-        <div className="card space-y-3 p-4">
-          <p className="text-sm text-stone-500">{fmt(t.notYet, { q })}</p>
+        <div className="card space-y-3 py-4">
+          <p className="text-sm text-ink-2">{fmt(t.notYet, { q })}</p>
           <AddSpecies name={q} />
         </div>
       )}
-      {shown.length > 0 && <ul className="card divide-y divide-stone-100 overflow-hidden dark:divide-stone-800">
+      {shown.length > 0 && <ul className="card divide-y divide-band">
         {shown.map((s) => (
           <li key={s.id}>
-            <Link href={`/species/${s.id}`} transitionTypes={NAV_FORWARD} className="row group flex items-center gap-3 px-4 py-2.5 hover:bg-stone-50 active:bg-stone-100 dark:hover:bg-stone-800/40 dark:active:bg-stone-800">
-              <SpeciesImage species={s} className="size-12 shrink-0 rounded-xl" />
+            <Link href={`/species/${s.id}`} transitionTypes={NAV_FORWARD} className="row flex items-center gap-4 py-3 active:bg-band">
+              <SpeciesImage species={s} className="size-12 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{s.common_name_de}</span>
-                <span className="block truncate text-xs text-stone-500">
-                  <span className="italic">{s.scientific_name}</span> · {t.moisture} {num(s.moisture_min, 0, locale)}–{num(s.moisture_max, 0, locale)} %{s.winter_rest && ` · ${t.winterRest}`}
+                <span className="block truncate font-semibold">{s.common_name_de}</span>
+                <span className="block truncate text-sm text-ink-2 italic">{s.scientific_name}</span>
+                <span className="block text-sm text-ink-2">
+                  {t.moisture} {num(s.moisture_min, 0, locale)}–{num(s.moisture_max, 0, locale)} %{s.winter_rest && ` · ${t.winterRest}`}
                 </span>
               </span>
-              {s.source === "ai" && <span className="shrink-0 rounded bg-violet-100 px-1 text-xs text-violet-700 dark:bg-violet-500/20 dark:text-violet-200">{t.ai}</span>}
-              <ChevronIcon className="size-4 shrink-0 text-stone-300 dark:text-stone-600" />
+              {s.source === "ai" && <span className="pc-tag shrink-0">{t.ai}</span>}
+              <ChevronIcon className="size-4 shrink-0 text-ink-2" />
             </Link>
           </li>
         ))}
@@ -151,7 +152,7 @@ export function SpeciesForm({ species: s }: { species: Species }) {
         {field("winter_moisture_min", t.winterMoisture)}
       </div>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="winter_rest" defaultChecked={s.winter_rest} className="accent-emerald-600" /> {t.winterRestLong}
+        <input type="checkbox" name="winter_rest" defaultChecked={s.winter_rest} className="accent-ink" /> {t.winterRestLong}
       </label>
       <label className="block">
         <span className="label">{t.careNotes}</span>

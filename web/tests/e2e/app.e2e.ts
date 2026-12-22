@@ -31,7 +31,14 @@ async function open(page: Page, path: string) {
   page.on("console", (m) => {
     if (/Content Security Policy|Refused to/.test(m.text())) violations.push(m.text().slice(0, 200));
   });
+  // Server-HTML und Browser müssen dasselbe zeigen (React #418 ff.) – Server rechnet in UTC, der Browser in Wien.
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));
   const res = await page.goto(path, { waitUntil: "networkidle" });
+  expect(errors, "Fehler im Browser").toEqual([]);
+  // Die Fehlerseite (app/error.tsx) antwortet mit 200 und ist selbst barrierefrei: ohne diese Zeile blieben alle
+  // Prüfungen grün, während keine Seite Daten zeigt (Loop 2, It. 2: `summary` lieferte lokal 503).
+  await expect(page.locator("[data-error-page]")).toHaveCount(0);
   return { res, violations };
 }
 

@@ -15,7 +15,7 @@ export default async function RoomsSettingsPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="max-w-2xl space-y-5">
         <SettingsHeader title={m.pages.rooms}>{m.pages.roomsIntro}</SettingsHeader>
         <Suspense fallback={<Loader className="h-64" />}>
           <Rooms />
@@ -29,14 +29,14 @@ async function Rooms() {
   const [rooms, sensors] = await Promise.all([getRooms(), getSensors()]);
   const hygrometers = sensors.filter((s) => s.type === "hygrometer").map((s) => ({ id: s.id, name: s.name ?? s.mac }));
   return (
-    <div className="card divide-y divide-stone-100 dark:divide-stone-800">
+    <div className="card divide-y divide-band">
       {rooms.map((r) => (
-        <div key={r.id} className="p-4">
+        <div key={r.id} className="py-4">
           <RoomForm room={r} hygrometers={hygrometers} hygrometerId={sensors.find((s) => s.type === "hygrometer" && s.room_id === r.id)?.id} />
         </div>
       ))}
-      <div className="bg-stone-50/60 p-4 dark:bg-stone-900/40">
-        <p className="mb-2 text-sm font-medium">{(await getMessages()).pages.newRoom}</p>
+      <div className="py-4">
+        <h2 className="m-heading mb-3">{(await getMessages()).pages.newRoom}</h2>
         <RoomForm hygrometers={hygrometers} />
       </div>
     </div>

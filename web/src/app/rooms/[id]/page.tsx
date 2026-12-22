@@ -42,31 +42,31 @@ async function Room({ params }: Pick<PageProps<"/rooms/[id]">, "params">) {
   const urls = await signedUrls(room.scan_path ? [...paths, room.scan_path] : paths);
 
   return (
-    // Found-but-not-added plants and the plant list come first on phones; the floor plan and its setup tools follow.
+    // The plants come first (who needs water?), then found-but-not-added ones, then the floor plan with its setup tools.
     <div className="flex flex-col gap-5">
       <div>
-        <p className="hidden text-sm text-stone-500 sm:block"><Link href="/" transitionTypes={NAV_BACK} className="hover:underline">{M.plant.overview}</Link></p>
+        <p className="hidden text-sm text-ink-2 sm:block"><Link href="/" transitionTypes={NAV_BACK} className="hover:underline">{M.plant.overview}</Link></p>
         <div className="flex items-start justify-between gap-3">
           <h1>{room.name}</h1>
           <Link href="/settings/rooms" transitionTypes={NAV_FORWARD} className="btn-ghost shrink-0 px-3">{M.plant.edit}</Link>
         </div>
         {climate && (
-          <p className="text-sm text-stone-500">
+          <p className="text-sm text-ink-2">
             {climate.temperature == null && climate.humidity == null
               ? fmt(M.pages.roomNoClimate, { min: climate.target.min, max: climate.target.max })
               : fmt(M.pages.roomClimate, { temp: num(climate.temperature, 1, locale), hum: num(climate.humidity, 0, locale), min: climate.target.min, max: climate.target.max })}
           </p>
         )}
       </div>
-      <CandidateList candidates={candidates} species={species} />
       {plants.length > 0 && (
-        <section className="space-y-3 lg:order-last">
+        <section className="space-y-3">
           <h2 className="h2">{M.pages.roomPlants}</h2>
           <PlantList plants={plants} />
         </section>
       )}
+      <CandidateList candidates={candidates} species={species} />
       <section className="space-y-5">
-        <h2 className="h2 lg:hidden">{M.mapEditor.floorPlanTitle}</h2>
+        <h2 className="h2">{M.mapEditor.floorPlanTitle}</h2>
         <RoomMapEditor
           roomId={id}
           plan={room.floor_plan as FloorPlan | null}

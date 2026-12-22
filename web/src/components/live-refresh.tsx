@@ -129,14 +129,14 @@ function Live() {
     <>
       {pull > 0 && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center" style={{ paddingTop: `calc(env(safe-area-inset-top) + ${pull / 2}px)` }}>
-          <span className="rounded-full bg-white/90 px-3 py-1 text-xs text-stone-500 shadow dark:bg-stone-900/90">
+          <span className="border border-rule bg-surface px-3 py-1 text-xs text-ink-2">
             {pull >= PULL_TRIGGER ? m.live.release : m.live.pull}
           </span>
         </div>
       )}
       {pending && (
         <div className="pointer-events-none fixed inset-x-0 z-50 flex justify-center" style={{ top: "calc(env(safe-area-inset-top) + 0.5rem)" }}>
-          <div className="rounded-full bg-white/90 px-3 py-1 shadow dark:bg-stone-900/90">
+          <div className="border border-rule bg-surface px-3 py-1">
             <Loader inline label={m.live.refreshing} />
           </div>
         </div>
@@ -152,7 +152,7 @@ export function RefreshButton() {
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))}
-      className="tap pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800"
+      className="pc-head-action m-label m-label--plain"
     >
       {m.nav.refresh}
     </button>

@@ -1,38 +1,49 @@
-import { STATUS } from "@/lib/format";
 import type { Status } from "@/lib/types";
 import { StatusLabel } from "@/components/labels";
 import { MoistureSr } from "@/components/labels";
 
+/** Zustand als Text: „jetzt gießen“ mit orangem Quadrat (.m-now), „alles gut“ mit grünem (.pc-ok, Moritz 2026-12-22), sonst Tinte. */
 export function StatusPill({ status }: { status: Status }) {
-  const s = STATUS[status];
+  if (status === "water_now")
+    return (
+      <span className="m-now">
+        <StatusLabel status={status} />
+      </span>
+    );
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${s.pill}`}>
-      <span className={`size-1.5 rounded-full ${s.dot}`} />
+    <span className={status === "ok" ? "pc-ok" : `text-sm whitespace-nowrap ${status === "water_soon" ? "font-semibold text-ink" : "text-ink-2"}`}>
       <StatusLabel status={status} />
     </span>
   );
 }
 
-/** Moisture as a bar on a 0–100 % scale with the target band shaded. */
-export function MoistureBar({ value, min, max, status }: { value: number | null; min: number; max: number; status: Status }) {
+/** Feuchte als Band (.m-band): Skala 0–100 %, Zielbereich getönt, Marke = aktueller Wert. */
+export function MoistureBar({ value, min, max }: { value: number | null; min: number; max: number; status?: Status }) {
+  const pos = value === null ? null : Math.min(100, Math.max(0, value));
   return (
-    <div className="relative h-2 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
-      <div
-        className="absolute inset-y-0 bg-emerald-500/15 dark:bg-emerald-400/15"
-        style={{ left: `${min}%`, width: `${max - min}%` }}
-      />
-      {value !== null && (
-        <div
-          className={`absolute inset-y-0 left-0 rounded-full ${STATUS[status].dot}`}
-          style={{ width: `${Math.min(100, Math.max(2, value))}%` }}
-        />
-      )}
-      <span className="sr-only"><MoistureSr value={value} min={min} max={max} /></span>
+    <div className="pc-target">
+      <div className="m-band" aria-hidden="true">
+        <span className="m-band__track" />
+        <span className="m-band__zone" style={{ left: `${min}%`, width: `${max - min}%` }} />
+        {pos !== null && <span className="m-band__mark" style={{ left: `${pos}%` }} />}
+      </div>
+      <div className="m-band__scale" aria-hidden="true">
+        {min >= 12 && <span className="m-band__tick m-band__tick--start" style={{ left: "0%" }}>0</span>}
+        <span className="m-band__tick" style={{ left: `${min}%` }}>{min}</span>
+        <span className="m-band__tick" style={{ left: `${max}%` }}>{max}</span>
+        {max <= 85 && <span className="m-band__tick m-band__tick--end" style={{ left: "100%" }}>100 %</span>}
+      </div>
+      <span className="m-sr">
+        <MoistureSr value={value} min={min} max={max} />
+      </span>
     </div>
   );
 }
 
-
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500 dark:border-stone-700">{children}</div>;
+  return (
+    <div className="m-empty">
+      <p className="m-empty__text">{children}</p>
+    </div>
+  );
 }

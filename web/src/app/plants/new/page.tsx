@@ -15,9 +15,9 @@ export default async function NewPlantPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl">
+      <div className="max-w-2xl">
         <h1 className="mb-5">{m.pages.newPlant}</h1>
-        <div className="card p-5">
+        <div className="card py-5">
           <Suspense fallback={<Loader className="h-96" />}>
             <Form />
           </Suspense>

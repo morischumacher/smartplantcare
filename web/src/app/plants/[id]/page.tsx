@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SensorCharts } from "@/components/charts";
-import { CameraIcon, DropIcon, SunIcon, ThermoIcon } from "@/components/icons";
 import { PhotoTimeline, PhotoUpload } from "@/components/photos";
 import { MoistureBar, StatusPill } from "@/components/ui";
 import { Loader } from "@/components/loader";
@@ -66,125 +65,142 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
   // background facts: beside the chart on large screens, at the very end on phones
   const about = (
     <>
-    <section className="card p-4 text-sm">
-      <h2 className="mb-2 font-medium">{t.learnedTitle}</h2>
-      <dl className="space-y-1.5">
-        <Row label={t.mlPerPoint}>{s.learning.ml_per_point ? `${num(s.learning.ml_per_point, 0, locale)} ml` : "–"}</Row>
-        <Row label={t.dryRate}>{s.learning.dry_rate_per_day ? fmt(t.perDay, { value: num(s.learning.dry_rate_per_day, 1, locale) }) : "–"}</Row>
-        <Row label={t.basis}>{t.source[s.learning.source]}</Row>
-        <Row label={t.certainty}>{fmt(t.samples, { confidence: t.confidence[s.learning.confidence], n: s.learning.samples })}</Row>
-        {pot && (
-          <Row label={t.pot}>
-            {[pot.volume_l && `${num(pot.volume_l, 1, locale)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm, 0, locale)} cm`, M.soil[pot.soil_type as keyof Messages["soil"]]]
-              .filter(Boolean)
-              .join(" · ")}
-            <span className="block text-xs text-stone-500">{fmt(t.since, { date: date(pot.started_at, locale) })}</span>
-          </Row>
-        )}
-      </dl>
-    </section>
-    {species && (
-      <section className="card overflow-hidden text-sm">
-        <Link href={`/species/${species.id}`} transitionTypes={NAV_FORWARD} className="row flex gap-3 p-4 hover:bg-stone-50 active:bg-stone-100 dark:active:bg-stone-800 dark:hover:bg-stone-800/40">
-          <SpeciesImage species={species} className="size-16 shrink-0 rounded-lg" />
-          <div className="min-w-0">
-            <p className="font-medium">{species.common_name_de}</p>
-            <p className="text-xs text-stone-500 italic">{species.scientific_name}</p>
-            <p className="mt-1 text-xs text-stone-500">
-              {[
-                species.winter_rest && t.winterRest,
-                species.fertilize_every_days && fmt(t.fertilizeEvery, { n: species.fertilize_every_days }),
-                species.toxic_to_pets && t.toxic,
-              ].filter(Boolean).join(" · ")}
-            </p>
-          </div>
-        </Link>
-        {species.care_notes && <p className="border-t border-stone-100 px-4 py-3 dark:border-stone-800">{species.care_notes}</p>}
-        <div className="px-4 pb-3"><ImageCredit species={species} /></div>
+      <section className="m-section" aria-label={t.learnedTitle}>
+        <h2 className="m-heading">{t.learnedTitle}</h2>
+        <dl className="m-rows">
+          <Row label={t.mlPerPoint}>{s.learning.ml_per_point ? `${num(s.learning.ml_per_point, 0, locale)} ml` : "–"}</Row>
+          <Row label={t.dryRate}>{s.learning.dry_rate_per_day ? fmt(t.perDay, { value: num(s.learning.dry_rate_per_day, 1, locale) }) : "–"}</Row>
+          <Row label={t.basis}>{t.source[s.learning.source]}</Row>
+          <Row label={t.certainty}>{fmt(s.learning.samples === 1 ? t.samplesOne : t.samples, { confidence: t.confidence[s.learning.confidence], n: s.learning.samples })}</Row>
+          {pot && (
+            <Row label={t.pot}>
+              {[pot.volume_l && `${num(pot.volume_l, 1, locale)} l`, pot.diameter_cm && `Ø ${num(pot.diameter_cm, 0, locale)} cm`, M.soil[pot.soil_type as keyof Messages["soil"]]]
+                .filter(Boolean)
+                .join(" · ")}
+              <span className="block text-sm text-ink-2">{fmt(t.since, { date: date(pot.started_at, locale) })}</span>
+            </Row>
+          )}
+        </dl>
       </section>
-    )}
-
+      {species && (
+        <section className="m-section" aria-label={species.common_name_de}>
+          <Link href={`/species/${species.id}`} transitionTypes={NAV_FORWARD} className="m-item">
+            <SpeciesImage species={species} className="size-16 shrink-0" />
+            <span className="min-w-0">
+              <span className="m-item__title">{species.common_name_de}</span>
+              <span className="m-item__text italic">{species.scientific_name}</span>
+              <span className="m-item__text">
+                {[
+                  species.winter_rest && t.winterRest,
+                  species.fertilize_every_days && fmt(t.fertilizeEvery, { n: species.fertilize_every_days }),
+                  species.toxic_to_pets && t.toxic,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            </span>
+            <span className="m-item__go" aria-hidden="true">›</span>
+          </Link>
+          {species.care_notes && <p className="max-w-prose">{species.care_notes}</p>}
+          <ImageCredit species={species} />
+        </section>
+      )}
     </>
   );
 
+  const hints = s.hints.filter((h) => h.code !== "confirm_watering");
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        {species && <SpeciesImage species={species} className="size-16 shrink-0 rounded-2xl" />}
-        <div className="min-w-0 flex-1">
-          <p className="hidden text-sm text-stone-500 sm:block">
+    <div className="pc-page">
+      <header className="m-section">
+        <p className="m-label hidden sm:flex">
+          <span>
             <Link href="/" transitionTypes={NAV_BACK} className="hover:underline">{t.overview}</Link>
             {room?.id && <> · <Link href={`/rooms/${room.id}`} transitionTypes={NAV_BACK} className="hover:underline">{room.name}</Link></>}
-          </p>
-          <h1 className="truncate">{plant.name}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <StatusPill status={s.status} />
-            {s.winter && (
-              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-900/40 dark:text-sky-200">
-                {s.winter === "rest" ? t.winterRest : t.winterPause}
-              </span>
-            )}
-            {plant.species && plant.species !== plant.name && <span className="text-sm text-stone-500 italic">{plant.species}</span>}
+          </span>
+        </p>
+        <div className="flex flex-wrap items-start gap-4">
+          {species && <SpeciesImage species={species} className="size-16 shrink-0" />}
+          <div className="min-w-0 flex-1 basis-52">
+            <h1 className="m-title break-words">{plant.name}</h1>
+            <p className="m-sub mt-1 flex flex-wrap items-baseline gap-x-3">
+              <StatusPill status={s.status} />
+              {s.winter && <span>{s.winter === "rest" ? t.winterRest : t.winterPause}</span>}
+              {plant.species && plant.species !== plant.name && <span className="italic">{plant.species}</span>}
+            </p>
           </div>
+          <Link href={`/plants/${id}/settings`} transitionTypes={NAV_FORWARD} className="m-btn shrink-0">{t.edit}</Link>
         </div>
-        <Link href={`/plants/${id}/settings`} transitionTypes={NAV_FORWARD} className="btn-ghost shrink-0 px-3">{t.edit}</Link>
-      </div>
+      </header>
 
-      {s.moisture == null && s.temperature == null ? (
-        <NoReadings t={t} plantId={id} hasSensor={plant.plant_sensors.length > 0} />
-      ) : (
-        <div>
-        <div className="card grid grid-cols-2 overflow-hidden md:grid-cols-4 [&>*]:border-stone-100 dark:[&>*]:border-stone-800 [&>*:nth-child(-n+2)]:border-b md:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(odd)]:border-r md:[&>*:not(:last-child)]:border-r">
-          <Stat icon={<DropIcon className="size-4" />} label={t.moisture} value={`${num(s.moisture, 0, locale)} %`}>
-            <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} status={s.status} />
-            <p className="mt-1 text-xs text-stone-500">{fmt(t.target, { min: s.target.min, max: s.target.max })}</p>
-          </Stat>
-          <Stat icon={<ThermoIcon className="size-4" />} label={t.temperature} value={`${num(s.temperature, 1, locale)} °C`} />
-          <Stat icon={<SunIcon className="size-4" />} label={t.light} value={`${num(s.light, 0, locale)} lx`}>
-            {light && <p className="text-xs text-stone-500">{t.location}: <LightLabel light={light.key} /> <span className="whitespace-nowrap">({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})</span></p>}
-            {s.light_season?.min != null && s.light_peak_7d != null && (
-              <p className="text-xs text-sky-700 dark:text-sky-300">
-                {s.light_peak_7d >= s.light_season.min ? t.winterNormal : t.winterTooDark}
+      <div className="grid gap-x-10 lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {/* large screens: readings, chart, diary and log on the left; hints, watering and facts beside them from the top */}
+        <div className="min-w-0">
+          {s.moisture == null && s.temperature == null ? (
+            <NoReadings t={t} plantId={id} hasSensor={plant.plant_sensors.length > 0} />
+          ) : (
+            <section className="m-section" aria-label={t.moisture}>
+              <div className="m-rows pc-values">
+                <div className="m-row">
+                  <span className="m-row__name">{t.moisture}</span>
+                  <span className="m-row__value">{num(s.moisture, 0, locale)}</span>
+                  <span className="m-row__unit">%</span>
+                  <span className="m-row__status">{fmt(t.target, { min: s.target.min, max: s.target.max })}</span>
+                </div>
+              </div>
+              <div className="max-w-(--m-max)">
+                <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} />
+              </div>
+              <div className="m-rows pc-values">
+                <div className="m-row">
+                  <span className="m-row__name">{t.temperature}</span>
+                  <span className="m-row__value">{num(s.temperature, 1, locale)}</span>
+                  <span className="m-row__unit">°C</span>
+                  <span className="m-row__status" />
+                </div>
+                <div className="m-row">
+                  <span className="m-row__name">{t.light}</span>
+                  <span className="m-row__value">{num(s.light, 0, locale)}</span>
+                  <span className="m-row__unit">lx</span>
+                  <span className={`m-row__status ${s.light_season?.min != null && s.light_peak_7d != null && s.light_peak_7d < s.light_season.min ? "m-row__status--warn" : ""}`}>
+                    {s.light_season?.min != null && s.light_peak_7d != null && (s.light_peak_7d >= s.light_season.min ? t.winterNormal : t.winterTooDark)}
+                  </span>
+                  {light && (
+                    <span className="col-span-full -mt-3 text-sm text-ink-2">
+                      {t.location}: <LightLabel light={light.key} /> ({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})
+                    </span>
+                  )}
+                </div>
+                <div className="m-row">
+                  <span className="m-row__name">{t.fertilizer}</span>
+                  <span className="m-row__value">{num(s.conductivity, 0, locale)}</span>
+                  <span className="m-row__unit">µS/cm</span>
+                  <span className="m-row__status" />
+                </div>
+              </div>
+              {measured && <p className="m-label m-label--plain">{fmt(t.measured, { when: relTime(measured, undefined, locale) })}</p>}
+              {s.winter && <p className="m-sub">{s.winter === "rest" ? t.winterNoteRest : t.winterNotePause}</p>}
+            </section>
+          )}
+        </div>
+
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {hints.length > 0 && (
+            <section className="m-agent" aria-label={M.home.agent}>
+              <p className="m-agent__who">
+                <span className="m-dot" aria-hidden="true" />
+                {M.home.agent}
               </p>
-            )}
-          </Stat>
-          <Stat icon={<span className="text-xs">µS</span>} label={t.fertilizer} value={`${num(s.conductivity, 0, locale)} µS/cm`} />
-        </div>
-          {measured && <p className="mt-1.5 px-1 text-xs text-stone-500">{fmt(t.measured, { when: relTime(measured, undefined, locale) })}</p>}
-          {s.winter && <p className="mt-1 px-1 text-xs text-sky-700 dark:text-sky-300">{s.winter === "rest" ? t.winterNoteRest : t.winterNotePause}</p>}
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section className="card p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-medium">{t.history}</h2>
-            <div className="flex rounded-lg bg-stone-100 p-0.5 text-xs dark:bg-stone-800">
-              {[7, 30].map((d) => (
-                <Link
-                  key={d}
-                  href={`/plants/${id}${d === 30 ? "?days=30" : ""}`}
-                  scroll={false}
-                  className={`rounded-md px-2.5 py-1 ${d === days ? "bg-white shadow-sm dark:bg-stone-700" : "text-stone-500"}`}
-                >
-                  {fmt(t.days, { n: d })}
-                </Link>
+              {hints.map((h) => (
+                <p key={h.code} className={`m-agent__text ${h.severity === "warning" ? "font-semibold" : ""}`}>
+                  {hintText(h, locale)}
+                </p>
               ))}
-            </div>
-          </div>
-          <SensorCharts
-            data={hourly}
-            target={s.target}
-            days={days}
-            now={now}
-            waterings={waterings.filter((w) => new Date(w.ts).getTime() >= since)}
-          />
-        </section>
+            </section>
+          )}
 
-        <div className="order-first space-y-6 lg:order-none">
-          <section className="card p-4">
-            <h2 className="mb-1 font-medium">{t.watering}</h2>
-            <p className="mb-3 text-sm text-stone-500">
+          <section className="m-section" aria-labelledby="watering">
+            <h2 id="watering" className="m-heading">{t.watering}</h2>
+            <p className="m-sub">
               {s.status === "water_now"
                 ? s.recommended_ml ? fmt(t.waterNowMl, { ml: num(s.recommended_ml, 0, locale) }) : t.waterNowEven
                 : s.next_watering_at
@@ -193,52 +209,75 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
                     ? t.noRecommendation
                     : t.inRange}
               {waterings[0] && (
-                <span className="block text-xs">{fmt(t.lastWatered, { when: relTime(waterings[0].ts, undefined, locale) })}{waterings[0].amount_ml !== null && ` · ${num(waterings[0].amount_ml, 0, locale)} ml`}</span>
+                <span className="block text-sm">{fmt(t.lastWatered, { when: relTime(waterings[0].ts, undefined, locale) })}{waterings[0].amount_ml !== null && ` · ${num(waterings[0].amount_ml, 0, locale)} ml`}</span>
               )}
             </p>
             <WateringForm plantId={id} recommended={s.recommended_ml} />
             {s.pending_waterings.length > 0 && (
-              <div className="mt-4">
-                <h3 className="mb-2 text-sm font-medium">{t.confirmDetected}</h3>
+              <div className="mt-3">
+                <h3 className="m-label mb-2">
+                  <span>{t.confirmDetected}</span>
+                </h3>
                 <PendingWaterings plantId={id} pending={s.pending_waterings} mlPerPoint={s.learning.ml_per_point} />
               </div>
             )}
           </section>
 
-          {s.hints.filter((h) => h.code !== "confirm_watering").length > 0 && (
-            <section className="space-y-2">
-              {s.hints.filter((h) => h.code !== "confirm_watering").map((h) => (
-                <div
-                  key={h.code}
-                  className={`rounded-xl p-3 text-sm ${h.severity === "warning" ? "bg-amber-50 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100" : "bg-sky-50 text-sky-900 dark:bg-sky-500/10 dark:text-sky-100"}`}
-                >
-                  {hintText(h, locale)}
-                </div>
-              ))}
-            </section>
-          )}
+          <div className="hidden lg:block">{about}</div>
+        </div>
 
-          <div className="hidden space-y-6 lg:block">{about}</div>
+        <div className="min-w-0 lg:col-start-1">
+          <section className="m-section" aria-labelledby="history">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="history" className="m-heading">{t.history}</h2>
+              <div className="flex gap-4">
+                {[7, 30].map((d) => (
+                  <Link
+                    key={d}
+                    href={`/plants/${id}${d === 30 ? "?days=30" : ""}`}
+                    scroll={false}
+                    aria-current={d === days ? "true" : undefined}
+                    className={`tap m-label m-label--plain ${d === days ? "text-ink underline underline-offset-4" : ""}`}
+                  >
+                    {fmt(t.days, { n: d })}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <SensorCharts
+              data={hourly}
+              target={s.target}
+              days={days}
+              now={now}
+              waterings={waterings.filter((w) => new Date(w.ts).getTime() >= since)}
+            />
+          </section>
+
+        <section className="m-section" aria-labelledby="diary">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="diary" className="m-heading">{t.diary}</h2>
+            <PhotoUpload plantId={id} reason={s.photo_request?.reason ?? null} />
+          </div>
+          {s.photo_request && (
+            <div className="m-agent m-agent--inline">
+              <p className="m-agent__who">
+                <span className="m-dot" aria-hidden="true" />
+                {M.home.agent}
+              </p>
+              <p className="m-agent__text">{photoRequestText(s.photo_request, locale)}</p>
+            </div>
+          )}
+          <PhotoTimeline key={photos[0]?.id ?? "none"} photos={photos} />
+        </section>
+
+        <section className="m-section lg:border-b-0" aria-labelledby="log">
+          <h2 id="log" className="m-heading">{t.log}</h2>
+          <WateringHistory items={waterings} />
+        </section>
         </div>
       </div>
 
-      <section className="card p-4">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 font-medium"><CameraIcon className="size-5" /> {t.diary}</h2>
-          <PhotoUpload plantId={id} reason={s.photo_request?.reason ?? null} />
-        </div>
-        {s.photo_request && (
-          <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100">{photoRequestText(s.photo_request, locale)}</p>
-        )}
-        <PhotoTimeline key={photos[0]?.id ?? "none"} photos={photos} />
-      </section>
-
-      <section className="card p-4">
-        <h2 className="mb-2 font-medium">{t.log}</h2>
-        <WateringHistory items={waterings} />
-      </section>
-
-      <div className="space-y-6 lg:hidden">{about}</div>
+      <div className="pc-page lg:hidden">{about}</div>
     </div>
   );
 }
@@ -246,42 +285,23 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
 // No sensor values yet: say why and what to do, instead of four cards full of dashes.
 function NoReadings({ plantId, hasSensor, t }: { plantId: string; hasSensor: boolean; t: Messages["plant"] }) {
   return (
-    <div className="card flex items-start gap-3 p-4 text-sm">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500 dark:bg-stone-800">
-        <DropIcon className="size-4" />
-      </span>
-      <div className="flex-1">
-        <p className="font-medium">{t.noReadings}</p>
-        <p className="mt-0.5 text-stone-500">
-          {hasSensor
-            ? t.sensorSilent
-            : t.noSensor}
-        </p>
-        {!hasSensor && (
-          <Link href={`/plants/${plantId}/settings`} transitionTypes={NAV_FORWARD} className="mt-2 inline-block font-medium text-emerald-700 hover:underline dark:text-emerald-400">
-            {t.assignSensor}
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Stat({ icon, label, value, children }: { icon: React.ReactNode; label: string; value: string; children?: React.ReactNode }) {
-  return (
-    <div className="p-3.5">
-      <p className="mb-1 flex items-center gap-1.5 text-xs text-stone-500">{icon} {label}</p>
-      <p className="mb-1.5 font-display text-xl tabular-nums">{value}</p>
-      {children}
-    </div>
+    <section className="m-empty">
+      <p className="m-item__title">{t.noReadings}</p>
+      <p className="m-empty__text">{hasSensor ? t.sensorSilent : t.noSensor}</p>
+      {!hasSensor && (
+        <Link href={`/plants/${plantId}/settings`} transitionTypes={NAV_FORWARD} className="m-btn">
+          {t.assignSensor}
+        </Link>
+      )}
+    </section>
   );
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-stone-500">{label}</dt>
-      <dd className="text-right">{children}</dd>
+    <div className="m-row pc-row-text">
+      <dt className="m-row__name text-ink-2">{label}</dt>
+      <dd className="m-row__name text-right">{children}</dd>
     </div>
   );
 }

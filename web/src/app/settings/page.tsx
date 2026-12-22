@@ -21,13 +21,13 @@ export default async function SettingsPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="max-w-2xl space-y-6">
         <h1>{m.settings.title}</h1>
         <Suspense fallback={<Loader className="h-80" />}>
           <Menu />
         </Suspense>
         <PasskeySetup />
-        <form action={signOut} className="sm:hidden">
+        <form action={signOut} className="m-wide-hide">
           <button className="btn-ghost w-full">{m.nav.signOut}</button>
         </form>
       </div>
@@ -59,7 +59,7 @@ async function Menu() {
 
   return (
     <div className="space-y-6">
-      <div className="card divide-y divide-stone-100 overflow-hidden dark:divide-stone-800">
+      <div className="card divide-y divide-band">
         <SettingsRow
           href="/settings/rooms"
           icon={<DoorIcon className="size-5" />}
@@ -106,14 +106,12 @@ async function Menu() {
           title={t.aiCosts}
           detail={ai.calls ? fmt(t.aiCalls, { n: ai.calls, cost: usd(ai.costUsd) }) : t.aiNone}
         />
-        {archived.length > 0 && (
-          <SettingsRow
-            href="/settings/archive"
-            icon={<ArchiveIcon className="size-5" />}
-            title={t.archive}
-            detail={archived.length === 1 ? t.archivedOne : fmt(t.archivedMany, { n: archived.length })}
-          />
-        )}
+        <SettingsRow
+          href="/settings/archive"
+          icon={<ArchiveIcon className="size-5" />}
+          title={t.archive}
+          detail={archived.length === 0 ? t.archiveEmpty : archived.length === 1 ? t.archivedOne : fmt(t.archivedMany, { n: archived.length })}
+        />
       </div>
     </div>
   );

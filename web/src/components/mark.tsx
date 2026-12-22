@@ -1,19 +1,16 @@
-// Zeichen „Blatt“ aus dem gemeinsamen Paket (vendor/mos-design/marks.js, PLAN §5): Creme-Form auf Kachel in der
-// App-Farbe, −14° gekippt, Ringe zum Ankerpunkt. Dekorativ (aria-hidden). Farben aus den Tokens (--mos-app-fill).
-import { MARKS, TILT, detail, ring } from "../../vendor/mos-design/marks.js";
+// Zeichen „Blatt“ aus momacher (vendor/mos-design/momacher-marks.js): weiße Kachel (nicht sensibel), Linie in Tinte,
+// oranges Quadrat oben rechts. Markup nach Skill momacher-design §2. Dekorativ (aria-hidden).
+import { DOT, MARKS, STROKE, TILE_RX } from "../../vendor/mos-design/momacher-marks.js";
 
-export function Mark({ size = 48, className }: { size?: number; className?: string }) {
-  const m = MARKS.plantcare;
-  const det = detail(size, m.rings);
+const SIZE = { s: "m-tile--s", m: "", l: "m-tile--l" } as const;
+
+export function Mark({ size = "s", className = "" }: { size?: keyof typeof SIZE; className?: string }) {
+  const [x, y, a] = DOT;
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-mark="plantcare">
-      <rect width="24" height="24" rx="5.3" fill="var(--mos-app-fill)" />
-      <g transform={`rotate(${TILT} 12 12) translate(12 12) scale(.82) translate(-12 -12)`}>
-        <path d={m.d} fill="var(--mos-cream)" />
-        {det.rings.map((f) => (
-          <path key={f} d={m.d} transform={ring(m.anchor, f)} fill="none" stroke="var(--mos-app-fill)" strokeWidth={det.sw / f} />
-        ))}
-      </g>
+    <svg className={`m-tile ${SIZE[size]} ${className}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-mark="plantcare">
+      <rect className="m-tile__bg" x="0.25" y="0.25" width="23.5" height="23.5" rx={TILE_RX} strokeWidth="0.5" />
+      <path className="m-tile__line" d={MARKS.plantcare.d} strokeWidth={STROKE} strokeLinecap="square" />
+      <rect className="m-tile__dot" x={x} y={y} width={a} height={a} />
     </svg>
   );
 }

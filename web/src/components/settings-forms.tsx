@@ -43,8 +43,8 @@ export function RoomForm({
           {hygrometers.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
         </select>
       </label>
-      <div className="col-span-2 flex gap-1 sm:col-span-1">
-        <button className="btn" disabled={pending}>{room ? t.save : t.create}</button>
+      <div className="col-span-2 flex gap-2 sm:col-span-1">
+        <button className={room ? "btn" : "btn-ghost"} disabled={pending}>{room ? t.save : t.create}</button>
         {room && (
           <ConfirmButton
             disabled={deleting}
@@ -60,6 +60,20 @@ export function RoomForm({
   );
 }
 
+/**
+ * Closed once the sensor has a name; a new one starts open so it can be named right away. The start value is kept:
+ * naming it must not close the form and hide "saved" with it.
+ */
+export function SensorDetails({ startOpen, label, children }: { startOpen: boolean; label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="tap cursor-pointer text-sm underline underline-offset-4">{label}</summary>
+      <div className="pt-2 pb-1">{children}</div>
+    </details>
+  );
+}
+
 export function SensorForm({ sensor, rooms }: { sensor: { id: string; name: string | null; mac: string; type: string; room_id: string | null }; rooms: Option[] }) {
   const [state, onSubmit, pending] = useFormAction(saveSensor);
   const t = useMessages().forms;
@@ -67,12 +81,12 @@ export function SensorForm({ sensor, rooms }: { sensor: { id: string; name: stri
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="id" value={sensor.id} />
-      <label className="min-w-40 flex-1">
+      <label className="w-full sm:w-auto sm:min-w-40 sm:flex-1">
         <span className="label">{t.name}</span>
         <input className="input" name="name" defaultValue={sensor.name ?? ""} placeholder={sensor.mac} />
       </label>
       {sensor.type === "hygrometer" && (
-        <label className="min-w-40 flex-1">
+        <label className="w-full sm:w-auto sm:min-w-40 sm:flex-1">
           <span className="label">{t.room}</span>
           <select className="input" name="room_id" defaultValue={sensor.room_id ?? ""}>
             <option value="">–</option>
@@ -121,7 +135,7 @@ export function DeleteVacation({ id }: { id: string }) {
   const t = useMessages().forms;
   const [pending, start] = useTransition();
   return (
-    <button className="text-xs text-stone-500 hover:text-rose-600" disabled={pending} onClick={() => start(async () => void (await deleteVacation(id)))}>
+    <button className="tap text-sm text-ink-2 underline underline-offset-4 hover:text-danger" disabled={pending} onClick={() => start(async () => void (await deleteVacation(id)))}>
       {t.delete}
     </button>
   );
@@ -146,7 +160,7 @@ export function WateringDaysForm({ days }: { days: number[] }) {
           return (
             <label
               key={day}
-              className={`flex size-11 cursor-pointer items-center justify-center rounded-full text-sm font-medium transition ${on ? "bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950" : "bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700"}`}
+              className={`flex pc-chip cursor-pointer ${on ? "pc-chip--on" : ""}`}
             >
               <input
                 type="checkbox"
@@ -252,13 +266,13 @@ export function SitterList({ text }: { text: string }) {
   const t = useMessages().forms;
   const canShare = useSyncExternalStore(noSubscribe, () => "share" in navigator, () => false);
   return (
-    <details className="group rounded-2xl border border-stone-200 dark:border-stone-800">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between p-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+    <details className="group border-t border-rule-strong">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between py-3 font-semibold [&::-webkit-details-marker]:hidden">
         {t.sitter}
-        <span className="text-xs font-normal text-stone-500 group-open:hidden">{t.show}</span>
+        <span className="text-xs font-normal text-ink-2 group-open:hidden">{t.show}</span>
       </summary>
-      <div className="space-y-3 border-t border-stone-200 p-3 dark:border-stone-800">
-        <pre className="font-sans text-sm whitespace-pre-wrap text-stone-700 dark:text-stone-300">{text}</pre>
+      <div className="space-y-3 py-3">
+        <pre className="font-sans text-sm whitespace-pre-wrap text-ink">{text}</pre>
         <div className="flex gap-2">
           {canShare && (
             <button type="button" className="btn" onClick={() => navigator.share({ text }).catch(() => {})}>

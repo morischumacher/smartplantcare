@@ -20,13 +20,13 @@ test("die Kopie im Repo ist unverändert", () => {
 
 test("geänderte Token-Datei ⇒ Lock passt nicht", () => {
   const dir = copy();
-  appendFileSync(join(dir, "tokens.css"), "\n:root { --mos-bg: #fff; }\n");
+  appendFileSync(join(dir, "momacher.css"), "\n:root { --m-paper: #fff; }\n");
   assert.match(checkDesign(dir).problems.join("\n"), /Lock passt nicht/);
 });
 
 test("externes Ladeziel ⇒ Fund, auch mit passendem Lock", () => {
   const dir = copy();
-  appendFileSync(join(dir, "tokens.css"), "\n.x { background: url(https://example.com/a.png); }\n");
+  appendFileSync(join(dir, "momacher.css"), "\n.x { background: url(https://example.com/a.png); }\n");
   const lines = readFileSync(join(dir, "mos-design.lock"), "utf8").trim().split("\n").map((l) => {
     const [, f] = l.split("  ");
     return `${createHash("sha256").update(readFileSync(join(dir, f))).digest("hex")}  ${f}`;

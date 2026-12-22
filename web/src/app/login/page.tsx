@@ -11,11 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage() {
   const m = await getMessages();
   return (
-    <div className="mx-auto mt-10 max-w-sm sm:mt-20">
-      <div className="mb-8 text-center">
-        <Mark size={64} className="mx-auto mb-4" />
+    <div className="mt-8 max-w-sm sm:mt-16">
+      <div className="mb-8">
+        <Mark size="l" className="mb-5" />
         <h1>{m.login.welcome}</h1>
-        <p className="mt-1 text-sm text-stone-500">{m.login.tagline}</p>
+        <p className="m-sub mt-2">{m.login.tagline}</p>
       </div>
       <div className="space-y-4">
         <PasskeySignIn />

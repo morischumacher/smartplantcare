@@ -14,12 +14,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const DAYS = 30;
-const fmtN = (locale: Locale) => (v: number) => v.toLocaleString(locale === "en" ? "en-GB" : "de-AT");
+const fmtN = (locale: Locale) => (v: number) => v.toLocaleString(locale === "en" ? "en-GB" : "de-DE");
 
 export default async function AiCostPage() {
   const t = (await getMessages()).aiPage;
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="max-w-2xl space-y-5">
       <SettingsHeader title={t.title}>
         {fmt(t.intro, { days: DAYS })}
       </SettingsHeader>
@@ -37,33 +37,33 @@ async function Usage() {
   return (
     <div className="space-y-5">
       {s.calls === 0 ? (
-        <div className="card p-4 text-sm text-stone-500">{t.empty}</div>
+        <div className="card py-4 text-sm text-ink-2">{t.empty}</div>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-3">
             <Tile label={t.calls} value={n(s.calls)} />
             <Tile label={t.tokens} value={`${n(s.inputTokens)} / ${n(s.outputTokens)}`} />
             <Tile label={t.cost} value={usd(s.costUsd)} hint={t.costHint} />
           </div>
-          <div className="card overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-stone-50 text-left text-xs text-stone-500 dark:bg-stone-800/40">
+          <div className="overflow-x-auto">
+            <table className="m-table pc-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-2 font-medium">{t.fn}</th>
-                  <th className="px-2 py-2 text-right font-medium">{t.calls}</th>
-                  <th className="px-2 py-2 text-right font-medium">{t.avgIn}</th>
-                  <th className="px-2 py-2 text-right font-medium">{t.avgOut}</th>
-                  <th className="px-4 py-2 text-right font-medium">{t.cost}</th>
+                  <th scope="col">{t.fn}</th>
+                  <th scope="col" className="m-num">{t.calls}</th>
+                  <th scope="col" className="m-num">{t.avgIn}</th>
+                  <th scope="col" className="m-num">{t.avgOut}</th>
+                  <th scope="col" className="m-num">{t.cost}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+              <tbody>
                 {s.byFunction.map((f) => (
                   <tr key={f.fn}>
-                    <td className="px-4 py-2.5">{t.fns[f.fn] ?? f.label}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums">{n(f.calls)}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums">{n(f.avgInput)}</td>
-                    <td className="px-2 py-2.5 text-right tabular-nums">{n(f.avgOutput)}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums">{usd(f.costUsd)}</td>
+                    <td>{t.fns[f.fn] ?? f.label}</td>
+                    <td className="m-num">{n(f.calls)}</td>
+                    <td className="m-num">{n(f.avgInput)}</td>
+                    <td className="m-num">{n(f.avgOutput)}</td>
+                    <td className="m-num">{usd(f.costUsd)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -72,8 +72,8 @@ async function Usage() {
         </>
       )}
 
-      <h2 className="pt-2">{t.savingTitle}</h2>
-      <div className="card divide-y divide-stone-100 dark:divide-stone-800">
+      <h2 className="m-heading pt-2">{t.savingTitle}</h2>
+      <div className="card divide-y divide-band">
         <Measure
           t={t}
           status="active"
@@ -82,7 +82,7 @@ async function Usage() {
         >
           {fmt(t.smallText, { budget: n(AI_COPY_BUDGET) })}{" "}
           {s.images ? (
-            <strong className="font-medium text-emerald-800 dark:text-emerald-300">
+            <strong className="font-medium text-ink">
               {fmt(t.smallSaved, { days: DAYS, tokens: n(s.images.savedTokens), share: Math.round(s.images.savedShare * 100), usd: usd(s.images.savedUsd) })}
             </strong>
           ) : (
@@ -123,31 +123,31 @@ async function Usage() {
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="card p-4">
-      <p className="text-xs text-stone-500">{label}</p>
-      <p className="mt-1 font-display text-xl tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+    <div className="border-t border-rule py-4">
+      <p className="text-xs text-ink-2">{label}</p>
+      <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+      {hint && <p className="mt-1 text-xs text-ink-2">{hint}</p>}
     </div>
   );
 }
 
 const STATUS = {
-  active: { cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200" },
-  no: { cls: "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300" },
-  idea: { cls: "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200" },
+  active: { cls: "pc-tag--ok" },
+  no: { cls: "" },
+  idea: { cls: "" },
 };
 
 function Measure({ t, status, title, source, children }: { t: Messages["aiPage"]; status: keyof typeof STATUS; title: string; source?: { label: string; href: string }; children: React.ReactNode }) {
   const st = STATUS[status];
   return (
-    <div className="space-y-1.5 p-4">
+    <div className="space-y-1.5 py-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-medium">{title}</p>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{t[status]}</span>
+        <h3 className="font-semibold">{title}</h3>
+        <span className={`pc-tag ${st.cls}`}>{t[status]}</span>
       </div>
-      <p className="text-sm text-stone-600 dark:text-stone-300">{children}</p>
+      <p className="text-sm text-ink-2">{children}</p>
       {source && (
-        <a href={source.href} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 hover:underline dark:text-emerald-400">
+        <a href={source.href} target="_blank" rel="noreferrer" className="text-xs text-ink hover:underline">
           {source.label} ↗
         </a>
       )}
