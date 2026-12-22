@@ -188,6 +188,7 @@ const de = {
     ranOut: "lief raus",
     ranOutQ: "lief raus?",
     deleteQ: "Eintrag löschen?",
+    logged: "eingetragen",
     delete: "Löschen",
     retry: "Nochmal",
     watered: "{ml} ml gegossen",
@@ -252,6 +253,7 @@ const de = {
   charts: { empty: "Noch keine Messwerte im Zeitraum.", moisture: "Bodenfeuchte", moistureShort: "Feuchte", temperature: "Temperatur", light: "Licht", watered: "gegossen", target: "Zielbereich", day: "Tag", min: "min.", max: "max.", summary: "{name}: {days} Tage, zuletzt {value}" },
   image: { failed: "Bild konnte nicht verarbeitet werden", format: "Dieses Bildformat kann der Browser nicht lesen – bitte als JPEG oder PNG hochladen.", pdfTooBig: "PDF ist größer als 20 MB." },
   sensorsPage: {
+    soilSensor: "Bodensensor",
     title: "Sensoren",
     intro: "Neue Sensoren tauchen automatisch auf, sobald das Gateway sie empfängt. Gib ihnen einen Namen, den du am Sensor wiedererkennst. Welcher Sensor in welcher Pflanze steckt, legst du bei der Pflanze unter „Bearbeiten“ fest. Sensoren, die nicht dir gehören (z. B. beim Nachbarn), kannst du ignorieren.",
     empty: "Noch keine Sensoren empfangen. Läuft das Gateway, und ist der Sensor in Reichweite?",
@@ -270,6 +272,7 @@ const de = {
     intro: "An festen Wochentagen wird gemeinsam gegossen statt jede Pflanze an ihrem eigenen Tag. An einem Gießtag bekommt jede Pflanze Wasser, die nicht bis zum nächsten Gießtag durchhält – und zwar so viel, dass sie möglichst lange reicht. Eine Pflanze, die vorher zu trocken würde, bekommt einen Extra-Hinweis. Keinen Tag gewählt = wie bisher.",
   },
   speciesPage: {
+    alsoCalled: "Auch",
     humidity: "Luftfeuchte",
     fertilize: "Düngen",
     fertilizeEvery: "alle {n} Tage (März–Sept.)",
@@ -853,6 +856,7 @@ const en: Shape<Messages> = {
     ranOut: "ran out",
     ranOutQ: "ran out at the bottom?",
     deleteQ: "Delete this entry?",
+    logged: "logged",
     delete: "Delete",
     retry: "Try again",
     watered: "{ml} ml watered",
@@ -917,6 +921,7 @@ const en: Shape<Messages> = {
   charts: { empty: "No readings in this period yet.", moisture: "Soil moisture", moistureShort: "Moisture", temperature: "Temperature", light: "Light", watered: "watered", target: "Target range", day: "Day", min: "min", max: "max", summary: "{name}: {days} days, latest {value}" },
   image: { failed: "The image couldn't be processed", format: "The browser can't read this image format – please upload a JPEG or PNG.", pdfTooBig: "The PDF is larger than 20 MB." },
   sensorsPage: {
+    soilSensor: "Soil sensor",
     title: "Sensors",
     intro: "New sensors appear automatically as soon as the gateway picks them up. Give them a name you recognise on the sensor. Which sensor sits in which plant you set on the plant under “Edit”. Sensors that aren't yours (e.g. a neighbour's) can be ignored.",
     empty: "No sensors received yet. Is the gateway running, and is the sensor within range?",
@@ -935,6 +940,7 @@ const en: Shape<Messages> = {
     intro: "On fixed weekdays everything is watered together instead of each plant on its own day. On a watering day every plant that won't last until the next one gets water – enough to last as long as possible. A plant that would get too dry before then gets an extra hint. No day chosen = as before.",
   },
   speciesPage: {
+    alsoCalled: "Also called",
     humidity: "Humidity",
     fertilize: "Fertilising",
     fertilizeEvery: "every {n} days (March–Sept.)",

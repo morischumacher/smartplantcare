@@ -38,7 +38,7 @@ async function Overview() {
   const thirsty = plants.filter((p) => p.status === "water_now" || p.status === "water_soon");
 
   return (
-    <div>
+    <div className="pc-page">
       <header className="m-section">
         <h1 className="m-title">{h.title}</h1>
         <p className="m-sub">

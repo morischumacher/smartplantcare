@@ -65,7 +65,6 @@ function Chart({
   days,
   target,
   waterings = [],
-
 }: {
   name: string;
   k: Key;
@@ -74,7 +73,6 @@ function Chart({
   days: number;
   target?: { min: number; max: number };
   waterings?: { ts: string; amount_ml: number | null }[];
-
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -103,11 +101,17 @@ function Chart({
     .filter((r) => r !== null);
 
   return (
-    <figure className="m-chart">
+    <figure className="m-chart pc-target">
       <figcaption className="m-label">
         <span>
           {name} ({UNIT[k]})
         </span>
+        {last && (
+          <span className="flex items-center gap-2 text-ink" aria-hidden="true">
+            <span className="m-dot" />
+            {f(last.v)}
+          </span>
+        )}
       </figcaption>
       <div
         className="m-chart__plot"
@@ -135,12 +139,7 @@ function Chart({
           {points.length > 0 && <path className="m-chart__line" d={path(points, x, y)} strokeWidth="2" />}
         </svg>
         {last && (
-          <>
             <span className="m-chart__pin" style={{ left: `calc(var(--m-chart-axis) + (100% - var(--m-chart-axis)) * ${x(last.t) / 100})`, top: `${y(last.v)}%` }} aria-hidden="true" />
-            <span className="m-chart__end" style={{ top: `${y(last.v)}%` }} aria-hidden="true">
-              {f(last.v)}
-            </span>
-          </>
         )}
       </div>
       <div className="m-chart__x" aria-hidden="true">
@@ -200,7 +199,7 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
   if (data.length === 0) return <p className="m-empty">{m.charts.empty}</p>;
   const domain: [number, number] = [now - days * DAY, now];
   return (
-    <div className="space-y-10">
+    <div className="flex flex-col gap-10">
       <Chart name={m.charts.moisture} k="moisture" data={data} domain={domain} days={days} target={target} waterings={waterings} />
       <div className="grid gap-10 sm:grid-cols-2">
         <Chart name={m.charts.temperature} k="temperature" data={data} domain={domain} days={days} />

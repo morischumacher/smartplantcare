@@ -17,7 +17,7 @@ export default async function VacationPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="max-w-2xl space-y-5">
         <SettingsHeader title={m.pages.vacation}>
           {m.pages.vacationIntro}
         </SettingsHeader>
@@ -34,7 +34,7 @@ async function Vacation() {
   const next = vacations[0];
   return (
     <>
-      <section className="card space-y-4 p-4">
+      <section className="card space-y-4 py-4">
         {vacations.length > 0 && (
           <ul className="divide-y divide-band text-sm">
             {vacations.map((v) => (

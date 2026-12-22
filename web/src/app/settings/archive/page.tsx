@@ -18,7 +18,7 @@ export default async function ArchivePage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="max-w-2xl space-y-5">
         <SettingsHeader title={m.pages.archive}>{m.pages.archiveIntro}</SettingsHeader>
         <Suspense fallback={<Loader className="h-40" />}>
           <Archive />
@@ -34,7 +34,7 @@ async function Archive() {
   return (
     <ul className="card divide-y divide-band text-sm">
       {archived.map((p) => (
-        <li key={p.id} className="flex items-center gap-3 p-4">
+        <li key={p.id} className="flex items-center gap-3 py-4">
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{p.name}</span>
             <span className="block text-xs text-ink-2">{fmt(M.pages.archivedOn, { date: date(p.archived_at!, locale) })}</span>

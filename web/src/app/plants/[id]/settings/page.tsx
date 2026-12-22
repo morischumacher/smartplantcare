@@ -15,13 +15,14 @@ import { getLocale, getMessages } from "@/lib/i18n/server";
 export async function generateMetadata({ params }: PageProps<"/plants/[id]/settings">): Promise<Metadata> {
   const { id } = await params;
   const p = isUuid(id) ? await getPlant(id) : null;
-  return { title: p ? `${p.name} bearbeiten` : "Bearbeiten" };
+  const m = await getMessages();
+  return { title: p ? fmt(m.plant.editName, { name: p.name }) : m.plant.edit };
 }
 
 export default function PlantSettingsPage({ params }: PageProps<"/plants/[id]/settings">) {
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl">
+      <div className="max-w-2xl">
         <Suspense fallback={<Loader className="h-[40rem]" />}>
           <Settings params={params} />
         </Suspense>
@@ -44,7 +45,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
         <p className="hidden text-sm text-ink-2 sm:block"><Link href={`/plants/${id}`} transitionTypes={NAV_BACK} className="hover:underline">← {plant.name}</Link></p>
         <h1>{fmt(M.plant.editName, { name: plant.name })}</h1>
       </div>
-      <section className="card p-5">
+      <section className="card py-5">
         <PlantForm
           plant={{ ...plant, sensor_ids: plant.plant_sensors.map((s: { sensor_id: string }) => s.sensor_id) }}
           rooms={rooms}
@@ -53,8 +54,8 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
         />
       </section>
 
-      <section className="card p-5">
-        <h2 className="mb-1 font-medium">{t.repotted}</h2>
+      <section className="card py-5">
+        <h2 className="mb-1 m-heading">{t.repotted}</h2>
         <p className="mb-4 text-sm text-ink-2">
           {t.repotText}
         </p>
@@ -73,8 +74,8 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
         )}
       </section>
 
-      <section className="card p-5">
-        <h2 className="mb-1 font-medium">{t.archive}</h2>
+      <section className="card py-5">
+        <h2 className="mb-1 m-heading">{t.archive}</h2>
         <p className="mb-3 text-sm text-ink-2">
           {t.archiveText}
         </p>
@@ -83,8 +84,8 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
         </form>
       </section>
 
-      <section className="card p-5">
-        <h2 className="mb-1 font-medium">{t.delete}</h2>
+      <section className="card py-5">
+        <h2 className="mb-1 m-heading">{t.delete}</h2>
         <p className="mb-3 text-sm text-ink-2">{t.deleteText}</p>
         <DeletePlantButton plantId={id} name={plant.name} />
       </section>

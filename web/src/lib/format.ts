@@ -41,26 +41,26 @@ export function num(v: number | null | undefined, digits = 0, locale: Locale): s
   return v.toLocaleString(TAG[locale], { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }
 
-export const STATUS: Record<Status, { dot: string; pill: string; fill: string }> = {
+export const STATUS: Record<Status, { dot: string; fill: string; line: string }> = {
   water_now: {
     dot: "bg-signal",
-    pill: "bg-tint text-signal-text",
     fill: "var(--m-orange)",
+    line: "var(--m-on-orange)",
   },
   water_soon: {
-    dot: "bg-ink-2",
-    pill: "bg-band text-ink-2",
-    fill: "var(--m-ink-2)",
+    dot: "border-2 border-ink bg-surface",
+    fill: "var(--m-surface)",
+    line: "var(--m-ink)",
   },
   ok: {
-    dot: "bg-ink",
-    pill: "bg-band text-ink",
-    fill: "var(--m-ink)",
+    dot: "bg-leaf",
+    fill: "var(--pc-leaf)",
+    line: "var(--m-paper)",
   },
   no_data: {
     dot: "bg-ink-3",
-    pill: "bg-rule text-ink",
     fill: "var(--m-ink-3)",
+    line: "var(--m-paper)",
   },
 };
 

@@ -22,6 +22,7 @@ check-design:
 	node tools/check-design.mjs
 	node tools/make-icon.mjs
 	node tools/check-look-app.mjs
+	node tools/check-contrast-app.mjs
 
 check-backend:
 	cd backend && node --test 'supabase/functions/**/*.test.ts'

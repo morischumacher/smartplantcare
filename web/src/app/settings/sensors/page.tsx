@@ -20,7 +20,7 @@ export default async function SensorsPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="max-w-2xl space-y-5">
         <SettingsHeader title={m.sensorsPage.title}>
           {m.sensorsPage.intro}
         </SettingsHeader>
@@ -46,9 +46,9 @@ async function Sensors() {
       {sensors.map((s) => {
         const plant = s.plant_sensors[0];
         return (
-          <div key={s.id} className="space-y-2 p-4">
+          <div key={s.id} className="space-y-2 py-4">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : "Bodensensor")}</p>
+              <p className="font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : t.soilSensor)}</p>
               <p className={`shrink-0 text-xs ${silent.has(s.id) ? "font-medium text-ink-2" : "text-ink-2"}`}>
                 {s.last_seen_at ? fmt(t.lastSeen, { when: relTime(s.last_seen_at, undefined, locale) }) : t.never}
               </p>
@@ -88,7 +88,7 @@ async function Ignored() {
       </div>
       <ul className="card divide-y divide-band text-sm">
         {ignored.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 p-4">
+          <li key={s.id} className="flex items-center gap-3 py-4">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : "Flower Care")}</span>
               <span className="block truncate text-xs text-ink-2">

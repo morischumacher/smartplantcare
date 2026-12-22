@@ -112,7 +112,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
 
   const hints = s.hints.filter((h) => h.code !== "confirm_watering");
   return (
-    <div>
+    <div className="pc-page">
       <header className="m-section">
         <p className="m-label hidden sm:flex">
           <span>
@@ -120,9 +120,9 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
             {room?.id && <> · <Link href={`/rooms/${room.id}`} transitionTypes={NAV_BACK} className="hover:underline">{room.name}</Link></>}
           </span>
         </p>
-        <div className="flex items-start gap-4">
+        <div className="flex flex-wrap items-start gap-4">
           {species && <SpeciesImage species={species} className="size-16 shrink-0" />}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-52">
             <h1 className="m-title break-words">{plant.name}</h1>
             <p className="m-sub mt-1 flex flex-wrap items-baseline gap-x-3">
               <StatusPill status={s.status} />
@@ -146,7 +146,9 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
               <span className="m-row__status">{fmt(t.target, { min: s.target.min, max: s.target.max })}</span>
             </div>
           </div>
-          <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} />
+          <div className="max-w-(--m-max)">
+            <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} />
+          </div>
           <div className="m-rows pc-values">
             <div className="m-row">
               <span className="m-row__name">{t.temperature}</span>
@@ -155,19 +157,17 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
               <span className="m-row__status" />
             </div>
             <div className="m-row">
-              <span className="m-row__name">
-                {t.light}
-                {light && (
-                  <span className="block text-sm text-ink-2">
-                    {t.location}: <LightLabel light={light.key} /> ({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})
-                  </span>
-                )}
-              </span>
+              <span className="m-row__name">{t.light}</span>
               <span className="m-row__value">{num(s.light, 0, locale)}</span>
               <span className="m-row__unit">lx</span>
               <span className={`m-row__status ${s.light_season?.min != null && s.light_peak_7d != null && s.light_peak_7d < s.light_season.min ? "m-row__status--warn" : ""}`}>
                 {s.light_season?.min != null && s.light_peak_7d != null && (s.light_peak_7d >= s.light_season.min ? t.winterNormal : t.winterTooDark)}
               </span>
+              {light && (
+                <span className="col-span-full -mt-3 text-sm text-ink-2">
+                  {t.location}: <LightLabel light={light.key} /> ({fmt(t.max, { value: num(s.light_peak_7d, 0, locale) })})
+                </span>
+              )}
             </div>
             <div className="m-row">
               <span className="m-row__name">{t.fertilizer}</span>
@@ -243,8 +243,8 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
             </p>
             <WateringForm plantId={id} recommended={s.recommended_ml} />
             {s.pending_waterings.length > 0 && (
-              <div>
-                <h3 className="m-label">
+              <div className="mt-3">
+                <h3 className="m-label mb-2">
                   <span>{t.confirmDetected}</span>
                 </h3>
                 <PendingWaterings plantId={id} pending={s.pending_waterings} mlPerPoint={s.learning.ml_per_point} />
@@ -275,14 +275,14 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         <PhotoTimeline key={photos[0]?.id ?? "none"} photos={photos} />
       </section>
 
-      <section className="m-section" aria-labelledby="log">
+      <section className="m-section border-b-rule lg:border-b-0" aria-labelledby="log">
         <h2 id="log" className="m-label">
           <span>{t.log}</span>
         </h2>
         <WateringHistory items={waterings} />
       </section>
 
-      <div className="lg:hidden">{about}</div>
+      <div className="pc-page lg:hidden">{about}</div>
     </div>
   );
 }

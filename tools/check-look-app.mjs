@@ -75,6 +75,13 @@ export function checkLine(code) {
         // Tailwind's own palette is not in the config any more; a class naming it yields no colour at all.
         if (PALETTE.test(cls)) hits.push('farbe');
     }
+    // SVG in JSX: literal colours, gradients and shadow filters (grew in floor-plan.tsx unseen until Loop 2, It. 2).
+    if (/\b(fill|stroke|stopColor|floodColor)=(\{)?["'](#|rgb|hsl|white|black)/.test(code)) hits.push('farbe');
+    if (/var\(--[\w-]+,\s*(#|rgb|hsl)/.test(code)) hits.push('farbe');
+    if (/<(linear|radial)Gradient\b/.test(code)) hits.push('verlauf');
+    if (/<feDropShadow\b/.test(code)) hits.push('schatten');
+    // Pills: round is only for small dots of a fixed size (`size-…`), never for buttons or badges.
+    if (/(?<![\w:-])rounded-full(?![\w-])/.test(code) && !/(?<![\w:-])size-[\d.]+(?![\w])/.test(code)) hits.push('ecken');
     // Inline styles: a literal where a variable belongs.
     for (const m of code.matchAll(
         /\b(fontSize|fontFamily|padding\w*|margin\w*|gap|rowGap|columnGap|borderRadius|color|background(?:Color)?|boxShadow|textAlign)\s*:\s*('[^']*'|"[^"]*"|`[^`]*`|-?\d[\d.]*)/g
@@ -132,8 +139,15 @@ export const SELF_TEST = [
     ['<main className="container mx-auto max-w-2xl px-4 pb-32">', 'abstand'],
     ['<div className="-mx-4 flex gap-2">', 'abstand'],
     ['<div className="bg-black/[0.04] text-gray-500">', 'farbe'],
+    ['<circle r={1} stroke="white" />', 'farbe'],
+    ['stroke="var(--halo-text, #ecfdf5)"', 'farbe'],
+    ['<radialGradient id="x">', 'verlauf'],
+    ['<feDropShadow dx="0" />', 'schatten'],
+    ['<button className="rounded-full px-3">', 'ecken'],
 ];
 export const SELF_GOOD = [
+    '<span className="size-2.5 rounded-full bg-leaf" />',
+    '<rect fill="none" stroke="var(--m-ink)" />',
     '<p className="text-sm text-muted rounded shadow-none">',
     '<div className="pb-[max(var(--m-s4),env(safe-area-inset-bottom))] max-w-[34rem]">',
     'style={{ width: size, height: size, padding: 0 }}',

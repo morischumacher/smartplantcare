@@ -43,7 +43,7 @@ export function RoomForm({
           {hygrometers.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
         </select>
       </label>
-      <div className="col-span-2 flex gap-1 sm:col-span-1">
+      <div className="col-span-2 flex gap-2 sm:col-span-1">
         <button className="btn" disabled={pending}>{room ? t.save : t.create}</button>
         {room && (
           <ConfirmButton
@@ -121,7 +121,7 @@ export function DeleteVacation({ id }: { id: string }) {
   const t = useMessages().forms;
   const [pending, start] = useTransition();
   return (
-    <button className="text-xs text-ink-2 hover:text-signal-text" disabled={pending} onClick={() => start(async () => void (await deleteVacation(id)))}>
+    <button className="tap text-sm text-ink-2 underline underline-offset-4 hover:text-danger" disabled={pending} onClick={() => start(async () => void (await deleteVacation(id)))}>
       {t.delete}
     </button>
   );
@@ -146,7 +146,7 @@ export function WateringDaysForm({ days }: { days: number[] }) {
           return (
             <label
               key={day}
-              className={`flex size-11 cursor-pointer items-center justify-center rounded-full text-sm font-medium transition ${on ? "bg-ink text-surface" : "bg-band hover:bg-rule"}`}
+              className={`flex pc-chip cursor-pointer has-[:focus-visible]:outline-2 ${on ? "pc-chip--on" : ""}`}
             >
               <input
                 type="checkbox"
@@ -252,12 +252,12 @@ export function SitterList({ text }: { text: string }) {
   const t = useMessages().forms;
   const canShare = useSyncExternalStore(noSubscribe, () => "share" in navigator, () => false);
   return (
-    <details className="group rounded-2xl border border-rule">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between p-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+    <details className="group border-t border-rule-strong">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between py-3 font-semibold [&::-webkit-details-marker]:hidden">
         {t.sitter}
         <span className="text-xs font-normal text-ink-2 group-open:hidden">{t.show}</span>
       </summary>
-      <div className="space-y-3 border-t border-rule p-3">
+      <div className="space-y-3 py-3">
         <pre className="font-sans text-sm whitespace-pre-wrap text-ink">{text}</pre>
         <div className="flex gap-2">
           {canShare && (

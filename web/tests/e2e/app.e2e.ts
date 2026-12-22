@@ -32,6 +32,9 @@ async function open(page: Page, path: string) {
     if (/Content Security Policy|Refused to/.test(m.text())) violations.push(m.text().slice(0, 200));
   });
   const res = await page.goto(path, { waitUntil: "networkidle" });
+  // Die Fehlerseite (app/error.tsx) antwortet mit 200 und ist selbst barrierefrei: ohne diese Zeile blieben alle
+  // Prüfungen grün, während keine Seite Daten zeigt (Loop 2, It. 2: `summary` lieferte lokal 503).
+  await expect(page.locator("[data-error-page]")).toHaveCount(0);
   return { res, violations };
 }
 

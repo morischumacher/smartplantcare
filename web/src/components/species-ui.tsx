@@ -18,7 +18,7 @@ export function SpeciesImage({ species, className = "" }: { species: Pick<Specie
     // eslint-disable-next-line @next/next/no-img-element
     <img src={species.image_url} alt={species.common_name_de} className={`object-cover ${className}`} loading="lazy" />
   ) : (
-    <div className={`flex items-center justify-center bg-band text-rule ${className}`}>
+    <div className={`flex items-center justify-center bg-leaf-tint text-leaf ${className}`}>
       <LeafIcon className="size-1/3" />
     </div>
   );
@@ -52,26 +52,27 @@ export function SpeciesBrowser({ species }: { species: Species[] }) {
   return (
     <div className="space-y-4">
       {/* one field: search, and when nothing matches, add what was typed as a new species */}
-      <input className="input" type="search" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input" type="search" aria-label={t.search} placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
       {shown.length === 0 && (
-        <div className="card space-y-3 p-4">
+        <div className="card space-y-3 py-4">
           <p className="text-sm text-ink-2">{fmt(t.notYet, { q })}</p>
           <AddSpecies name={q} />
         </div>
       )}
-      {shown.length > 0 && <ul className="card divide-y divide-band overflow-hidden">
+      {shown.length > 0 && <ul className="card divide-y divide-band">
         {shown.map((s) => (
           <li key={s.id}>
-            <Link href={`/species/${s.id}`} transitionTypes={NAV_FORWARD} className="row group flex items-center gap-3 px-4 py-2.5 hover:bg-paper active:bg-band">
-              <SpeciesImage species={s} className="size-12 shrink-0 rounded-xl" />
+            <Link href={`/species/${s.id}`} transitionTypes={NAV_FORWARD} className="row flex items-center gap-4 py-3 active:bg-band">
+              <SpeciesImage species={s} className="size-12 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium group-hover:text-ink">{s.common_name_de}</span>
-                <span className="block truncate text-xs text-ink-2">
-                  <span className="italic">{s.scientific_name}</span> · {t.moisture} {num(s.moisture_min, 0, locale)}–{num(s.moisture_max, 0, locale)} %{s.winter_rest && ` · ${t.winterRest}`}
+                <span className="block truncate font-semibold">{s.common_name_de}</span>
+                <span className="block truncate text-sm text-ink-2 italic">{s.scientific_name}</span>
+                <span className="block text-sm text-ink-2">
+                  {t.moisture} {num(s.moisture_min, 0, locale)}–{num(s.moisture_max, 0, locale)} %{s.winter_rest && ` · ${t.winterRest}`}
                 </span>
               </span>
-              {s.source === "ai" && <span className="shrink-0 rounded bg-band px-1 text-xs text-ink-2">{t.ai}</span>}
-              <ChevronIcon className="size-4 shrink-0 text-control" />
+              {s.source === "ai" && <span className="pc-tag shrink-0">{t.ai}</span>}
+              <ChevronIcon className="size-4 shrink-0 text-ink-2" />
             </Link>
           </li>
         ))}

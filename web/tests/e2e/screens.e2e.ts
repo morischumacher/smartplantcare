@@ -29,6 +29,7 @@ for (const lang of ["de", "en"] as const) {
       await context.addCookies([{ name: "lang", value: lang, url: baseURL! }]);
       await page.goto(path, { waitUntil: "networkidle" });
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator("[data-error-page]")).toHaveCount(0);
       await page.screenshot({ path: `screens/${info.project.name}-${lang}-${name}.png`, fullPage: true });
     });
   }

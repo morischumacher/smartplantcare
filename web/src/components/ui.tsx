@@ -2,7 +2,7 @@ import type { Status } from "@/lib/types";
 import { StatusLabel } from "@/components/labels";
 import { MoistureSr } from "@/components/labels";
 
-/** Zustand als Text: nur „jetzt gießen“ bekommt das orange Quadrat (.m-now), alles andere bleibt Tinte. */
+/** Zustand als Text: „jetzt gießen“ mit orangem Quadrat (.m-now), „alles gut“ mit grünem (.pc-ok, Moritz 2026-12-22), sonst Tinte. */
 export function StatusPill({ status }: { status: Status }) {
   if (status === "water_now")
     return (
@@ -11,7 +11,7 @@ export function StatusPill({ status }: { status: Status }) {
       </span>
     );
   return (
-    <span className={`text-sm whitespace-nowrap ${status === "water_soon" ? "font-semibold text-ink" : "text-ink-2"}`}>
+    <span className={status === "ok" ? "pc-ok" : `text-sm whitespace-nowrap ${status === "water_soon" ? "font-semibold text-ink" : "text-ink-2"}`}>
       <StatusLabel status={status} />
     </span>
   );
@@ -21,7 +21,7 @@ export function StatusPill({ status }: { status: Status }) {
 export function MoistureBar({ value, min, max }: { value: number | null; min: number; max: number; status?: Status }) {
   const pos = value === null ? null : Math.min(100, Math.max(0, value));
   return (
-    <div>
+    <div className="pc-target">
       <div className="m-band" aria-hidden="true">
         <span className="m-band__track" />
         <span className="m-band__zone" style={{ left: `${min}%`, width: `${max - min}%` }} />

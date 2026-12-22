@@ -15,9 +15,9 @@ import { useMessages } from "@/lib/i18n/client";
 // species), take a close-up to identify an uncertain one, or dismiss it.
 
 const CONFIDENCE = {
-  high: { key: "high", cls: "bg-band text-ink" },
-  medium: { key: "medium", cls: "bg-band text-ink-2" },
-  low: { key: "low", cls: "bg-tint text-signal-text" },
+  high: { key: "high", cls: "pc-tag--ok" },
+  medium: { key: "medium", cls: "" },
+  low: { key: "low", cls: "pc-tag--warn" },
 } as const;
 
 /** Widens the AI's box by half its size – its coordinates are approximate, better show some context. */
@@ -32,7 +32,7 @@ export function CropThumb({ url, box, className = "" }: { url: string; box: Box 
   const [aspect, setAspect] = useState<number | null>(null);
   const b = box && box.w > 0.02 && box.h > 0.02 ? pad(box) : { x: 0, y: 0, w: 1, h: 1 };
   return (
-    <div className={`relative overflow-hidden rounded-lg bg-band ${className}`} style={{ aspectRatio: aspect ?? 1 }}>
+    <div className={`relative overflow-hidden bg-band ${className}`} style={{ aspectRatio: aspect ?? 1 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={url}
@@ -97,9 +97,9 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
   };
 
   return (
-    <div className={`card space-y-3 p-4 ${unsure ? "border-signal" : ""}`}>
+    <div className={`card space-y-3 py-4`}>
       <div className="flex gap-3">
-        <div className="flex w-24 shrink-0 flex-col gap-1.5">
+        <div className="flex w-24 shrink-0 flex-col gap-1.5 empty:hidden">
           {c.photo_url && (
             <a href={c.photo_url} target="_blank" rel="noreferrer" title={t.openPhoto}>
               <CropThumb url={c.photo_url} box={c.box} className="w-24" />
@@ -107,16 +107,16 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
           )}
           {c.closeup_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={c.closeup_url} alt={t.closeup} className="aspect-square w-24 rounded-lg object-cover" />
+            <img src={c.closeup_url} alt={t.closeup} className="aspect-square w-24 object-cover" />
           )}
         </div>
         <div className="min-w-0 flex-1 space-y-1 text-sm">
-          <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${CONFIDENCE[c.confidence].cls}`}>{t[CONFIDENCE[c.confidence].key]}</span>
+          <span className={`pc-tag ${CONFIDENCE[c.confidence].cls}`}>{t[CONFIDENCE[c.confidence].key]}</span>
           {c.species_guess && <p className="text-ink-2 italic">{c.species_guess}</p>}
-          {c.description && <p className="text-xs text-ink-2">{c.description}</p>}
+          {c.description && <p className="text-sm text-ink-2">{c.description}</p>}
           {picked && (
             <div className="flex items-center gap-2 pt-1">
-              <SpeciesImage species={picked} className="size-8 rounded" />
+              <SpeciesImage species={picked} className="size-8" />
               <span className="text-xs">{fmt(t.compare, { name: picked.common_name_de })}</span>
             </div>
           )}
@@ -124,8 +124,12 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
       </div>
 
       {unsure && (
-        <div className="rounded-lg bg-tint p-2.5 text-xs text-signal-text">
-          {t.unsure}
+        <div className="m-agent m-agent--inline">
+          <p className="m-agent__who">
+            <span className="m-dot" aria-hidden="true" />
+            {m.home.agent}
+          </p>
+          <p className="m-agent__text">{t.unsure}</p>
         </div>
       )}
 
@@ -147,7 +151,7 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
         </label>
       </div>
 
-      <details className="text-xs">
+      <details className="text-sm">
         <summary className="cursor-pointer text-ink-2">{t.notListed}</summary>
         <div className="mt-2 flex gap-2">
           <input className="input" value={manual} onChange={(e) => setManual(e.target.value)} placeholder={t.speciesPlaceholder} />
@@ -193,7 +197,7 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
         >
           {t.create}
         </button>
-        <button className={unsure ? "btn" : "btn-ghost"} disabled={step !== null} onClick={() => input.current?.click()}>
+        <button className="btn-ghost" disabled={step !== null} onClick={() => input.current?.click()}>
           <CameraIcon className="size-4" /> {t.closeup}
         </button>
         <button className="btn-danger ml-auto" disabled={step !== null} onClick={() => run("…", () => dismissCandidate(c.id))}>

@@ -31,11 +31,11 @@ export function ConfirmButton({
     );
   }
   return (
-    <span className="inline-flex flex-wrap items-center gap-2 text-xs">
+    <span className="inline-flex flex-wrap items-center gap-2 text-sm">
       <span className="text-ink-2">{question}</span>
       <button
         type="button"
-        className="min-h-9 rounded-full bg-signal-text px-3.5 py-1.5 font-medium text-surface hover:bg-signal-text"
+        className="btn-danger"
         onClick={() => {
           setAsking(false);
           onConfirm();
@@ -43,7 +43,7 @@ export function ConfirmButton({
       >
         {confirmLabel ?? m.confirmButton.yes}
       </button>
-      <button type="button" className="min-h-9 rounded-full px-3 py-1.5 text-ink-2 hover:bg-band" onClick={() => setAsking(false)}>
+      <button type="button" className="btn-ghost" onClick={() => setAsking(false)}>
         {m.confirmButton.cancel}
       </button>
     </span>

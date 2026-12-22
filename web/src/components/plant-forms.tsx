@@ -97,8 +97,8 @@ export function PlantForm({
   return (
     <form ref={form} onSubmit={onSubmit} className="space-y-5">
       {plant && <input type="hidden" name="id" value={plant.id} />}
-      <div className="flex gap-3 rounded-xl bg-paper p-3">
-        {picked && <SpeciesImage species={picked} className="size-16 shrink-0 rounded-lg" />}
+      <div className="flex gap-3 py-2">
+        {picked && <SpeciesImage species={picked} className="size-16 shrink-0" />}
         <div className="flex-1 space-y-1.5">
           <span className="label">{t.species}</span>
           <SpeciesSelect
@@ -127,7 +127,7 @@ export function PlantForm({
           {offer && (
             <button
               type="button"
-              className="btn-ghost w-full text-xs"
+              className="btn-ghost w-full"
               onClick={() => {
                 apply(offer);
                 setOffer(null);
@@ -249,7 +249,7 @@ export function DeletePlantButton({ plantId, name }: { plantId: string; name: st
   return (
     <>
       <ConfirmButton
-        className="btn-danger border border-signal"
+        className="btn-danger"
         disabled={pending}
         question={fmt(t.deleteQuestion, { name })}
         onConfirm={() =>
@@ -262,7 +262,7 @@ export function DeletePlantButton({ plantId, name }: { plantId: string; name: st
       >
         {pending ? t.deleting : t.delete}
       </ConfirmButton>
-      {error && <p className="mt-2 text-xs text-signal-text">{error}</p>}
+      {error && <p className="mt-2 m-field__error">{error}</p>}
     </>
   );
 }
@@ -307,7 +307,7 @@ function FromPhoto({ onFound }: { onFound: (sp: Species | null, name: string) =>
       <button type="button" className="btn-ghost w-full" disabled={pending} onClick={() => input.current?.click()}>
         {pending ? t.identifying : path ? t.otherImage : t.fromImage}
       </button>
-      {note && <p className={`text-xs ${note.ok ? "text-ink" : "text-signal-text"}`}>{note.text}</p>}
+      {note && <p className={`text-xs ${note.ok ? "text-ink" : "text-danger"}`}>{note.text}</p>}
       {missing && (
         <button
           type="button"

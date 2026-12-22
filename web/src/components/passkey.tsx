@@ -34,7 +34,7 @@ export function PasskeySignIn() {
       >
         {pending ? m.passkey.signingIn : m.passkey.signIn}
       </button>
-      {error && <p role="alert" className="text-sm text-signal-text">{m.passkey.failed}</p>}
+      {error && <p role="alert" className="m-field__error">{m.passkey.failed}</p>}
       <p className="text-xs text-ink-2">{m.passkey.or}</p>
     </div>
   );
@@ -45,8 +45,8 @@ export function PasskeySetup() {
   const [pending, start] = useTransition();
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   return (
-    <div className="card space-y-2 p-4">
-      <h2 className="font-medium">{m.passkey.setupTitle}</h2>
+    <div className="card space-y-2 py-4">
+      <h2 className="m-heading">{m.passkey.setupTitle}</h2>
       <p className="text-sm text-ink-2">{m.passkey.setupText}</p>
       <button
         type="button"
@@ -66,7 +66,7 @@ export function PasskeySetup() {
         {pending ? m.passkey.settingUp : m.passkey.setup}
       </button>
       {state === "done" && <p role="status" className="text-sm text-ink">{m.passkey.done}</p>}
-      {state === "failed" && <p role="alert" className="text-sm text-signal-text">{m.passkey.setupFailed}</p>}
+      {state === "failed" && <p role="alert" className="m-field__error">{m.passkey.setupFailed}</p>}
     </div>
   );
 }

@@ -17,7 +17,7 @@ export default async function SpeciesPage() {
       <div className="space-y-5">
         <div>
           <h1>{m.pages.species}</h1>
-          <p className="text-sm text-ink-2">
+          <p className="m-sub mt-2">
             {m.pages.speciesIntro}
           </p>
         </div>

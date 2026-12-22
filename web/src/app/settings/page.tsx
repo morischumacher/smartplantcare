@@ -21,7 +21,7 @@ export default async function SettingsPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="max-w-2xl space-y-6">
         <h1>{m.settings.title}</h1>
         <Suspense fallback={<Loader className="h-80" />}>
           <Menu />
@@ -59,7 +59,7 @@ async function Menu() {
 
   return (
     <div className="space-y-6">
-      <div className="card divide-y divide-band overflow-hidden">
+      <div className="card divide-y divide-band">
         <SettingsRow
           href="/settings/rooms"
           icon={<DoorIcon className="size-5" />}

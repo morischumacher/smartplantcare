@@ -15,7 +15,7 @@ export default async function WateringDaysPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="max-w-2xl space-y-5">
         <SettingsHeader title={m.daysPage.title}>
           {m.daysPage.intro}
         </SettingsHeader>
@@ -30,7 +30,7 @@ export default async function WateringDaysPage() {
 async function Form() {
   const care = await getCareSettings();
   return (
-    <div className="card p-4">
+    <div className="card py-4">
       {care ? <WateringDaysForm days={care.watering_days} /> : <p className="text-sm text-ink-2">{(await getMessages()).pages.notifyPending}</p>}
     </div>
   );

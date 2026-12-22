@@ -207,16 +207,9 @@ export function FloorPlanMap({
         aria-label={t.label}
       >
         <defs>
-          <radialGradient id={`halo-${uid}`}>
-            <stop offset="0%" stopColor="#facc15" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
-          </radialGradient>
           <pattern id={`grid-${uid}`} width="0.5" height="0.5" patternUnits="userSpaceOnUse">
             <path d="M 0.5 0 L 0 0 0 0.5" fill="none" className="stroke-ink/[0.06]" strokeWidth="0.01" />
           </pattern>
-          <filter id={`shadow-${uid}`} x="-50%" y="-50%" width="200%" height="200%">
-            <feDropShadow dx="0" dy="0.03" stdDeviation="0.04" floodOpacity="0.25" />
-          </filter>
         </defs>
 
         {/* floor and walls */}
@@ -239,7 +232,7 @@ export function FloorPlanMap({
                 width={f.w}
                 height={f.h}
                 rx={Math.min(0.1, f.w / 4, f.h / 4)}
-                className={`fill-control/70 ${isSel ? "stroke-ink" : "stroke-control"}`}
+                className={`fill-rule ${isSel ? "stroke-ink" : "stroke-control"}`}
                 strokeWidth={isSel ? 0.05 : 0.015}
               />
               {!compact && (
@@ -359,7 +352,7 @@ export function FloorPlanMap({
                 {...labelAt(c.x, c.label, fontSize * 0.85)}
                 className="fill-ink-2"
                 style={{ paintOrder: "stroke" }}
-                stroke="var(--halo-text, #ecfdf5)"
+                stroke="var(--m-band)"
                 strokeWidth={fontSize * 0.25}
               >
                 {c.label}
@@ -386,7 +379,7 @@ export function FloorPlanMap({
               // CSS transform (user units) so a released pin glides to its spot; while dragging it tracks 1:1
               style={{
                 transform: `translate(${at.x}px, ${at.y}px)`,
-                transition: lifted ? "opacity 200ms" : "transform 380ms var(--ease-fluid), opacity 200ms",
+                transition: lifted ? "opacity 200ms" : "transform 380ms var(--m-ease), opacity 200ms",
               }}
               opacity={highlight && !lit ? 0.35 : 1}
               className={`motion-reduce:transition-none! ${editable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}`}
@@ -403,26 +396,19 @@ export function FloorPlanMap({
               {stacked && (
                 <line x1={0} y1={0} x2={0} y2={pos.y - at.y} className="pointer-events-none stroke-ink-3" strokeWidth="0.015" strokeDasharray="0.04 0.03" />
               )}
-              {light && <circle r={0.22 + light.level * 0.13} fill={`url(#halo-${uid})`} className="pointer-events-none" />}
-              {plant.status === "water_now" && (
-                <circle r={r} fill="none" stroke={STATUS.water_now.fill} strokeWidth="0.03">
-                  <animate attributeName="r" values={`${r};${r * 2.2}`} dur="1.8s" repeatCount="indefinite" />
-                  <animate attributeName="stroke-opacity" values="0.9;0" dur="1.8s" repeatCount="indefinite" />
-                </circle>
-              )}
+              {light && <circle r={0.22 + light.level * 0.13} fill="none" className="pointer-events-none stroke-ink-3" strokeWidth="0.02" strokeDasharray="0.05 0.05" />}
               {lit && <circle r={r * 1.9} fill="none" className="pointer-events-none stroke-ink" strokeWidth="0.035" />}
               <circle
                 r={lifted ? r * 1.35 : lit ? r * 1.35 : isActive ? r * 1.15 : r}
-                style={{ transition: "r 200ms var(--ease-fluid)" }}
+                style={{ transition: "r 200ms var(--m-ease)" }}
                 fill={STATUS[plant.status].fill}
-                stroke="white"
+                stroke={plant.status === "water_soon" ? "var(--m-ink)" : "var(--m-surface)"}
                 strokeWidth="0.045"
-                filter={`url(#shadow-${uid})`}
               />
               <path
                 d="M-0.07 0.06c0-0.08 0.05-0.13 0.14-0.14-0.01 0.09-0.06 0.14-0.14 0.14Zm0 0 0.07-0.07"
                 fill="none"
-                stroke="white"
+                stroke={STATUS[plant.status].line}
                 strokeWidth="0.022"
                 strokeLinecap="round"
                 className="pointer-events-none"
@@ -434,7 +420,7 @@ export function FloorPlanMap({
                   {...(stacked ? side : labelAt(at.x, label, fontSize))}
                   className="pointer-events-none fill-ink font-medium"
                   style={{ paintOrder: "stroke" }}
-                  stroke="var(--halo-text, #ecfdf5)"
+                  stroke="var(--m-band)"
                   strokeWidth={fontSize * 0.25}
                 >
                   {plant.name}
@@ -484,7 +470,7 @@ function PlantTooltip({
       style={{ left: `${left}%`, top: `${top}%`, transform: `translate(${align}, ${below ? "18px" : "calc(-100% - 18px)"})` }}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="rounded-xl border border-rule bg-surface/95 p-3 text-sm">
+      <div className="border border-ink bg-surface p-3 text-sm">
         <div className="mb-2 flex items-start justify-between gap-2">
           <div className="min-w-0">
             <a href={`/plants/${plant.id}`} className="block truncate font-medium hover:text-ink">
@@ -495,15 +481,15 @@ function PlantTooltip({
           <StatusPill status={plant.status} />
         </div>
         <dl className="grid grid-cols-3 gap-2 text-xs">
-          <div className="rounded-lg bg-band py-1.5">
+          <div className="border-t border-rule py-1.5">
             <dt className="text-ink-2">{t.moisture}</dt>
             <dd className="font-medium tabular-nums">{num(plant.moisture, 0, locale)} %</dd>
           </div>
-          <div className="rounded-lg bg-band py-1.5">
+          <div className="border-t border-rule py-1.5">
             <dt className="text-ink-2">{t.temp}</dt>
             <dd className="font-medium tabular-nums">{num(plant.temperature, 1, locale)} °C</dd>
           </div>
-          <div className="rounded-lg bg-band py-1.5">
+          <div className="border-t border-rule py-1.5">
             <dt className="text-ink-2">{t.light}</dt>
             <dd className="font-medium">{light ? <LightLabel light={light.key} /> : "–"}</dd>
           </div>
@@ -516,7 +502,7 @@ function PlantTooltip({
             {todos.map((td) => (
               <li key={td.text} className="flex gap-1.5">
                 <span
-                  className={`mt-1 size-1.5 shrink-0 rounded-full ${td.level === "urgent" ? "bg-signal" : td.level === "todo" ? "bg-ink-2" : td.level === "done" ? "bg-ink" : "bg-ink-2"}`}
+                  className={`mt-1 size-1.5 shrink-0 ${td.level === "urgent" ? "bg-signal" : td.level === "todo" ? "bg-ink" : td.level === "done" ? "bg-leaf" : "bg-ink-2"}`}
                 />
                 <span className={td.level === "urgent" ? "font-medium" : undefined}>{td.text}</span>
               </li>
@@ -542,15 +528,15 @@ function PlantTooltip({
 export function MapLegend() {
   const t = useMessages().floorPlan;
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
+    <div className="m-legend">
       {(["water_now", "water_soon", "ok", "no_data"] as const).map((s) => (
         <span key={s} className="flex items-center gap-1.5">
           <span className={`size-2.5 rounded-full ${STATUS[s].dot}`} /> <StatusLabel status={s} />
         </span>
       ))}
-      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-ink-2" /> {t.window}</span>
-      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-signal" /> {t.heaterLegend}</span>
-      <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-tint/60" /> {t.lightLegend}</span>
+      <span className="flex items-center gap-1.5"><span className="h-1 w-4 bg-ink-2" /> {t.window}</span>
+      <span className="flex items-center gap-1.5"><span className="h-1 w-4 bg-signal" /> {t.heaterLegend}</span>
+      <span className="flex items-center gap-1.5"><span className="size-3 rounded-full border border-dashed border-ink-3" /> {t.lightLegend}</span>
     </div>
   );
 }

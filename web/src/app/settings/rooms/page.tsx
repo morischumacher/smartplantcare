@@ -15,7 +15,7 @@ export default async function RoomsSettingsPage() {
   const m = await getMessages();
   return (
     <PageTransition>
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="max-w-2xl space-y-5">
         <SettingsHeader title={m.pages.rooms}>{m.pages.roomsIntro}</SettingsHeader>
         <Suspense fallback={<Loader className="h-64" />}>
           <Rooms />
@@ -31,11 +31,11 @@ async function Rooms() {
   return (
     <div className="card divide-y divide-band">
       {rooms.map((r) => (
-        <div key={r.id} className="p-4">
+        <div key={r.id} className="py-4">
           <RoomForm room={r} hygrometers={hygrometers} hygrometerId={sensors.find((s) => s.type === "hygrometer" && s.room_id === r.id)?.id} />
         </div>
       ))}
-      <div className="bg-paper/60 p-4">
+      <div className="py-4">
         <p className="mb-2 text-sm font-medium">{(await getMessages()).pages.newRoom}</p>
         <RoomForm hygrometers={hygrometers} />
       </div>

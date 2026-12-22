@@ -104,7 +104,7 @@ Entscheidungen Moritz 2026-12-20/21). Seiten zeigen Haarlinien statt Karten/Scha
 ## Offene Fragen (vorher geklärt)
 | Frage | Voreinstellung, falls keine Antwort |
 |---|---|
-| Das Grün und die Serifen-Überschriften verschwinden; Plant Care sieht aus wie Cookbook und Homebase (schwarz-weiß, kleines Orange). Okay? | Ja – so in der Homebase entschieden |
+| Das Grün und die Serifen-Überschriften verschwinden; Plant Care sieht aus wie Cookbook und Homebase (schwarz-weiß, kleines Orange). Okay? | **Beantwortet (Moritz, 2026-12-22): Grün darf an passenden Stellen bleiben** – Auslegung in PROGRESS It. 2 |
 | „Gießen jetzt“ wird ein oranges Quadrat mit Text, „bald“ und „ok“ nur Text – kein Rot/Gelb/Grün mehr. Okay? | Ja (System: Farbe nur für den Zustand, Orange = jetzt) |
 | Am iPhone wandern die Reiter von unten (Tab-Leiste) nach oben unter den Kopf, wie in allen momacher-Apps. Okay? | Ja (System); Bild zeigt es vor dem Ausrollen |
 
