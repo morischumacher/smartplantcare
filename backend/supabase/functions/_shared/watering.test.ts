@@ -271,3 +271,11 @@ test("several samples: the smaller ml per point wins (too much water is not hone
   const m2 = 1000 / (33 - (32 - 0.5 * 8));
   assert.ok(Math.abs(s.learning.ml_per_point! - Math.min(m1, m2)) < 2, `expected ≈ ${Math.min(m1, m2)}, got ${s.learning.ml_per_point}`);
 });
+
+test("runoff from bone-dry soil: not taken as 'pot full', hint to soak from below", () => {
+  // 1 l pot at 10 % (min 15): 150 ml ran straight through, peak 31 %
+  const series = simulate({ hours: 6 * 24, start: 11, rate: 1, waterings: [{ hoursAgo: 5 * 24, to: 31 }] });
+  const s = summarize(plant(period(series, [{ ...watering(5 * 24, 150), runoff: true }], 1), { moisture_min: 15, moisture_max: 40 }));
+  assert.equal(s.learning.saturation, null);
+  assert.ok(s.hints.some((h) => h.code === "dry_soil_runoff"));
+});

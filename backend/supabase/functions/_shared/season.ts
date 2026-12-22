@@ -14,6 +14,11 @@ const LIGHT_FACTOR = [0.35, 0.5, 0.7, 1, 1, 1, 1, 1, 1, 0.7, 0.5, 0.35];
 export const NIGHT_TEMP_DROP_C = 2;
 /** How much cooler species with a winter rest may stand during the rest. */
 export const REST_TEMP_DROP_C = 3;
+/**
+ * A winter rest only happens when the plant actually stands cool. In a warm room (Pilea at 21 °C)
+ * it keeps using water, and letting it dry down to the rest minimum starves it.
+ */
+export const REST_MAX_TEMP_C = 17;
 
 export type Range = { min: number | null; max: number | null };
 
@@ -41,6 +46,8 @@ export interface SeasonInput {
   winter_rest: boolean;
   winter_moisture_min: number | null;
   light_peak: number | null;
+  /** average temperature of the last 7 days (°C), null without data: then no winter rest */
+  temp_avg_7d: number | null;
   now: number;
 }
 
@@ -57,11 +64,14 @@ export interface SeasonTargets {
   ec: Range;
   /** temperature minimum of the winter rest alone (without the night), null otherwise */
   winter_temp_min: number | null;
+  /** species would rest, but the plant stands too warm for it: it is watered as usual */
+  rest_too_warm: boolean;
 }
 
 export function seasonTargets(p: SeasonInput): SeasonTargets {
   const pause = winterPause(p.now, p.light_peak, p.light.min);
-  const rest = pause && p.winter_rest;
+  const cool = p.temp_avg_7d !== null && p.temp_avg_7d <= REST_MAX_TEMP_C;
+  const rest = pause && p.winter_rest && cool;
   const { month, hour } = berlinTime(p.now);
   const night = hour >= 22 || hour < 6;
 
@@ -83,6 +93,21 @@ export function seasonTargets(p: SeasonInput): SeasonTargets {
     light_season: lightSeason,
     ec: pause ? { min: null, max: p.ec.max } : p.ec,
     winter_temp_min: rest && p.temp.min !== null ? p.temp.min - REST_TEMP_DROP_C : null,
+    rest_too_warm: pause && p.winter_rest && !cool,
+  };
+}
+
+/**
+ * Honest light warning: below what is normal for the month (in winter the scaled minimum, else
+ * the plant's own minimum). Winter explains less light, not any amount of darkness.
+ */
+export function lightHint(peak: number | null, t: Pick<SeasonTargets, "light" | "light_season">): { code: string; severity: "warning"; message: string } | null {
+  const min = t.light_season?.min ?? t.light.min;
+  if (peak === null || min === null || peak >= min) return null;
+  return {
+    code: "too_dark",
+    severity: "warning",
+    message: `Zu dunkel: am hellsten Moment des Tages im Schnitt ${peak} lux, jetzt wären mindestens ${min} lux normal – näher ans Fenster stellen.`,
   };
 }
 
