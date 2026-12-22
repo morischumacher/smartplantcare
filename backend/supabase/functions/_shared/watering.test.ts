@@ -279,6 +279,7 @@ test("runoff from bone-dry soil: not taken as 'pot full', hint to soak from belo
   const s = summarize(plant(period(series, [{ ...watering(5 * 24, 150), runoff: true }], 1), { moisture_min: 15, moisture_max: 40 }));
   assert.equal(s.learning.saturation, null);
   assert.ok(s.hints.some((h) => h.code === "dry_soil_runoff"));
+  assert.equal(s.learning.max_ml, 230, "no 80 % runoff cap, only 1.5 × 150 ml (rounded)");
 });
 
 test("measureWatering: the hour the watering falls in is not 'before' (it averages readings after it)", () => {
