@@ -200,9 +200,9 @@ export function SensorCharts({ data, target, waterings, days, now }: Props) {
   if (data.length === 0) return <p className="m-empty">{m.charts.empty}</p>;
   const domain: [number, number] = [now - days * DAY, now];
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <Chart name={m.charts.moisture} k="moisture" data={data} domain={domain} days={days} target={target} waterings={waterings} />
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-10 sm:grid-cols-2">
         <Chart name={m.charts.temperature} k="temperature" data={data} domain={domain} days={days} />
         <Chart name={m.charts.light} k="light" data={data} domain={domain} days={days} />
       </div>

@@ -123,8 +123,8 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         <div className="flex items-start gap-4">
           {species && <SpeciesImage species={species} className="size-16 shrink-0" />}
           <div className="min-w-0 flex-1">
-            <h1 className="m-title truncate">{plant.name}</h1>
-            <p className="m-sub flex flex-wrap items-baseline gap-x-3">
+            <h1 className="m-title break-words">{plant.name}</h1>
+            <p className="m-sub mt-1 flex flex-wrap items-baseline gap-x-3">
               <StatusPill status={s.status} />
               {s.winter && <span>{s.winter === "rest" ? t.winterRest : t.winterPause}</span>}
               {plant.species && plant.species !== plant.name && <span className="italic">{plant.species}</span>}
@@ -138,7 +138,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         <NoReadings t={t} plantId={id} hasSensor={plant.plant_sensors.length > 0} />
       ) : (
         <section className="m-section" aria-label={t.moisture}>
-          <div className="m-rows">
+          <div className="m-rows pc-values">
             <div className="m-row">
               <span className="m-row__name">{t.moisture}</span>
               <span className="m-row__value">{num(s.moisture, 0, locale)}</span>
@@ -147,7 +147,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
             </div>
           </div>
           <MoistureBar value={s.moisture} min={s.target.min} max={s.target.max} />
-          <div className="m-rows">
+          <div className="m-rows pc-values">
             <div className="m-row">
               <span className="m-row__name">{t.temperature}</span>
               <span className="m-row__value">{num(s.temperature, 1, locale)}</span>

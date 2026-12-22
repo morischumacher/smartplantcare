@@ -459,3 +459,24 @@ textarea.input {
 .pc-row-text {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+
+/* Knopf mit Symbol: Symbol und Text in einer Zeile (a.m-btn ist sonst inline). */
+a.m-btn,
+.m-btn:has(svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-s2);
+  text-decoration: none;
+}
+/* Raum-Überschrift in der Übersicht: Stufe „head“, kleiner als der Seitentitel. */
+.pc-room-title {
+  font: var(--m-t-head);
+  margin: 0;
+}
+/* Werte-Zeilen der Pflanze: feste Spalten für Wert, Einheit, Status. */
+.pc-values {
+  --m-col-value: 4.5rem;
+  --m-col-unit: 3.5rem;
+  --m-col-status: minmax(0, 7rem);
+}

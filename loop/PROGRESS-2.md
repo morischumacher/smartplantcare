@@ -18,7 +18,7 @@
 | C5 Arten, neue Pflanze, Pflanzen-Einstellungen | offen | |
 | C6 Einstellungen, Login, Fehler | offen | |
 | C7 Zustände leer/lädt/Fehler | läuft | Lader = `.m-loading` (Test angepasst) |
-| D1 Bilder angesehen + Moritz gezeigt | offen | |
+| D1 Bilder angesehen + Moritz gezeigt | wartet auf Moritz | CI-Bilder Lauf 51111519072 angesehen (Übersicht, Pflanze, 390 px); Funde behoben: Knopf-Symbol, Art-Zeile, Name abgeschnitten, Werte-Spalten, Graph-Abstände |
 | D2 UI-Prüfer 0 Blocker | offen | |
 | D3 Code-Prüfer 0 kritisch | offen | |
 | D4 Abnahme iPhone | offen | |

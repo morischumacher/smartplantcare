@@ -145,7 +145,7 @@ function RoomSection({ room, h, locale }: { room: RoomSummary; h: Messages["home
   return (
     <section className="m-section" aria-label={room.name}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="m-title text-xl">
+        <h2 className="pc-room-title">
           {room.id ? (
             <Link href={`/rooms/${room.id}`} transitionTypes={NAV_FORWARD} className="hover:underline">
               {room.name}
@@ -187,7 +187,7 @@ function Welcome({ hasRooms, h }: { hasRooms: boolean; h: Messages["home"] }) {
   ];
   return (
     <section className="m-section" aria-labelledby="welcome">
-      <h2 id="welcome" className="m-title text-xl">{h.welcome}</h2>
+      <h2 id="welcome" className="pc-room-title">{h.welcome}</h2>
       <p className="m-sub">{h.welcomeText}</p>
       <ol className="m-list">
         {steps.map((s, i) => (
