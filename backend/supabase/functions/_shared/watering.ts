@@ -190,7 +190,9 @@ export function detectRises(series: HourPoint[]): Rise[] {
 /** Moisture before and peak after a logged watering, from the hourly series. */
 export function measureWatering(series: HourPoint[], ts: number): { before: number; peak: number } | null {
   const pts = points(series);
-  const before = [...pts].reverse().find((p) => p.hour < ts && ts - p.hour <= MATCH_WINDOW);
+  // An hourly value averages the whole hour: the hour the watering falls in already contains
+  // readings after it, so "before" has to be an hour that ended before the watering.
+  const before = [...pts].reverse().find((p) => p.hour + HOUR <= ts && ts - p.hour <= MATCH_WINDOW + HOUR);
   const after = pts.filter((p) => p.hour >= ts - HOUR && p.hour <= ts + PEAK_WINDOW);
   if (!before || after.length === 0) return null;
   return { before: before.m, peak: Math.max(...after.map((p) => p.m)) };

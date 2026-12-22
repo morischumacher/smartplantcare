@@ -7,6 +7,7 @@ import {
   learn,
   learnDryRate,
   learnMlPerPoint,
+  measureWatering,
   type PlantInput,
   photoRequest,
   potVolumeL,
@@ -278,4 +279,17 @@ test("runoff from bone-dry soil: not taken as 'pot full', hint to soak from belo
   const s = summarize(plant(period(series, [{ ...watering(5 * 24, 150), runoff: true }], 1), { moisture_min: 15, moisture_max: 40 }));
   assert.equal(s.learning.saturation, null);
   assert.ok(s.hints.some((h) => h.code === "dry_soil_runoff"));
+});
+
+test("measureWatering: the hour the watering falls in is not 'before' (it averages readings after it)", () => {
+  // watering at 09:10: the 09:00 hour already shows 27.5 %, 08:00 shows the real 10.7 %
+  const h9 = Date.parse("2026-12-07T09:00:00Z");
+  const series: HourPoint[] = [
+    { hour: h9 - 2 * HOUR, moisture: 10.0 },
+    { hour: h9 - HOUR, moisture: 10.7 },
+    { hour: h9, moisture: 27.5 },
+    { hour: h9 + HOUR, moisture: 30.3 },
+    { hour: h9 + 2 * HOUR, moisture: 29.3 },
+  ];
+  assert.deepEqual(measureWatering(series, h9 + 10 * 60_000), { before: 10.7, peak: 30.3 });
 });
