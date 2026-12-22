@@ -37,7 +37,7 @@ async function Usage() {
   return (
     <div className="space-y-5">
       {s.calls === 0 ? (
-        <div className="card p-4 text-sm text-stone-500">{t.empty}</div>
+        <div className="card p-4 text-sm text-ink-2">{t.empty}</div>
       ) : (
         <>
           <div className="grid grid-cols-3 gap-3">
@@ -47,7 +47,7 @@ async function Usage() {
           </div>
           <div className="card overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-stone-50 text-left text-xs text-stone-500 dark:bg-stone-800/40">
+              <thead className="bg-paper text-left text-xs text-ink-2">
                 <tr>
                   <th className="px-4 py-2 font-medium">{t.fn}</th>
                   <th className="px-2 py-2 text-right font-medium">{t.calls}</th>
@@ -56,7 +56,7 @@ async function Usage() {
                   <th className="px-4 py-2 text-right font-medium">{t.cost}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+              <tbody className="divide-y divide-band">
                 {s.byFunction.map((f) => (
                   <tr key={f.fn}>
                     <td className="px-4 py-2.5">{t.fns[f.fn] ?? f.label}</td>
@@ -73,7 +73,7 @@ async function Usage() {
       )}
 
       <h2 className="pt-2">{t.savingTitle}</h2>
-      <div className="card divide-y divide-stone-100 dark:divide-stone-800">
+      <div className="card divide-y divide-band">
         <Measure
           t={t}
           status="active"
@@ -82,7 +82,7 @@ async function Usage() {
         >
           {fmt(t.smallText, { budget: n(AI_COPY_BUDGET) })}{" "}
           {s.images ? (
-            <strong className="font-medium text-emerald-800 dark:text-emerald-300">
+            <strong className="font-medium text-ink">
               {fmt(t.smallSaved, { days: DAYS, tokens: n(s.images.savedTokens), share: Math.round(s.images.savedShare * 100), usd: usd(s.images.savedUsd) })}
             </strong>
           ) : (
@@ -124,17 +124,17 @@ async function Usage() {
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="card p-4">
-      <p className="text-xs text-stone-500">{label}</p>
+      <p className="text-xs text-ink-2">{label}</p>
       <p className="mt-1 font-display text-xl tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-ink-2">{hint}</p>}
     </div>
   );
 }
 
 const STATUS = {
-  active: { cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200" },
-  no: { cls: "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300" },
-  idea: { cls: "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200" },
+  active: { cls: "bg-band text-ink" },
+  no: { cls: "bg-band text-ink-2" },
+  idea: { cls: "bg-band text-ink-2" },
 };
 
 function Measure({ t, status, title, source, children }: { t: Messages["aiPage"]; status: keyof typeof STATUS; title: string; source?: { label: string; href: string }; children: React.ReactNode }) {
@@ -145,9 +145,9 @@ function Measure({ t, status, title, source, children }: { t: Messages["aiPage"]
         <p className="font-medium">{title}</p>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${st.cls}`}>{t[status]}</span>
       </div>
-      <p className="text-sm text-stone-600 dark:text-stone-300">{children}</p>
+      <p className="text-sm text-ink-2">{children}</p>
       {source && (
-        <a href={source.href} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 hover:underline dark:text-emerald-400">
+        <a href={source.href} target="_blank" rel="noreferrer" className="text-xs text-ink hover:underline">
           {source.label} ↗
         </a>
       )}

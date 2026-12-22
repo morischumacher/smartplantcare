@@ -16,9 +16,9 @@ export function StatusPill({ status }: { status: Status }) {
 /** Moisture as a bar on a 0–100 % scale with the target band shaded. */
 export function MoistureBar({ value, min, max, status }: { value: number | null; min: number; max: number; status: Status }) {
   return (
-    <div className="relative h-2 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
+    <div className="relative h-2 w-full overflow-hidden rounded-full bg-band">
       <div
-        className="absolute inset-y-0 bg-emerald-500/15 dark:bg-emerald-400/15"
+        className="absolute inset-y-0 bg-ink/15"
         style={{ left: `${min}%`, width: `${max - min}%` }}
       />
       {value !== null && (
@@ -34,5 +34,5 @@ export function MoistureBar({ value, min, max, status }: { value: number | null;
 
 
 export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500 dark:border-stone-700">{children}</div>;
+  return <div className="rounded-2xl border border-dashed border-control p-8 text-sm text-ink-2">{children}</div>;
 }

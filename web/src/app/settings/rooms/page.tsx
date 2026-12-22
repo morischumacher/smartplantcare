@@ -29,13 +29,13 @@ async function Rooms() {
   const [rooms, sensors] = await Promise.all([getRooms(), getSensors()]);
   const hygrometers = sensors.filter((s) => s.type === "hygrometer").map((s) => ({ id: s.id, name: s.name ?? s.mac }));
   return (
-    <div className="card divide-y divide-stone-100 dark:divide-stone-800">
+    <div className="card divide-y divide-band">
       {rooms.map((r) => (
         <div key={r.id} className="p-4">
           <RoomForm room={r} hygrometers={hygrometers} hygrometerId={sensors.find((s) => s.type === "hygrometer" && s.room_id === r.id)?.id} />
         </div>
       ))}
-      <div className="bg-stone-50/60 p-4 dark:bg-stone-900/40">
+      <div className="bg-paper/60 p-4">
         <p className="mb-2 text-sm font-medium">{(await getMessages()).pages.newRoom}</p>
         <RoomForm hygrometers={hygrometers} />
       </div>

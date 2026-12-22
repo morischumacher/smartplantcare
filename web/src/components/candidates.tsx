@@ -15,9 +15,9 @@ import { useMessages } from "@/lib/i18n/client";
 // species), take a close-up to identify an uncertain one, or dismiss it.
 
 const CONFIDENCE = {
-  high: { key: "high", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200" },
-  medium: { key: "medium", cls: "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200" },
-  low: { key: "low", cls: "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200" },
+  high: { key: "high", cls: "bg-band text-ink" },
+  medium: { key: "medium", cls: "bg-band text-ink-2" },
+  low: { key: "low", cls: "bg-tint text-signal-text" },
 } as const;
 
 /** Widens the AI's box by half its size – its coordinates are approximate, better show some context. */
@@ -32,7 +32,7 @@ export function CropThumb({ url, box, className = "" }: { url: string; box: Box 
   const [aspect, setAspect] = useState<number | null>(null);
   const b = box && box.w > 0.02 && box.h > 0.02 ? pad(box) : { x: 0, y: 0, w: 1, h: 1 };
   return (
-    <div className={`relative overflow-hidden rounded-lg bg-stone-100 dark:bg-stone-800 ${className}`} style={{ aspectRatio: aspect ?? 1 }}>
+    <div className={`relative overflow-hidden rounded-lg bg-band ${className}`} style={{ aspectRatio: aspect ?? 1 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={url}
@@ -55,7 +55,7 @@ export function CandidateList({ candidates, species }: { candidates: Candidate[]
     <section className="space-y-3">
       <div>
         <h2 className="h2">{fmt(t.title, { n: candidates.length })}</h2>
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-ink-2">
           {t.intro}
         </p>
       </div>
@@ -97,7 +97,7 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
   };
 
   return (
-    <div className={`card space-y-3 p-4 ${unsure ? "border-rose-200 dark:border-rose-900" : ""}`}>
+    <div className={`card space-y-3 p-4 ${unsure ? "border-signal" : ""}`}>
       <div className="flex gap-3">
         <div className="flex w-24 shrink-0 flex-col gap-1.5">
           {c.photo_url && (
@@ -112,8 +112,8 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
         </div>
         <div className="min-w-0 flex-1 space-y-1 text-sm">
           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${CONFIDENCE[c.confidence].cls}`}>{t[CONFIDENCE[c.confidence].key]}</span>
-          {c.species_guess && <p className="text-stone-500 italic">{c.species_guess}</p>}
-          {c.description && <p className="text-xs text-stone-500">{c.description}</p>}
+          {c.species_guess && <p className="text-ink-2 italic">{c.species_guess}</p>}
+          {c.description && <p className="text-xs text-ink-2">{c.description}</p>}
           {picked && (
             <div className="flex items-center gap-2 pt-1">
               <SpeciesImage species={picked} className="size-8 rounded" />
@@ -124,7 +124,7 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
       </div>
 
       {unsure && (
-        <div className="rounded-lg bg-rose-50 p-2.5 text-xs text-rose-900 dark:bg-rose-500/10 dark:text-rose-100">
+        <div className="rounded-lg bg-tint p-2.5 text-xs text-signal-text">
           {t.unsure}
         </div>
       )}
@@ -148,7 +148,7 @@ function CandidateCard({ candidate: c, species }: { candidate: Candidate; specie
       </div>
 
       <details className="text-xs">
-        <summary className="cursor-pointer text-stone-500">{t.notListed}</summary>
+        <summary className="cursor-pointer text-ink-2">{t.notListed}</summary>
         <div className="mt-2 flex gap-2">
           <input className="input" value={manual} onChange={(e) => setManual(e.target.value)} placeholder={t.speciesPlaceholder} />
           <button

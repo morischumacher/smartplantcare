@@ -29,15 +29,15 @@ export function InstallHint() {
   const m = useMessages();
   if (!show) return null;
   return (
-    <div className="card flex items-start gap-3 border-emerald-200 bg-emerald-50/70 p-4 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
-      <ShareIcon className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
-      <p className="flex-1 text-emerald-950 dark:text-emerald-100">
+    <div className="card flex items-start gap-3 border-rule bg-band/70 p-4 text-sm">
+      <ShareIcon className="mt-0.5 size-5 shrink-0 text-ink" />
+      <p className="flex-1 text-ink">
         <span className="font-medium">{m.install.title}</span> {m.install.text}
       </p>
       <button
         type="button"
         aria-label={m.install.dismiss}
-        className="-m-1 rounded-full p-1 text-stone-500 hover:bg-emerald-100 dark:hover:bg-emerald-900"
+        className="-m-1 rounded-full p-1 text-ink-2 hover:bg-band"
         onClick={() => {
           try {
             localStorage.setItem(KEY, "1");

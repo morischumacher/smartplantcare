@@ -204,7 +204,7 @@ export function RoomMapEditor({
       <RoomScan roomId={roomId} scan={scan} scanPlan={scanPlan} />
       <div className="card space-y-3 p-4 text-sm">
         <h2 className="font-medium">{t.createPlan}</h2>
-        {photos.length === 0 && <p className="text-xs text-stone-500">{t.photosFirst}</p>}
+        {photos.length === 0 && <p className="text-xs text-ink-2">{t.photosFirst}</p>}
         <button className="btn w-full" onClick={generate} disabled={(photos.length === 0 && !scan && !scanPlan) || busy !== null}>
           <SparkIcon className="size-4" />
           {busy ? t.running : plan ? t.regenerate : t.generate}
@@ -215,7 +215,7 @@ export function RoomMapEditor({
           </button>
         )}
         {busy && <Loader inline label={busy} />}
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-ink-2">
           {t.alsoFinds}
           {scanPlan ? t.ifcExact : scan ? t.scanSizes : ""}.
           {plan && photos.length > 0 && t.rescanHint}
@@ -229,12 +229,12 @@ export function RoomMapEditor({
     <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="space-y-3">
         {!editing && plan && unplaced.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10">
-            <span className="text-amber-900 dark:text-amber-100">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-control bg-band p-3 text-sm">
+            <span className="text-ink-2">
               {unplaced.length === 1 ? t.unplacedOne : fmt(t.unplacedMany, { n: unplaced.length })}
             </span>
             {unplaced.map((p) => (
-              <button key={p.id} className="rounded-full bg-white px-2.5 py-1 text-xs font-medium shadow-sm hover:bg-emerald-50 dark:bg-stone-800" onClick={() => place(p)}>
+              <button key={p.id} className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium hover:bg-band" onClick={() => place(p)}>
                 + {p.name} platzieren
               </button>
             ))}
@@ -273,8 +273,8 @@ export function RoomMapEditor({
               }
             />
           ) : (
-            <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 text-center text-sm text-stone-500">
-              <p className="font-medium text-stone-700 dark:text-stone-200">{t.noMap}</p>
+            <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 text-sm text-ink-2">
+              <p className="font-medium text-ink">{t.noMap}</p>
               <p className="max-w-xs">{t.noMapHint}</p>
             </div>
           )}
@@ -282,7 +282,7 @@ export function RoomMapEditor({
 
         {editing && (
           <div className="card space-y-3 p-4 text-sm">
-            <p className="text-stone-500">
+            <p className="text-ink-2">
               {t.editHint}
             </p>
             <AddElements
@@ -356,12 +356,12 @@ export function RoomMapEditor({
             )}
             {unplaced.length > 0 && (
               <div>
-                <p className="mb-1.5 text-xs font-medium text-stone-500">{t.nearPlace}</p>
+                <p className="mb-1.5 text-xs font-medium text-ink-2">{t.nearPlace}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {unplaced.map((p) => (
                     <button
                       key={p.id}
-                      className="rounded-full bg-stone-100 px-2.5 py-1 text-xs hover:bg-emerald-100 dark:bg-stone-800"
+                      className="rounded-full bg-band px-2.5 py-1 text-xs hover:bg-band"
                       onClick={() => place(p)}
                     >
                       + {p.name}
@@ -390,7 +390,7 @@ export function RoomMapEditor({
           <details className="group">
             <summary className="card flex cursor-pointer list-none items-center justify-between p-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
               {t.tools}
-              <ChevronIcon className="size-4 text-stone-500 transition group-open:rotate-90" />
+              <ChevronIcon className="size-4 text-ink-2 transition group-open:rotate-90" />
             </summary>
             <div className="mt-4 space-y-4">{tools}</div>
           </details>
@@ -441,7 +441,7 @@ function HeightField({ value, onChange }: { value: number | null; onChange: (h: 
           <button
             key={label}
             type="button"
-            className={`rounded-full px-2.5 py-1 text-xs ${value === h ? "bg-emerald-600 text-white" : "bg-stone-100 hover:bg-emerald-100 dark:bg-stone-800"}`}
+            className={`rounded-full px-2.5 py-1 text-xs ${value === h ? "bg-ink text-surface" : "bg-band hover:bg-band"}`}
             onClick={() => onChange(h)}
           >
             {t.level[label]}
@@ -471,10 +471,10 @@ function PlantPanel({
   const locale = useLocale();
   const tag = locale === "en" ? "en-GB" : "de-DE";
   return (
-    <div className="space-y-3 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50">
+    <div className="space-y-3 rounded-xl bg-paper p-3">
       <div className="flex items-baseline justify-between gap-2">
         <a href={`/plants/${plant.id}`} className="font-medium hover:underline">{plant.name}</a>
-        {plant.species && <span className="truncate text-xs text-stone-500 italic">{plant.species}</span>}
+        {plant.species && <span className="truncate text-xs text-ink-2 italic">{plant.species}</span>}
       </div>
       <HeightField value={height} onChange={onHeight} />
       {standsOn?.height_m && height !== standsOn.height_m && (
@@ -510,7 +510,7 @@ function NewPlantPanel({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <div className="space-y-3 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50">
+    <div className="space-y-3 rounded-xl bg-paper p-3">
       <div className="grid gap-2 sm:grid-cols-2">
         <label>
           <span className="label">{t.species}</span>
@@ -529,14 +529,14 @@ function NewPlantPanel({
         </label>
       </div>
       <HeightField value={h} onChange={setH} />
-      <p className="text-xs text-stone-500">{t.createdHint}</p>
+      <p className="text-xs text-ink-2">{t.createdHint}</p>
       <div className="flex gap-2">
         <button className="btn" disabled={pending} onClick={() => start(async () => setError(await onCreate(name, sp?.id ?? null, h)))}>
           {pending ? t.creating : t.createPlant}
         </button>
         <button className="btn-ghost" onClick={onCancel}>{t.cancel}</button>
       </div>
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-signal-text">{error}</p>}
     </div>
   );
 }
@@ -582,7 +582,7 @@ function SelectedPanel({
       onChange(next);
     };
     return (
-      <div className="flex flex-wrap items-end gap-2 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50">
+      <div className="flex flex-wrap items-end gap-2 rounded-xl bg-paper p-3">
         <label className="min-w-28 flex-1">
           <span className="label">{t.furniture}</span>
           <input className="input" value={f.label} onChange={(e) => update({ label: e.target.value })} />
@@ -606,7 +606,7 @@ function SelectedPanel({
     onChange(next);
   };
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/50">
+    <div className="flex flex-wrap items-end gap-2 rounded-xl bg-paper p-3">
       <label>
         <span className="label">{t.element}</span>
         <select className="input" value={f.kind} onChange={(e) => set({ kind: e.target.value as Kind })}>
@@ -661,11 +661,11 @@ function ManualStart({ onStart }: { onStart: (w: number, d: number) => void }) {
   const [w, setW] = useState("4");
   const [d, setD] = useState("3.5");
   return (
-    <div className="border-t border-stone-100 pt-3 dark:border-stone-800">
-      <p className="mb-2 text-xs text-stone-500">{t.manual}</p>
+    <div className="border-t border-band pt-3">
+      <p className="mb-2 text-xs text-ink-2">{t.manual}</p>
       <div className="flex gap-2">
         <input className="input" value={w} onChange={(e) => setW(e.target.value)} aria-label={t.widthAria} />
-        <span className="self-center text-stone-500">×</span>
+        <span className="self-center text-ink-2">×</span>
         <input className="input" value={d} onChange={(e) => setD(e.target.value)} aria-label={t.depthAria} />
         <button className="btn-ghost" onClick={() => onStart(Number(w.replace(",", ".")) || 4, Number(d.replace(",", ".")) || 3.5)}>
           {t.go}
@@ -704,7 +704,7 @@ function RoomPhotos({ roomId, photos }: { roomId: string; photos: { path: string
   return (
     <div className="card space-y-3 p-4 text-sm">
       <h2 className="font-medium">{t.roomPhotos}</h2>
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-ink-2">
         {t.roomPhotosHint}
       </p>
       <div className="grid grid-cols-4 gap-2">
@@ -715,7 +715,7 @@ function RoomPhotos({ roomId, photos }: { roomId: string; photos: { path: string
               <img src={p.url} alt="" className="aspect-square w-full rounded-lg object-cover" />
             )}
             <button
-              className="absolute top-0.5 right-0.5 hidden size-5 rounded-full bg-black/60 text-xs text-white group-hover:block [@media(hover:none)]:block"
+              className="absolute top-0.5 right-0.5 hidden size-5 rounded-full bg-scrim/60 text-xs text-surface group-hover:block [@media(hover:none)]:block"
               onClick={() => start(async () => void (await setRoomPhotos(roomId, photos.filter((x) => x.path !== p.path).map((x) => x.path))))}
               aria-label={t.removePhoto}
             >
@@ -732,7 +732,7 @@ function RoomPhotos({ roomId, photos }: { roomId: string; photos: { path: string
           </button>
         </>
       )}
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-signal-text">{error}</p>}
     </div>
   );
 }
@@ -792,12 +792,12 @@ function RoomScan({
 
   return (
     <div className="card space-y-3 p-4 text-sm">
-      <h2 className="font-medium">{t.scanTitle} <span className="font-normal text-stone-500">{t.optional}</span></h2>
-      <p className="text-xs text-stone-500">
+      <h2 className="font-medium">{t.scanTitle} <span className="font-normal text-ink-2">{t.optional}</span></h2>
+      <p className="text-xs text-ink-2">
         {t.scanIntroA} <strong>IFC</strong> {t.scanIntroB}
       </p>
       {scanPlan && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-2.5 text-xs dark:bg-emerald-500/10">
+        <div className="flex items-center gap-2 rounded-lg bg-band p-2.5 text-xs">
           <span>
             {fmt(t.ifcSummary, { w: scanPlan.width_m.toLocaleString(tag), d: scanPlan.depth_m.toLocaleString(tag), windows: count("window"), doors: count("door"), furniture: scanPlan.furniture.length })}
           </span>
@@ -809,7 +809,7 @@ function RoomScan({
       {scan && (
         <div className="flex items-center gap-2">
           {isPdf ? (
-            <a href={scan.url ?? "#"} target="_blank" rel="noreferrer" className="rounded-lg bg-stone-100 px-3 py-2 text-xs underline dark:bg-stone-800">
+            <a href={scan.url ?? "#"} target="_blank" rel="noreferrer" className="rounded-lg bg-band px-3 py-2 text-xs underline">
               {t.openPdf}
             </a>
           ) : (
@@ -833,7 +833,7 @@ function RoomScan({
       <button className="btn-ghost w-full" onClick={() => input.current?.click()} disabled={step !== null}>
         {step ?? (scan || scanPlan ? t.replaceScan : t.uploadScan)}
       </button>
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-signal-text">{error}</p>}
     </div>
   );
 }

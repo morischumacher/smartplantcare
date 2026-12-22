@@ -34,8 +34,8 @@ export function PasskeySignIn() {
       >
         {pending ? m.passkey.signingIn : m.passkey.signIn}
       </button>
-      {error && <p role="alert" className="text-sm text-rose-600">{m.passkey.failed}</p>}
-      <p className="text-center text-xs text-stone-500">{m.passkey.or}</p>
+      {error && <p role="alert" className="text-sm text-signal-text">{m.passkey.failed}</p>}
+      <p className="text-xs text-ink-2">{m.passkey.or}</p>
     </div>
   );
 }
@@ -47,7 +47,7 @@ export function PasskeySetup() {
   return (
     <div className="card space-y-2 p-4">
       <h2 className="font-medium">{m.passkey.setupTitle}</h2>
-      <p className="text-sm text-stone-500">{m.passkey.setupText}</p>
+      <p className="text-sm text-ink-2">{m.passkey.setupText}</p>
       <button
         type="button"
         className="btn"
@@ -65,8 +65,8 @@ export function PasskeySetup() {
       >
         {pending ? m.passkey.settingUp : m.passkey.setup}
       </button>
-      {state === "done" && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{m.passkey.done}</p>}
-      {state === "failed" && <p role="alert" className="text-sm text-rose-600">{m.passkey.setupFailed}</p>}
+      {state === "done" && <p role="status" className="text-sm text-ink">{m.passkey.done}</p>}
+      {state === "failed" && <p role="alert" className="text-sm text-signal-text">{m.passkey.setupFailed}</p>}
     </div>
   );
 }

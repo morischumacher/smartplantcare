@@ -41,7 +41,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
   return (
     <div className="space-y-6">
       <div>
-        <p className="hidden text-sm text-stone-500 sm:block"><Link href={`/plants/${id}`} transitionTypes={NAV_BACK} className="hover:underline">← {plant.name}</Link></p>
+        <p className="hidden text-sm text-ink-2 sm:block"><Link href={`/plants/${id}`} transitionTypes={NAV_BACK} className="hover:underline">← {plant.name}</Link></p>
         <h1>{fmt(M.plant.editName, { name: plant.name })}</h1>
       </div>
       <section className="card p-5">
@@ -55,15 +55,15 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
 
       <section className="card p-5">
         <h2 className="mb-1 font-medium">{t.repotted}</h2>
-        <p className="mb-4 text-sm text-stone-500">
+        <p className="mb-4 text-sm text-ink-2">
           {t.repotText}
         </p>
         <RepotForm plantId={id} />
         {plant.pots.length > 0 && (
-          <ul className="mt-5 space-y-1 border-t border-stone-100 pt-3 text-sm dark:border-stone-800">
+          <ul className="mt-5 space-y-1 border-t border-band pt-3 text-sm">
             {plant.pots.map((p: { id: string; started_at: string; volume_l: number | null; diameter_cm: number | null; soil_type: string }, i: number) => (
               <li key={p.id} className="flex justify-between gap-3">
-                <span className="text-stone-500">{fmt(M.plant.since, { date: date(p.started_at, locale) })}{i === 0 && t.current}</span>
+                <span className="text-ink-2">{fmt(M.plant.since, { date: date(p.started_at, locale) })}{i === 0 && t.current}</span>
                 <span>
                   {[p.volume_l && `${num(p.volume_l, 1, locale)} l`, p.diameter_cm && `Ø ${num(p.diameter_cm, 0, locale)} cm`, M.soil[p.soil_type as keyof typeof M.soil]].filter(Boolean).join(" · ")}
                 </span>
@@ -75,7 +75,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
 
       <section className="card p-5">
         <h2 className="mb-1 font-medium">{t.archive}</h2>
-        <p className="mb-3 text-sm text-stone-500">
+        <p className="mb-3 text-sm text-ink-2">
           {t.archiveText}
         </p>
         <form action={archivePlant.bind(null, id)}>
@@ -85,7 +85,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
 
       <section className="card p-5">
         <h2 className="mb-1 font-medium">{t.delete}</h2>
-        <p className="mb-3 text-sm text-stone-500">{t.deleteText}</p>
+        <p className="mb-3 text-sm text-ink-2">{t.deleteText}</p>
         <DeletePlantButton plantId={id} name={plant.name} />
       </section>
     </div>

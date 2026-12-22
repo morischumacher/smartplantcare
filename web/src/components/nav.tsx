@@ -8,20 +8,20 @@ import { useLocale, useMessages } from "@/lib/i18n/client";
 import type { Messages } from "@/lib/i18n/messages";
 import { signOut } from "@/app/actions";
 import { NAV_BACK } from "@/components/page-transition";
-import { BookIcon, ChevronIcon, GearIcon, HomeIcon } from "@/components/icons";
+import { ChevronIcon } from "@/components/icons";
 import { Mark } from "@/components/mark";
 import { RefreshButton } from "@/components/live-refresh";
 
-// Top bar on every size; on phones the sections move into a tab bar at the bottom (thumb reach,
-// like a native app), on larger screens they sit in the top bar.
+// Rahmen nach Skill momacher-design §6b: am Telefon Kopf (Zeichen, Name, Aktionen) + Reiter darunter;
+// ab 1024 px dieselben Teile als Seitenleiste links (momacher.css, .m-app > .m-side).
 
 const links = (m: Messages) => [
-  { href: "/", label: m.nav.plants, Icon: HomeIcon },
-  { href: "/species", label: m.nav.species, Icon: BookIcon },
-  { href: "/settings", label: m.nav.settings, Icon: GearIcon },
+  { href: "/", label: m.nav.plants },
+  { href: "/species", label: m.nav.species },
+  { href: "/settings", label: m.nav.settings },
 ];
 
-// Where the back button of a sub-page leads (phones show it in place of the logo, like an iOS nav bar).
+// Wohin der Zurück-Link einer Unterseite führt (am Telefon anstelle von Zeichen und Name, F11).
 function backLink(path: string, m: Messages): { href: string; label: string } | null {
   const parts = path.split("/").filter(Boolean);
   if (parts[0] === "plants" && parts.length === 3) return { href: `/plants/${parts[1]}`, label: m.nav.plant };
@@ -48,7 +48,7 @@ function LanguageSwitch() {
         await setLocale(other);
         router.refresh();
       })}
-      className="tap pressable rounded-full px-3 py-1.5 font-medium text-stone-500 uppercase hover:bg-stone-200/60 dark:hover:bg-stone-800"
+      className="pc-head-action m-label"
     >
       {other}
       <span className="sr-only"> – {other === "en" ? "English" : "Deutsch"}</span>
@@ -56,31 +56,30 @@ function LanguageSwitch() {
   );
 }
 
-function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link href={href} transitionTypes={NAV_BACK} className="row -ml-2 flex items-center gap-0.5 rounded-full py-1.5 pr-3 pl-1 text-base text-emerald-700 active:opacity-50 sm:hidden dark:text-emerald-400">
-      <ChevronIcon className="size-5 rotate-180" /> {label}
-    </Link>
-  );
-}
-
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" || path.startsWith("/plants") || path.startsWith("/rooms") : path.startsWith(href));
 
-function Logo({ className = "" }: { className?: string }) {
+function Brand({ back }: { back: { href: string; label: string } | null }) {
   return (
-    <Link href="/" className={`mr-4 flex items-center gap-2 ${className}`}>
-      <Mark size={32} />
-      <span className="font-display text-lg font-medium tracking-tight">Plant Care</span>
-    </Link>
+    <>
+      {back && (
+        <Link href={back.href} transitionTypes={NAV_BACK} className="pc-back">
+          <ChevronIcon className="size-5 rotate-180" aria-hidden="true" /> {back.label}
+        </Link>
+      )}
+      <Link href="/" className={`pc-brand ${back ? "pc-brand--wide" : ""}`}>
+        <Mark size="s" />
+        <span className="m-head__name">Plant Care</span>
+      </Link>
+    </>
   );
 }
 
-/** Shown while the path-dependent nav streams in. */
+/** Solange die pfadabhängige Navigation nachlädt. */
 export function NavFallback() {
   return (
-    <nav className="mx-auto flex h-14 max-w-5xl items-center px-4">
-      <Logo />
-    </nav>
+    <div className="m-head">
+      <Brand back={null} />
+    </div>
   );
 }
 
@@ -90,65 +89,30 @@ export function Nav() {
   const signedOut = path === "/login";
   const back = backLink(path, m);
   return (
-    <nav className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-4 text-sm">
-      {back && <BackLink {...back} />}
-      <Logo className={back ? "hidden sm:flex" : ""} />
+    <>
+      <div className="m-head">
+        <Brand back={back} />
+        <div className="m-head__meta pc-head-actions">
+          {!signedOut && <RefreshButton />}
+          <LanguageSwitch />
+        </div>
+      </div>
       {!signedOut && (
         <>
-          <div className="hidden items-center gap-1 sm:flex">
+          <nav className="m-nav" aria-label={m.nav.main}>
             {links(m).map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={isActive(path, href) ? "page" : undefined}
-                className={`pressable rounded-full px-3 py-1.5 hover:bg-stone-200/60 dark:hover:bg-stone-800 ${isActive(path, href) ? "bg-stone-200/70 font-medium dark:bg-stone-800" : "text-stone-600 dark:text-stone-400"}`}
-              >
+              <Link key={href} href={href} aria-current={isActive(path, href) ? "page" : undefined}>
                 {label}
               </Link>
             ))}
-          </div>
-          <div className="ml-auto">
-            <RefreshButton />
-          </div>
-          <form action={signOut} className="hidden sm:block">
-            <button className="tap pressable rounded-full px-3 py-1.5 text-stone-500 hover:bg-stone-200/60 dark:hover:bg-stone-800">{m.nav.signOut}</button>
-          </form>
+          </nav>
+          <nav className="m-side__more" aria-label={m.nav.account}>
+            <form action={signOut}>
+              <button className="pc-side-link">{m.nav.signOut}</button>
+            </form>
+          </nav>
         </>
       )}
-      <div className={signedOut ? "ml-auto" : ""}>
-        <LanguageSwitch />
-      </div>
-    </nav>
-  );
-}
-
-/** Rendered outside the header: its backdrop filter would make `fixed` relative to the header. */
-export function TabBar() {
-  const path = usePathname();
-  const m = useMessages();
-  if (path === "/login") return null;
-  return (
-    <nav
-      aria-label={m.nav.main}
-      className="bar-material fixed inset-x-0 bottom-0 z-40 border-t border-stone-200/80 sm:hidden dark:border-stone-800"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)", viewTransitionName: "tab-bar" }}
-    >
-      <div className="grid grid-cols-3">
-        {links(m).map(({ href, label, Icon }) => {
-          const active = isActive(path, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={`group row flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-medium tracking-[0.01em] active:opacity-60 ${active ? "text-emerald-700 dark:text-emerald-400" : "text-stone-500"}`}
-            >
-              <Icon className="size-6 transition-transform duration-200 ease-(--ease-fluid) group-active:scale-90 group-active:duration-0 motion-reduce:group-active:scale-100" />
-              {label}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    </>
   );
 }

@@ -39,7 +39,7 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
             aria-label={m.water.amountLabel}
           />
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-stone-500">ml</span>
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-2">ml</span>
         </div>
         <button className="btn" disabled={pending || !amount}>{pending ? "…" : m.water.submit}</button>
       </div>
@@ -49,20 +49,20 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
             key={v}
             type="button"
             onClick={() => setAmount(String(v))}
-            className={`tap rounded-full px-3 py-1.5 text-sm transition sm:py-1 sm:text-xs ${amount === String(v) ? "bg-emerald-700 text-white dark:bg-emerald-500 dark:text-emerald-950" : "bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700"}`}
+            className={`tap rounded-full px-3 py-1.5 text-sm transition sm:py-1 sm:text-xs ${amount === String(v) ? "bg-ink text-surface" : "bg-band hover:bg-rule"}`}
           >
             {v} ml
           </button>
         ))}
       </div>
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-0.5 size-4 accent-emerald-700" checked={runoff} onChange={(e) => setRunoff(e.target.checked)} />
+        <input type="checkbox" className="mt-0.5 size-4 accent-ink" checked={runoff} onChange={(e) => setRunoff(e.target.checked)} />
         <span>
           {m.water.runoff}
-          <span className="block text-xs text-stone-500">{m.water.runoffHint}</span>
+          <span className="block text-xs text-ink-2">{m.water.runoffHint}</span>
         </span>
       </label>
-      <details className="text-xs text-stone-500">
+      <details className="text-xs text-ink-2">
         <summary className="cursor-pointer">{m.water.otherTime}</summary>
         <input type="datetime-local" className="input mt-2" value={when} onChange={(e) => setWhen(e.target.value)} />
       </details>
@@ -97,7 +97,7 @@ function PendingItem({ plantId, item, estimate }: { plantId: string; item: { ts:
   const [state, setState] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
   return (
-    <li className="rounded-xl bg-sky-50 p-3 text-sm dark:bg-sky-950/40">
+    <li className="rounded-xl bg-band p-3 text-sm">
       <p className="mb-2">
         {fmt(m.water.detected, { time: dateTime(item.ts, locale), before: num(item.before, 0, locale), peak: num(item.peak, 0, locale) })}
       </p>
@@ -130,28 +130,28 @@ export function WateringHistory({ items }: { items: { id: string; ts: string; am
   const m = useMessages();
   const locale = useLocale();
   const [pending, start] = useTransition();
-  if (items.length === 0) return <p className="text-sm text-stone-500">{m.water.empty}</p>;
+  if (items.length === 0) return <p className="text-sm text-ink-2">{m.water.empty}</p>;
   return (
-    <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
+    <ul className="divide-y divide-band text-sm">
       {items.map((w) => (
         <li key={w.id} className="flex items-center gap-3 py-2">
-          <span className="w-28 text-stone-500 tabular-nums">{dateTime(w.ts, locale)}</span>
+          <span className="w-28 text-ink-2 tabular-nums">{dateTime(w.ts, locale)}</span>
           <span className="font-medium tabular-nums">{w.amount_ml === null ? m.water.amountUnknown : `${num(w.amount_ml, 0, locale)} ml`}</span>
-          {w.source === "detected" && <span className="rounded-full bg-sky-100 px-2 text-xs text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">{m.water.detectedTag}</span>}
-          {w.during_vacation && <span className="rounded-full bg-stone-100 px-2 text-xs dark:bg-stone-800">{m.water.vacationTag}</span>}
+          {w.source === "detected" && <span className="rounded-full bg-band px-2 text-xs text-ink-2">{m.water.detectedTag}</span>}
+          {w.during_vacation && <span className="rounded-full bg-band px-2 text-xs">{m.water.vacationTag}</span>}
           <button
             type="button"
             disabled={pending}
             aria-pressed={w.runoff}
             title={w.runoff ? m.water.runoffOn : m.water.runoffOff}
             onClick={() => start(async () => void (await setWateringRunoff(w.id, !w.runoff)))}
-            className={`tap rounded-full px-2 text-xs transition ${w.runoff ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200" : "text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800"}`}
+            className={`tap rounded-full px-2 text-xs transition ${w.runoff ? "bg-band text-ink-2" : "text-ink-2 hover:bg-band"}`}
           >
             {w.runoff ? m.water.ranOut : m.water.ranOutQ}
           </button>
           <span className="ml-auto">
             <ConfirmButton
-              className="tap text-xs text-stone-500 hover:text-rose-600"
+              className="tap text-xs text-ink-2 hover:text-signal-text"
               disabled={pending}
               question={m.water.deleteQ}
               onConfirm={() => start(async () => void (await deleteWatering(w.id)))}
@@ -172,7 +172,7 @@ export function QuickWater({ plantId, ml }: { plantId: string; ml: number }) {
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (done) return <span className="shrink-0 text-xs font-medium text-emerald-700 dark:text-emerald-400">✓ eingetragen</span>;
+  if (done) return <span className="shrink-0 text-xs font-medium text-ink">✓ eingetragen</span>;
   return (
     <button
       type="button"

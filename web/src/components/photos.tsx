@@ -12,9 +12,9 @@ import { PhotoReasonLabel } from "@/components/labels";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 
 const HEALTH = {
-  good: { key: "good", cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200" },
-  fair: { key: "fair", cls: "bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200" },
-  poor: { key: "poor", cls: "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200" },
+  good: { key: "good", cls: "bg-band text-ink" },
+  fair: { key: "fair", cls: "bg-band text-ink-2" },
+  poor: { key: "poor", cls: "bg-tint text-signal-text" },
 } as const;
 
 export function PhotoUpload({ plantId, reason }: { plantId: string; reason: string | null }) {
@@ -60,7 +60,7 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
   const [pending, start] = useTransition();
   const t = useMessages().photos;
   const locale = useLocale();
-  if (photos.length === 0) return <p className="text-sm text-stone-500">{t.empty}</p>;
+  if (photos.length === 0) return <p className="text-sm text-ink-2">{t.empty}</p>;
   const current = photos.find((p) => p.id === open) ?? photos[0];
   const a = current.analysis;
 
@@ -76,13 +76,13 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
             <button
               key={p.id}
               onClick={() => setOpen(p.id)}
-              className={`relative shrink-0 overflow-hidden rounded-lg ring-2 ${p.id === current.id ? "ring-emerald-500" : "ring-transparent"}`}
+              className={`relative shrink-0 overflow-hidden rounded-lg ring-2 ${p.id === current.id ? "ring-ink" : "ring-transparent"}`}
             >
               {p.url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.url} alt="" className="size-14 object-cover" />
               )}
-              {p.analysis && <span className={`absolute right-1 bottom-1 size-2 rounded-full ring-1 ring-white ${p.analysis.health === "good" ? "bg-emerald-500" : p.analysis.health === "fair" ? "bg-amber-400" : "bg-rose-500"}`} />}
+              {p.analysis && <span className={`absolute right-1 bottom-1 size-2 rounded-full ring-1 ring-surface ${p.analysis.health === "good" ? "bg-ink" : p.analysis.health === "fair" ? "bg-ink-2" : "bg-signal"}`} />}
             </button>
           ))}
         </div>
@@ -90,7 +90,7 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
       <div className="space-y-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{date(current.taken_at, locale)}</span>
-          {current.reason && <span className="text-xs text-stone-500"><PhotoReasonLabel reason={current.reason} /></span>}
+          {current.reason && <span className="text-xs text-ink-2"><PhotoReasonLabel reason={current.reason} /></span>}
           {a && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${HEALTH[a.health].cls}`}>{t[HEALTH[a.health].key]}</span>}
         </div>
         {a ? (
@@ -100,16 +100,16 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
               <ul className="space-y-1">
                 {a.issues.map((i) => (
                   <li key={i.description} className="flex gap-2">
-                    <span className={`mt-1.5 size-1.5 shrink-0 rounded-full ${i.severity === "high" ? "bg-rose-500" : i.severity === "medium" ? "bg-amber-400" : "bg-stone-400"}`} />
+                    <span className={`mt-1.5 size-1.5 shrink-0 rounded-full ${i.severity === "high" ? "bg-signal" : i.severity === "medium" ? "bg-ink-2" : "bg-ink-3"}`} />
                     {i.description}
                   </li>
                 ))}
               </ul>
             )}
-            <dl className="space-y-2 rounded-xl bg-stone-50 p-3 text-xs dark:bg-stone-800/50">
-              <div><dt className="font-medium">{t.watering}</dt><dd className="text-stone-600 dark:text-stone-300">{a.watering_assessment}</dd></div>
-              <div><dt className="font-medium">{t.light}</dt><dd className="text-stone-600 dark:text-stone-300">{a.light_assessment}</dd></div>
-              <div><dt className="font-medium">{t.sinceLast}</dt><dd className="text-stone-600 dark:text-stone-300">{a.growth_vs_previous}</dd></div>
+            <dl className="space-y-2 rounded-xl bg-paper p-3 text-xs">
+              <div><dt className="font-medium">{t.watering}</dt><dd className="text-ink-2">{a.watering_assessment}</dd></div>
+              <div><dt className="font-medium">{t.light}</dt><dd className="text-ink-2">{a.light_assessment}</dd></div>
+              <div><dt className="font-medium">{t.sinceLast}</dt><dd className="text-ink-2">{a.growth_vs_previous}</dd></div>
             </dl>
             {a.recommendations.length > 0 && (
               <div>
@@ -119,7 +119,7 @@ export function PhotoTimeline({ photos }: { photos: Photo[] }) {
             )}
           </>
         ) : (
-          <p className="text-stone-500">{t.notAnalysed}</p>
+          <p className="text-ink-2">{t.notAnalysed}</p>
         )}
         <div className="flex gap-2 pt-1">
           <button className="btn-ghost" disabled={pending} onClick={() => start(async () => void (await reanalyzePhoto(current.id)))}>

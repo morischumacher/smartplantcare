@@ -19,7 +19,7 @@ export default async function NotificationsPage() {
         <SettingsHeader title={m.pages.notifications}>
           {m.pages.notifyIntro}
         </SettingsHeader>
-        <ol className="card list-inside list-decimal space-y-1.5 p-4 text-sm marker:font-medium marker:text-emerald-700">
+        <ol className="card list-inside list-decimal space-y-1.5 p-4 text-sm marker:font-medium marker:text-ink">
           <li>{m.pages.notifyStep1}</li>
           <li>{m.pages.notifyStep2}</li>
           <li>{m.pages.notifyStep3}</li>
@@ -37,7 +37,7 @@ async function Form() {
   const notify = await getNotifySettings();
   return (
     <div className="card p-4">
-      {notify ? <NotifyForm settings={notify} /> : <p className="text-sm text-stone-500">{(await getMessages()).pages.notifyPending}</p>}
+      {notify ? <NotifyForm settings={notify} /> : <p className="text-sm text-ink-2">{(await getMessages()).pages.notifyPending}</p>}
     </div>
   );
 }

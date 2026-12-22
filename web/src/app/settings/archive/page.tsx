@@ -32,12 +32,12 @@ async function Archive() {
   const [archived, M, locale] = await Promise.all([getArchivedPlants(), getMessages(), getLocale()]);
   if (archived.length === 0) return <Empty>{M.pages.archiveEmpty}</Empty>;
   return (
-    <ul className="card divide-y divide-stone-100 text-sm dark:divide-stone-800">
+    <ul className="card divide-y divide-band text-sm">
       {archived.map((p) => (
         <li key={p.id} className="flex items-center gap-3 p-4">
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{p.name}</span>
-            <span className="block text-xs text-stone-500">{fmt(M.pages.archivedOn, { date: date(p.archived_at!, locale) })}</span>
+            <span className="block text-xs text-ink-2">{fmt(M.pages.archivedOn, { date: date(p.archived_at!, locale) })}</span>
           </span>
           <RestorePlant id={p.id} />
         </li>

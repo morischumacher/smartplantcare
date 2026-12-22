@@ -1,26 +1,18 @@
 import { ImageResponse } from "next/og";
-import { MARKS, TILT, detail, ring } from "../../vendor/mos-design/marks.js";
+import { DOT, MARKS, STROKE, TILE } from "../../vendor/mos-design/momacher-marks.js";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-// Gleiches Zeichen wie icon.svg (tools/make-icon.mjs): Creme-Blatt auf grüner Kachel. iOS rundet die Ecken selbst.
-const FILL = "#276b41";
-const CREAM = "#fff8f0";
-
+// Gleiches Zeichen wie icon.svg (tools/make-icon.mjs), volle weiße Fläche – iOS rundet die Ecken selbst.
 export default function AppleIcon() {
-  const m = MARKS.plantcare;
-  const det = detail(180, m.rings);
+  const [x, y, a] = DOT;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: FILL }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: TILE.light.bg }}>
         <svg width="180" height="180" viewBox="0 0 24 24">
-          <g transform={`rotate(${TILT} 12 12) translate(12 12) scale(.82) translate(-12 -12)`}>
-            <path d={m.d} fill={CREAM} />
-            {det.rings.map((f) => (
-              <path key={f} d={m.d} transform={ring(m.anchor, f)} fill="none" stroke={FILL} strokeWidth={det.sw / f} />
-            ))}
-          </g>
+          <path d={MARKS.plantcare.d} fill="none" stroke={TILE.light.line} strokeWidth={STROKE} strokeLinecap="square" />
+          <rect x={x} y={y} width={a} height={a} fill={TILE.dot} />
         </svg>
       </div>
     ),

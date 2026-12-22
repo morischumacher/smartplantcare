@@ -31,7 +31,7 @@ async function Form() {
   const care = await getCareSettings();
   return (
     <div className="card p-4">
-      {care ? <WateringDaysForm days={care.watering_days} /> : <p className="text-sm text-stone-500">{(await getMessages()).pages.notifyPending}</p>}
+      {care ? <WateringDaysForm days={care.watering_days} /> : <p className="text-sm text-ink-2">{(await getMessages()).pages.notifyPending}</p>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// Mo’s Standard M16/E1, PLAN §5: genau EIN Lader (L2 „Wachsen“) – überall, wo geladen wird.
+// Mo’s Standard M16/E1, Skill momacher-design §6: genau EIN Lader (`.m-loading`) – überall, wo geladen wird.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -10,22 +10,21 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
   .filter((f) => /\.(tsx|ts|css)$/.test(f) && !f.endsWith(".test.ts"));
 const read = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 
-test("kein anderer Lader: kein animate-pulse/animate-spin, kein Skeleton außerhalb von loader.tsx", () => {
-  const offenders = files.filter((f) => f !== "src/components/loader.tsx" && /animate-(pulse|spin)|\bSkeleton\b/.test(read(f)));
+test("kein anderer Lader: kein animate-pulse/animate-spin, kein Skeleton, kein m-loading außerhalb von loader.tsx", () => {
+  const offenders = files.filter(
+    (f) => f !== "src/components/loader.tsx" && /animate-(pulse|spin)|\bSkeleton\b|\bm-loading\b/.test(read(f)),
+  );
   assert.deepEqual(offenders, []);
 });
 
-test("der Lader: L2 aus dem gemeinsamen Zeichen, Text mit role=status, SVG aria-hidden", () => {
+test("der Lader: .m-loading mit Quadrat (aria-hidden) und Text, role=status", () => {
   const src = read("src/components/loader.tsx");
   assert.match(src, /role="status"/);
-  assert.match(src, /aria-hidden="true"/);
-  assert.match(src, /MARKS\.plantcare/);
-  assert.match(src, /<animateTransform/); // Ringe wachsen (SMIL, kein JS)
-  assert.match(src, /stroke-dashoffset|strokeDashoffset|"stroke-dashoffset"/);
+  assert.match(src, /className="m-loading"/);
+  assert.match(src, /className="m-dot" aria-hidden="true"/);
 });
 
-test("Lader-Regeln im CSS: erst nach --mos-loader-delay, bei reduzierter Bewegung still", () => {
+test("Lader erscheint erst nach --pc-loader-delay", () => {
   const css = read("src/app/globals.css");
-  assert.match(css, /\.mos-loader\s*\{[^}]*animation:[^;}]*var\(--mos-loader-delay\)/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.mos-loader \.anim\s*\{\s*display:\s*none/);
+  assert.match(css, /\.pc-loader\s*\{[^}]*animation:[^;}]*var\(--pc-loader-delay\)/);
 });

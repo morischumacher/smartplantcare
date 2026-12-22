@@ -36,11 +36,11 @@ async function Vacation() {
     <>
       <section className="card space-y-4 p-4">
         {vacations.length > 0 && (
-          <ul className="divide-y divide-stone-100 text-sm dark:divide-stone-800">
+          <ul className="divide-y divide-band text-sm">
             {vacations.map((v) => (
               <li key={v.id} className="flex items-center gap-3 py-2">
                 <span className="font-medium">{date(v.starts_on, locale)} – {date(v.ends_on, locale)}</span>
-                {v.notes && <span className="truncate text-stone-500">{v.notes}</span>}
+                {v.notes && <span className="truncate text-ink-2">{v.notes}</span>}
                 <span className="ml-auto"><DeleteVacation id={v.id} /></span>
               </li>
             ))}

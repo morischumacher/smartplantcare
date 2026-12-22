@@ -40,42 +40,42 @@ export function PlantRow({ plant }: { plant: PlantSummary }) {
   const species = plant.species && plant.species !== plant.name ? plant.species : null;
 
   return (
-    <Link href={`/plants/${plant.id}`} transitionTypes={NAV_FORWARD} className="row group flex items-center gap-3 px-4 py-3 hover:bg-stone-50 active:bg-stone-100 dark:hover:bg-stone-800/40 dark:active:bg-stone-800">
+    <Link href={`/plants/${plant.id}`} transitionTypes={NAV_FORWARD} className="row group flex items-center gap-3 px-4 py-3 hover:bg-paper active:bg-band">
       <span
         className="flex size-12 shrink-0 flex-col items-center justify-center rounded-full border-[3px] tabular-nums"
         style={{ borderColor: s.fill }}
         aria-label={fmt(m.todo.moistureAria, { value: num(plant.moisture, 0, locale), status: m.status[plant.status] })}
       >
         <span className="text-sm leading-none font-semibold">{plant.moisture == null ? "–" : num(plant.moisture, 0, locale)}</span>
-        <span className="text-[9px] leading-none text-stone-500">%</span>
+        <span className="text-xs leading-none text-ink-2">%</span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="max-w-full shrink-0 truncate font-medium group-hover:text-emerald-700 dark:group-hover:text-emerald-400">{plant.name}</span>
-          {species && <span className="min-w-0 truncate text-xs text-stone-500 italic">{species}</span>}
+          <span className="max-w-full shrink-0 truncate font-medium group-hover:text-ink">{plant.name}</span>
+          {species && <span className="min-w-0 truncate text-xs text-ink-2 italic">{species}</span>}
         </span>
         <span
           className={`block truncate text-sm ${
             todo?.level === "urgent"
-              ? "font-medium text-rose-600 dark:text-rose-400"
+              ? "font-medium text-signal-text"
               : todo?.level === "done"
-                ? "font-medium text-emerald-700 dark:text-emerald-400"
+                ? "font-medium text-ink"
                 : todo
-                  ? "text-amber-700 dark:text-amber-300"
-                  : "text-stone-500"
+                  ? "text-ink-2"
+                  : "text-ink-2"
           }`}
         >
           {detail || <StatusLabel status={plant.status} />}
         </span>
       </span>
-      <ChevronIcon className="size-4 shrink-0 text-stone-300 dark:text-stone-600" />
+      <ChevronIcon className="size-4 shrink-0 text-control" />
     </Link>
   );
 }
 
 export function PlantList({ plants, onHover }: { plants: PlantSummary[]; onHover?: (id: string | null) => void }) {
   return (
-    <ul className="card divide-y divide-stone-100 overflow-hidden dark:divide-stone-800">
+    <ul className="card divide-y divide-band overflow-hidden">
       {byUrgency(plants).map((p) => (
         <li
           key={p.id}

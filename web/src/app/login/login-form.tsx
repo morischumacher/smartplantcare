@@ -17,7 +17,7 @@ export function LoginForm() {
         <label className="label" htmlFor="password">{m.login.password}</label>
         <input className="input" id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
-      {state && !state.ok && <p role="alert" className="text-sm text-rose-600">{state.error}</p>}
+      {state && !state.ok && <p role="alert" className="text-sm text-signal-text">{state.error}</p>}
       <button className="btn w-full" disabled={pending}>{pending ? m.login.submitting : m.login.submit}</button>
     </form>
   );

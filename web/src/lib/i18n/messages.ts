@@ -11,6 +11,7 @@ const de = {
     plant: "Pflanze",
     main: "Hauptnavigation",
     signOut: "Abmelden",
+    account: "Konto",
     refresh: "Aktualisieren",
     language: "Sprache",
   },
@@ -245,7 +246,7 @@ const de = {
     notifyPending: "Wird gerade eingerichtet – Datenbank noch nicht aktualisiert.",
     moistureSr: "Feuchte {value} %, Ziel {min}–{max} %",
   },
-  charts: { empty: "Noch keine Messwerte im Zeitraum.", moisture: "Bodenfeuchte", moistureShort: "Feuchte", temperature: "Temperatur", light: "Licht", watered: "gegossen" },
+  charts: { empty: "Noch keine Messwerte im Zeitraum.", moisture: "Bodenfeuchte", moistureShort: "Feuchte", temperature: "Temperatur", light: "Licht", watered: "gegossen", target: "Zielbereich", day: "Tag", min: "min.", max: "max.", summary: "{name}: {days} Tage, zuletzt {value}" },
   image: { failed: "Bild konnte nicht verarbeitet werden", format: "Dieses Bildformat kann der Browser nicht lesen – bitte als JPEG oder PNG hochladen.", pdfTooBig: "PDF ist größer als 20 MB." },
   sensorsPage: {
     title: "Sensoren",
@@ -364,7 +365,7 @@ const de = {
     no: "Hier nicht sinnvoll",
     idea: "Nächster Schritt",
   },
-  sitter: { daily: "jeden Tag", every: "alle {n} Tage", about: "ca.", whenDry: "wenn die Erde oben trocken ist", water: "gießen", title: "Gießliste", closing: "Im Zweifel lieber etwas weniger als zu viel. Danke! 🌿" },
+  sitter: { daily: "jeden Tag", every: "alle {n} Tage", about: "ca.", whenDry: "wenn die Erde oben trocken ist", water: "gießen", title: "Gießliste", closing: "Im Zweifel lieber etwas weniger als zu viel. Danke!" },
   speciesUi: {
     photo: "Foto:",
     search: "Art suchen – deutsch oder botanisch",
@@ -672,6 +673,7 @@ const en: Shape<Messages> = {
     plant: "Plant",
     main: "Main navigation",
     signOut: "Sign out",
+    account: "Account",
     refresh: "Refresh",
     language: "Language",
   },
@@ -906,7 +908,7 @@ const en: Shape<Messages> = {
     notifyPending: "Being set up – database not updated yet.",
     moistureSr: "Moisture {value} %, target {min}–{max} %",
   },
-  charts: { empty: "No readings in this period yet.", moisture: "Soil moisture", moistureShort: "Moisture", temperature: "Temperature", light: "Light", watered: "watered" },
+  charts: { empty: "No readings in this period yet.", moisture: "Soil moisture", moistureShort: "Moisture", temperature: "Temperature", light: "Light", watered: "watered", target: "Target range", day: "Day", min: "min", max: "max", summary: "{name}: {days} days, latest {value}" },
   image: { failed: "The image couldn't be processed", format: "The browser can't read this image format – please upload a JPEG or PNG.", pdfTooBig: "The PDF is larger than 20 MB." },
   sensorsPage: {
     title: "Sensors",
@@ -1025,7 +1027,7 @@ const en: Shape<Messages> = {
     no: "Not useful here",
     idea: "Next step",
   },
-  sitter: { daily: "every day", every: "every {n} days", about: "approx.", whenDry: "when the top of the soil is dry", water: "water", title: "Watering list", closing: "When in doubt, a little less rather than too much. Thank you! 🌿" },
+  sitter: { daily: "every day", every: "every {n} days", about: "approx.", whenDry: "when the top of the soil is dry", water: "water", title: "Watering list", closing: "When in doubt, a little less rather than too much. Thank you!" },
   speciesUi: {
     photo: "Photo:",
     search: "Search species",

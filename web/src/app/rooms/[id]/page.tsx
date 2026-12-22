@@ -45,13 +45,13 @@ async function Room({ params }: Pick<PageProps<"/rooms/[id]">, "params">) {
     // Found-but-not-added plants and the plant list come first on phones; the floor plan and its setup tools follow.
     <div className="flex flex-col gap-5">
       <div>
-        <p className="hidden text-sm text-stone-500 sm:block"><Link href="/" transitionTypes={NAV_BACK} className="hover:underline">{M.plant.overview}</Link></p>
+        <p className="hidden text-sm text-ink-2 sm:block"><Link href="/" transitionTypes={NAV_BACK} className="hover:underline">{M.plant.overview}</Link></p>
         <div className="flex items-start justify-between gap-3">
           <h1>{room.name}</h1>
           <Link href="/settings/rooms" transitionTypes={NAV_FORWARD} className="btn-ghost shrink-0 px-3">{M.plant.edit}</Link>
         </div>
         {climate && (
-          <p className="text-sm text-stone-500">
+          <p className="text-sm text-ink-2">
             {climate.temperature == null && climate.humidity == null
               ? fmt(M.pages.roomNoClimate, { min: climate.target.min, max: climate.target.max })
               : fmt(M.pages.roomClimate, { temp: num(climate.temperature, 1, locale), hum: num(climate.humidity, 0, locale), min: climate.target.min, max: climate.target.max })}

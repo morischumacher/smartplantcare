@@ -1,23 +1,19 @@
-// Erzeugt das App-Icon aus dem gemeinsamen Zeichen (web/vendor/mos-design/marks.js, PLAN §5): Creme-Blatt auf grüner
-// Kachel, −14° gekippt, Ringe zum Ankerpunkt. Aufruf: node tools/make-icon.mjs [--write]
+// Erzeugt das App-Icon aus dem Zeichen „Blatt“ (web/vendor/mos-design/momacher-marks.js, Skill momacher-design §2):
+// weiße Kachel, Linie in Tinte, oranges Quadrat. Aufruf: node tools/make-icon.mjs [--write]
 // Ohne --write: prüft, dass web/src/app/icon.svg dem erzeugten Stand entspricht (Teil von make check).
 import { readFileSync, writeFileSync } from "node:fs";
-import { MARKS, TILT, detail, ring } from "../web/vendor/mos-design/marks.js";
+import { DOT, MARKS, STROKE, TILE, TILE_RX } from "../web/vendor/mos-design/momacher-marks.js";
 
-export const PLANTCARE_FILL = "#276b41"; // --mos-app-fill für plantcare (hell), aus tokens.css
-export const CREAM = "#fff8f0"; // --mos-cream
-
-export function markSvg(size = 64) {
-  const m = MARKS.plantcare;
-  const det = detail(size, m.rings);
-  const rings = det.rings
-    .map((f) => `<path d="${m.d}" transform="${ring(m.anchor, f)}" fill="none" stroke="${PLANTCARE_FILL}" stroke-width="${+(det.sw / f).toFixed(3)}"/>`)
-    .join("");
+/** Kachel mit Rand (Favicon, Manifest). `bleed`: volle Fläche ohne Rand (Apple-Icon – iOS rundet selbst). */
+export function markSvg(size = 64, { bleed = false } = {}) {
+  const [x, y, a] = DOT;
+  const bg = bleed
+    ? `<rect width="24" height="24" fill="${TILE.light.bg}"/>`
+    : `<rect x="0.25" y="0.25" width="23.5" height="23.5" rx="${TILE_RX}" fill="${TILE.light.bg}" stroke="${TILE.light.border}" stroke-width="0.5"/>`;
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">` +
-    `<rect width="24" height="24" rx="5.3" fill="${PLANTCARE_FILL}"/>` +
-    `<g transform="rotate(${TILT} 12 12) translate(12 12) scale(.82) translate(-12 -12)">` +
-    `<path d="${m.d}" fill="${CREAM}"/>${rings}</g></svg>\n`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24">${bg}` +
+    `<path d="${MARKS.plantcare.d}" fill="none" stroke="${TILE.light.line}" stroke-width="${STROKE}" stroke-linecap="square"/>` +
+    `<rect x="${x}" y="${y}" width="${a}" height="${a}" fill="${TILE.dot}"/></svg>\n`
   );
 }
 

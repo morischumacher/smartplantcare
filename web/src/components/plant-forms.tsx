@@ -97,7 +97,7 @@ export function PlantForm({
   return (
     <form ref={form} onSubmit={onSubmit} className="space-y-5">
       {plant && <input type="hidden" name="id" value={plant.id} />}
-      <div className="flex gap-3 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/40">
+      <div className="flex gap-3 rounded-xl bg-paper p-3">
         {picked && <SpeciesImage species={picked} className="size-16 shrink-0 rounded-lg" />}
         <div className="flex-1 space-y-1.5">
           <span className="label">{t.species}</span>
@@ -136,7 +136,7 @@ export function PlantForm({
               {fmt(t.applyTargets, { name: offer.common_name_de })}
             </button>
           )}
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-ink-2">
             {t.speciesHintBefore} <Link className="underline" href="/species">{t.speciesHintLink}</Link>{t.speciesHintAfter}
           </p>
         </div>
@@ -150,7 +150,7 @@ export function PlantForm({
             {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           {rooms.length === 0 && (
-            <span className="mt-1 block text-xs text-stone-500">
+            <span className="mt-1 block text-xs text-ink-2">
               {t.noRoomsBefore} <Link className="underline" href="/settings/rooms">{t.noRoomsLink}</Link>{t.noRoomsAfter}
             </span>
           )}
@@ -161,14 +161,14 @@ export function PlantForm({
         <legend className="label">{t.moistureTarget}</legend>
         <div className="flex items-center gap-2">
           <input className="input" name="moisture_min" type="number" min="0" max="100" defaultValue={plant?.moisture_min ?? 20} aria-label="Minimum" />
-          <span className="text-stone-500">{t.to}</span>
+          <span className="text-ink-2">{t.to}</span>
           <input className="input" name="moisture_max" type="number" min="0" max="100" defaultValue={plant?.moisture_max ?? 50} aria-label="Maximum" />
         </div>
-        <p className="mt-1 text-xs text-stone-500">{t.moistureHint}</p>
+        <p className="mt-1 text-xs text-ink-2">{t.moistureHint}</p>
       </fieldset>
 
       <details className="text-sm">
-        <summary className="cursor-pointer py-1 text-stone-500">{t.more}</summary>
+        <summary className="cursor-pointer py-1 text-ink-2">{t.more}</summary>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Field label={t.lightMin}><input className="input" name="light_min_lux" inputMode="numeric" defaultValue={plant?.light_min_lux ?? ""} /></Field>
           <Field label={t.lightMax}><input className="input" name="light_max_lux" inputMode="numeric" defaultValue={plant?.light_max_lux ?? ""} /></Field>
@@ -180,14 +180,14 @@ export function PlantForm({
             </Field>
           </div>
         </div>
-        <p className="mt-2 text-xs text-stone-500">{t.moreHint}</p>
+        <p className="mt-2 text-xs text-ink-2">{t.moreHint}</p>
       </details>
 
       <fieldset>
         <legend className="label">{t.pot}</legend>
         {plant?.pots?.[0] && <input type="hidden" name="pot_id" value={plant.pots[0].id} />}
         <PotFields pot={plant?.pots?.[0]} />
-        <p className="mt-1 text-xs text-stone-500">
+        <p className="mt-1 text-xs text-ink-2">
           {t.potHint}{plant && t.potRepot}
         </p>
       </fieldset>
@@ -195,15 +195,15 @@ export function PlantForm({
       <fieldset>
         <legend className="label">{t.sensors}</legend>
         {sensors.length === 0 ? (
-          <p className="text-sm text-stone-500">{t.noSensors}</p>
+          <p className="text-sm text-ink-2">{t.noSensors}</p>
         ) : (
           <div className="space-y-1.5">
             {sensors.map((s) => (
               <label key={s.id} className="flex min-h-10 items-center gap-2.5 text-sm">
-                <input type="checkbox" name="sensor_ids" value={s.id} defaultChecked={plant?.sensor_ids.includes(s.id)} className="size-5 accent-emerald-600" />
+                <input type="checkbox" name="sensor_ids" value={s.id} defaultChecked={plant?.sensor_ids.includes(s.id)} className="size-5 accent-ink" />
                 <span>
                   {s.name}
-                  {s.taken_by && <span className="block text-xs text-stone-500">{fmt(t.takenBy, { name: s.taken_by })}</span>}
+                  {s.taken_by && <span className="block text-xs text-ink-2">{fmt(t.takenBy, { name: s.taken_by })}</span>}
                 </span>
               </label>
             ))}
@@ -213,8 +213,8 @@ export function PlantForm({
 
       <Field label={t.notes}><textarea className="input" name="notes" rows={2} defaultValue={plant?.notes ?? ""} /></Field>
 
-      {/* stays in reach above the tab bar while scrolling through the long form */}
-      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 -mx-5 -mb-5 flex items-center gap-3 rounded-b-3xl border-t border-stone-100 bg-white/95 px-5 py-3 backdrop-blur sm:bottom-0 dark:border-stone-800 dark:bg-stone-900/95">
+      {/* bleibt beim Scrollen durch das lange Formular in Daumenreichweite (F27) */}
+      <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t border-rule bg-paper py-3 pb-[max(var(--m-s3),env(safe-area-inset-bottom))]">
         <button className="btn flex-1 sm:flex-none" disabled={pending}>{pending ? t.saving : plant ? t.save : t.create}</button>
         <FormStatus state={state} />
       </div>
@@ -249,7 +249,7 @@ export function DeletePlantButton({ plantId, name }: { plantId: string; name: st
   return (
     <>
       <ConfirmButton
-        className="btn-danger border border-rose-200 dark:border-rose-900"
+        className="btn-danger border border-signal"
         disabled={pending}
         question={fmt(t.deleteQuestion, { name })}
         onConfirm={() =>
@@ -262,7 +262,7 @@ export function DeletePlantButton({ plantId, name }: { plantId: string; name: st
       >
         {pending ? t.deleting : t.delete}
       </ConfirmButton>
-      {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-2 text-xs text-signal-text">{error}</p>}
     </>
   );
 }
@@ -307,7 +307,7 @@ function FromPhoto({ onFound }: { onFound: (sp: Species | null, name: string) =>
       <button type="button" className="btn-ghost w-full" disabled={pending} onClick={() => input.current?.click()}>
         {pending ? t.identifying : path ? t.otherImage : t.fromImage}
       </button>
-      {note && <p className={`text-xs ${note.ok ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600"}`}>{note.text}</p>}
+      {note && <p className={`text-xs ${note.ok ? "text-ink" : "text-signal-text"}`}>{note.text}</p>}
       {missing && (
         <button
           type="button"
@@ -325,7 +325,7 @@ function FromPhoto({ onFound }: { onFound: (sp: Species | null, name: string) =>
           {pending ? t.creatingSpecies : fmt(t.addSpecies, { name: missing })}
         </button>
       )}
-      {missing && !pending && <p className="text-xs text-stone-500">{t.notListed}</p>}
+      {missing && !pending && <p className="text-xs text-ink-2">{t.notListed}</p>}
     </div>
   );
 }

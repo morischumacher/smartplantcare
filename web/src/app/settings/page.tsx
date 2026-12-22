@@ -27,7 +27,7 @@ export default async function SettingsPage() {
           <Menu />
         </Suspense>
         <PasskeySetup />
-        <form action={signOut} className="sm:hidden">
+        <form action={signOut} className="m-wide-hide">
           <button className="btn-ghost w-full">{m.nav.signOut}</button>
         </form>
       </div>
@@ -59,7 +59,7 @@ async function Menu() {
 
   return (
     <div className="space-y-6">
-      <div className="card divide-y divide-stone-100 overflow-hidden dark:divide-stone-800">
+      <div className="card divide-y divide-band overflow-hidden">
         <SettingsRow
           href="/settings/rooms"
           icon={<DoorIcon className="size-5" />}

@@ -212,7 +212,7 @@ export function FloorPlanMap({
             <stop offset="100%" stopColor="#facc15" stopOpacity="0" />
           </radialGradient>
           <pattern id={`grid-${uid}`} width="0.5" height="0.5" patternUnits="userSpaceOnUse">
-            <path d="M 0.5 0 L 0 0 0 0.5" fill="none" className="stroke-emerald-900/[0.06] dark:stroke-emerald-100/[0.06]" strokeWidth="0.01" />
+            <path d="M 0.5 0 L 0 0 0 0.5" fill="none" className="stroke-ink/[0.06]" strokeWidth="0.01" />
           </pattern>
           <filter id={`shadow-${uid}`} x="-50%" y="-50%" width="200%" height="200%">
             <feDropShadow dx="0" dy="0.03" stdDeviation="0.04" floodOpacity="0.25" />
@@ -220,7 +220,7 @@ export function FloorPlanMap({
         </defs>
 
         {/* floor and walls */}
-        <polygon points={outline.map((p) => p.join(",")).join(" ")} className="fill-emerald-50 dark:fill-emerald-950/40" />
+        <polygon points={outline.map((p) => p.join(",")).join(" ")} className="fill-band" />
         <polygon points={outline.map((p) => p.join(",")).join(" ")} fill={`url(#grid-${uid})`} />
 
         {/* furniture */}
@@ -239,7 +239,7 @@ export function FloorPlanMap({
                 width={f.w}
                 height={f.h}
                 rx={Math.min(0.1, f.w / 4, f.h / 4)}
-                className={`fill-stone-300/70 dark:fill-stone-600/70 ${isSel ? "stroke-emerald-500" : "stroke-stone-300 dark:stroke-stone-600"}`}
+                className={`fill-control/70 ${isSel ? "stroke-ink" : "stroke-control"}`}
                 strokeWidth={isSel ? 0.05 : 0.015}
               />
               {!compact && (
@@ -249,7 +249,7 @@ export function FloorPlanMap({
                   fontSize={size}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  className="pointer-events-none fill-stone-500 dark:fill-stone-300"
+                  className="pointer-events-none fill-ink-2"
                 >
                   {f.label}
                 </text>
@@ -261,7 +261,7 @@ export function FloorPlanMap({
                   fontSize={size * 0.75}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  className="pointer-events-none fill-stone-400 dark:fill-stone-400"
+                  className="pointer-events-none fill-ink-3"
                 >
                   {fmt(t.furnitureHeight, { h: num(f.height_m, 1, locale) })}
                 </text>
@@ -273,7 +273,7 @@ export function FloorPlanMap({
         <polygon
           points={outline.map((p) => p.join(",")).join(" ")}
           fill="none"
-          className="stroke-stone-700 dark:stroke-stone-300"
+          className="stroke-ink"
           strokeWidth="0.1"
           strokeLinejoin="round"
         />
@@ -290,13 +290,13 @@ export function FloorPlanMap({
                 onSelect?.({ kind: "feature", index: i });
               }
             : undefined;
-          const hl = isSel ? <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-emerald-500" strokeWidth="0.3" strokeOpacity="0.4" strokeLinecap="round" /> : null;
+          const hl = isSel ? <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-ink" strokeWidth="0.3" strokeOpacity="0.4" strokeLinecap="round" /> : null;
           if (f.kind === "window") {
             return (
               <g key={`w${i}`} onPointerDown={select} className={editable ? "cursor-pointer" : undefined}>
                 {hl}
-                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-sky-400" strokeWidth="0.16" />
-                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-sky-50 dark:stroke-sky-950" strokeWidth="0.04" />
+                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-ink-2" strokeWidth="0.16" />
+                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-band" strokeWidth="0.04" />
               </g>
             );
           }
@@ -310,7 +310,7 @@ export function FloorPlanMap({
                   y1={a.y + n.y * o}
                   x2={b.x + n.x * o}
                   y2={b.y + n.y * o}
-                  className="stroke-orange-400"
+                  className="stroke-signal"
                   strokeWidth="0.12"
                   strokeLinecap="round"
                 />
@@ -319,7 +319,7 @@ export function FloorPlanMap({
                   y1={a.y + n.y * o}
                   x2={b.x + n.x * o}
                   y2={b.y + n.y * o}
-                  className="stroke-orange-100 dark:stroke-orange-900"
+                  className="stroke-tint"
                   strokeWidth="0.12"
                   strokeDasharray="0.02 0.06"
                 />
@@ -334,15 +334,15 @@ export function FloorPlanMap({
           return (
             <g key={`d${i}`} onPointerDown={select} className={editable ? "cursor-pointer" : undefined}>
               {hl}
-              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-emerald-50 dark:stroke-stone-900" strokeWidth="0.12" />
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-band" strokeWidth="0.12" />
               <path
                 d={`M ${b.x} ${b.y} A ${l} ${l} 0 0 ${sweep} ${tip.x} ${tip.y}`}
                 fill="none"
-                className="stroke-stone-400"
+                className="stroke-ink-3"
                 strokeWidth="0.02"
                 strokeDasharray="0.05 0.04"
               />
-              <line x1={a.x} y1={a.y} x2={tip.x} y2={tip.y} className="stroke-stone-500" strokeWidth="0.035" />
+              <line x1={a.x} y1={a.y} x2={tip.x} y2={tip.y} className="stroke-ink-2" strokeWidth="0.035" />
             </g>
           );
         })}
@@ -350,14 +350,14 @@ export function FloorPlanMap({
         {/* detected, not yet set up */}
         {candidates.map((c) => (
           <g key={c.id} transform={`translate(${c.x} ${c.y})`} className="pointer-events-none">
-            <circle r={0.17} className="fill-white/80 stroke-violet-500 dark:fill-stone-900/80" strokeWidth="0.03" strokeDasharray="0.06 0.04" />
-            <text fontSize={0.2} textAnchor="middle" dominantBaseline="central" className="fill-violet-600 font-medium dark:fill-violet-300">?</text>
+            <circle r={0.17} className="fill-surface/80 stroke-ink-2" strokeWidth="0.03" strokeDasharray="0.06 0.04" />
+            <text fontSize={0.2} textAnchor="middle" dominantBaseline="central" className="fill-ink-2 font-medium">?</text>
             {!compact && (
               <text
                 y={0.17 + fontSize * 0.95}
                 fontSize={fontSize * 0.85}
                 {...labelAt(c.x, c.label, fontSize * 0.85)}
-                className="fill-violet-700 dark:fill-violet-300"
+                className="fill-ink-2"
                 style={{ paintOrder: "stroke" }}
                 stroke="var(--halo-text, #ecfdf5)"
                 strokeWidth={fontSize * 0.25}
@@ -401,7 +401,7 @@ export function FloorPlanMap({
               }}
             >
               {stacked && (
-                <line x1={0} y1={0} x2={0} y2={pos.y - at.y} className="pointer-events-none stroke-stone-400" strokeWidth="0.015" strokeDasharray="0.04 0.03" />
+                <line x1={0} y1={0} x2={0} y2={pos.y - at.y} className="pointer-events-none stroke-ink-3" strokeWidth="0.015" strokeDasharray="0.04 0.03" />
               )}
               {light && <circle r={0.22 + light.level * 0.13} fill={`url(#halo-${uid})`} className="pointer-events-none" />}
               {plant.status === "water_now" && (
@@ -410,7 +410,7 @@ export function FloorPlanMap({
                   <animate attributeName="stroke-opacity" values="0.9;0" dur="1.8s" repeatCount="indefinite" />
                 </circle>
               )}
-              {lit && <circle r={r * 1.9} fill="none" className="pointer-events-none stroke-emerald-600 dark:stroke-emerald-400" strokeWidth="0.035" />}
+              {lit && <circle r={r * 1.9} fill="none" className="pointer-events-none stroke-ink" strokeWidth="0.035" />}
               <circle
                 r={lifted ? r * 1.35 : lit ? r * 1.35 : isActive ? r * 1.15 : r}
                 style={{ transition: "r 200ms var(--ease-fluid)" }}
@@ -432,13 +432,13 @@ export function FloorPlanMap({
                   y={stacked ? fontSize * 0.35 : (lit ? r * 1.9 : r) + fontSize * 0.95}
                   fontSize={fontSize}
                   {...(stacked ? side : labelAt(at.x, label, fontSize))}
-                  className="pointer-events-none fill-stone-700 font-medium dark:fill-stone-200"
+                  className="pointer-events-none fill-ink font-medium"
                   style={{ paintOrder: "stroke" }}
                   stroke="var(--halo-text, #ecfdf5)"
                   strokeWidth={fontSize * 0.25}
                 >
                   {plant.name}
-                  {height && <tspan className="fill-stone-500 font-normal dark:fill-stone-400"> · {height}</tspan>}
+                  {height && <tspan className="fill-ink-2 font-normal"> · {height}</tspan>}
                 </text>
               )}
             </g>
@@ -484,39 +484,39 @@ function PlantTooltip({
       style={{ left: `${left}%`, top: `${top}%`, transform: `translate(${align}, ${below ? "18px" : "calc(-100% - 18px)"})` }}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="rounded-xl border border-stone-200 bg-white/95 p-3 text-sm shadow-xl backdrop-blur dark:border-stone-700 dark:bg-stone-900/95">
+      <div className="rounded-xl border border-rule bg-surface/95 p-3 text-sm">
         <div className="mb-2 flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <a href={`/plants/${plant.id}`} className="block truncate font-medium hover:text-emerald-700 dark:hover:text-emerald-400">
+            <a href={`/plants/${plant.id}`} className="block truncate font-medium hover:text-ink">
               {plant.name}
             </a>
-            {plant.species && <p className="truncate text-xs text-stone-500 italic">{plant.species}</p>}
+            {plant.species && <p className="truncate text-xs text-ink-2 italic">{plant.species}</p>}
           </div>
           <StatusPill status={plant.status} />
         </div>
-        <dl className="grid grid-cols-3 gap-2 text-center text-xs">
-          <div className="rounded-lg bg-stone-100 py-1.5 dark:bg-stone-800">
-            <dt className="text-stone-500">{t.moisture}</dt>
+        <dl className="grid grid-cols-3 gap-2 text-xs">
+          <div className="rounded-lg bg-band py-1.5">
+            <dt className="text-ink-2">{t.moisture}</dt>
             <dd className="font-medium tabular-nums">{num(plant.moisture, 0, locale)} %</dd>
           </div>
-          <div className="rounded-lg bg-stone-100 py-1.5 dark:bg-stone-800">
-            <dt className="text-stone-500">{t.temp}</dt>
+          <div className="rounded-lg bg-band py-1.5">
+            <dt className="text-ink-2">{t.temp}</dt>
             <dd className="font-medium tabular-nums">{num(plant.temperature, 1, locale)} °C</dd>
           </div>
-          <div className="rounded-lg bg-stone-100 py-1.5 dark:bg-stone-800">
-            <dt className="text-stone-500">{t.light}</dt>
+          <div className="rounded-lg bg-band py-1.5">
+            <dt className="text-ink-2">{t.light}</dt>
             <dd className="font-medium">{light ? <LightLabel light={light.key} /> : "–"}</dd>
           </div>
         </dl>
         {plant.light_peak_7d !== null && (
-          <p className="mt-2 text-xs text-stone-500">{fmt(t.peak, { lx: num(plant.light_peak_7d, 0, locale) })}</p>
+          <p className="mt-2 text-xs text-ink-2">{fmt(t.peak, { lx: num(plant.light_peak_7d, 0, locale) })}</p>
         )}
         {todos.length > 0 && (
-          <ul className="mt-2 space-y-1 border-t border-stone-100 pt-2 text-xs dark:border-stone-800">
+          <ul className="mt-2 space-y-1 border-t border-band pt-2 text-xs">
             {todos.map((td) => (
               <li key={td.text} className="flex gap-1.5">
                 <span
-                  className={`mt-1 size-1.5 shrink-0 rounded-full ${td.level === "urgent" ? "bg-rose-500" : td.level === "todo" ? "bg-amber-400" : td.level === "done" ? "bg-emerald-500" : "bg-sky-400"}`}
+                  className={`mt-1 size-1.5 shrink-0 rounded-full ${td.level === "urgent" ? "bg-signal" : td.level === "todo" ? "bg-ink-2" : td.level === "done" ? "bg-ink" : "bg-ink-2"}`}
                 />
                 <span className={td.level === "urgent" ? "font-medium" : undefined}>{td.text}</span>
               </li>
@@ -524,13 +524,13 @@ function PlantTooltip({
           </ul>
         )}
         {notes.length > 0 && (
-          <ul className="mt-2 space-y-0.5 border-t border-stone-100 pt-2 text-xs text-stone-500 dark:border-stone-800">
+          <ul className="mt-2 space-y-0.5 border-t border-band pt-2 text-xs text-ink-2">
             {notes.map((n) => (
               <li key={n}>{n}</li>
             ))}
           </ul>
         )}
-        <button onClick={onClose} className="absolute top-1 right-1 hidden rounded p-1 text-stone-500 [@media(hover:none)]:block" aria-label={t.close}>
+        <button onClick={onClose} className="absolute top-1 right-1 hidden rounded p-1 text-ink-2 [@media(hover:none)]:block" aria-label={t.close}>
           ×
         </button>
       </div>
@@ -542,15 +542,15 @@ function PlantTooltip({
 export function MapLegend() {
   const t = useMessages().floorPlan;
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
       {(["water_now", "water_soon", "ok", "no_data"] as const).map((s) => (
         <span key={s} className="flex items-center gap-1.5">
           <span className={`size-2.5 rounded-full ${STATUS[s].dot}`} /> <StatusLabel status={s} />
         </span>
       ))}
-      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-sky-400" /> {t.window}</span>
-      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-orange-400" /> {t.heaterLegend}</span>
-      <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-yellow-300/60" /> {t.lightLegend}</span>
+      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-ink-2" /> {t.window}</span>
+      <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-signal" /> {t.heaterLegend}</span>
+      <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-tint/60" /> {t.lightLegend}</span>
     </div>
   );
 }
