@@ -101,13 +101,14 @@ export function seasonTargets(p: SeasonInput): SeasonTargets {
  * Honest light warning: below what is normal for the month (in winter the scaled minimum, else
  * the plant's own minimum). Winter explains less light, not any amount of darkness.
  */
-export function lightHint(peak: number | null, t: Pick<SeasonTargets, "light" | "light_season">): { code: string; severity: "warning"; message: string } | null {
+export function lightHint(peak: number | null, t: Pick<SeasonTargets, "light" | "light_season">): { code: string; severity: "warning"; message: string; params: Record<string, number> } | null {
   const min = t.light_season?.min ?? t.light.min;
   if (peak === null || min === null || peak >= min) return null;
   return {
     code: "too_dark",
     severity: "warning",
     message: `Zu dunkel: am hellsten Moment des Tages im Schnitt ${peak} lux, jetzt wären mindestens ${min} lux normal – näher ans Fenster stellen.`,
+    params: { peak, min },
   };
 }
 

@@ -648,6 +648,9 @@ const de = {
     too_hot: "Steht zu warm ({t} °C, mag bis {limit} °C) – weg von Heizung oder praller Sonne",
     too_fast_for_routine: "Trocknet schneller, als die Gießtage es erlauben – ein zweiter Gießtag pro Woche, ein größerer Topf oder wasserspeichernde Erde würde helfen.",
     extra_watering: "Hält nicht bis zum nächsten Gießtag – einmal zwischendurch gießen.",
+    dry_soil_runoff: "Die Erde war so trocken, dass sie das Wasser kaum aufgenommen hat – von unten wässern: Topf 15–20 Minuten in eine Schüssel Wasser stellen, dann abtropfen lassen.",
+    too_dark: "Zu dunkel: am hellsten Moment des Tages im Schnitt {peak} lux, jetzt wären mindestens {min} lux normal – näher ans Fenster stellen.",
+    rest_too_warm: "Steht für eine Winterruhe zu warm – deshalb normal weitergießen. Kühler (12–15 °C) dürfte sie im Winter trockener stehen.",
   } as Record<string, string>,
   photoRequest: {
     repot: "Neu umgetopft – mach ein Foto als Ausgangspunkt.",
@@ -1306,6 +1309,9 @@ const en: Shape<Messages> = {
     too_hot: "Too warm here ({t} °C, likes up to {limit} °C) – move away from heater or blazing sun",
     too_fast_for_routine: "Dries out faster than the watering days allow – a second watering day per week, a bigger pot or water-retaining soil would help.",
     extra_watering: "Won't last until the next watering day – water once in between.",
+    dry_soil_runoff: "The soil was so dry it barely took up the water – water from below: stand the pot in a bowl of water for 15–20 minutes, then let it drain.",
+    too_dark: "Too dark: the brightest moment of the day averages {peak} lux, at least {min} lux would be normal now – move it closer to the window.",
+    rest_too_warm: "Too warm for a winter rest – so keep watering as usual. Somewhere cooler (12–15 °C) it could stay drier in winter.",
   } as Record<string, string>,
   photoRequest: {
     repot: "Freshly repotted – take a photo as a starting point.",
