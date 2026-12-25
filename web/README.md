@@ -30,4 +30,4 @@ npm run dev
 
 ## Vercel
 
-Live unter **https://smartplantcare-umber.vercel.app**. Vercel-Projekt `smartplantcare` (Konto moritz-schumachers-projects), mit dem GitHub-Repo verbunden: jeder Push auf `main` wird deployt. **Root Directory** `web`, Umgebungsvariablen `NEXT_PUBLIC_SUPABASE_URL` und `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Production, Preview, Development). `web-ifc.wasm` kopiert das `postinstall`-Skript beim Build nach `public/`.
+Live unter **https://smartplantcare-umber.vercel.app**. Vercel-Projekt `smartplantcare` (Konto moritz-schumachers-projects), mit dem GitHub-Repo verbunden: jeder Push auf `main` wird deployt. **Root Directory** `web`, Umgebungsvariablen `NEXT_PUBLIC_SUPABASE_URL` und `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Production, Preview, Development). `MOS_LOGIN=1` (nur Production) zeigt „Mit Mo’s Konto anmelden“ über die zentrale Anmeldung; ohne die Variable bleibt alles wie bisher, Passkey und Passwort bleiben immer als Ersatzweg. `web-ifc.wasm` kopiert das `postinstall`-Skript beim Build nach `public/`.

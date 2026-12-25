@@ -21,24 +21,21 @@ function pages(dir = "src/app") {
   });
 }
 
-before(async () => {
-  try {
-    await fetch(`${BASE}/login`);
-    throw new Error(`Port ${PORT} ist schon belegt – alter Server läuft noch`);
-  } catch (e) {
-    if (String(e.message).includes("belegt")) throw e;
-  }
-  // eigene Prozessgruppe, damit after() auch next-server beendet (npx startet ihn als Kindprozess)
-  server = spawn("npx", ["next", "start", "-p", String(PORT), "-H", "127.0.0.1"], { stdio: "ignore", env: process.env, detached: true });
+/** Startet den gebauten Server in eigener Prozessgruppe (npx startet next-server als Kindprozess). */
+async function start(port, env) {
+  const url = `http://127.0.0.1:${port}/login`;
+  if (await fetch(url).then(() => true, () => false)) throw new Error(`Port ${port} ist schon belegt – alter Server läuft noch`);
+  const child = spawn("npx", ["next", "start", "-p", String(port), "-H", "127.0.0.1"], { stdio: "ignore", env: { ...process.env, ...env }, detached: true });
   for (let i = 0; i < 60; i++) {
-    try {
-      await fetch(`${BASE}/login`);
-      return;
-    } catch {
-      await new Promise((r) => setTimeout(r, 500));
-    }
+    if (await fetch(url).then(() => true, () => false)) return child;
+    await new Promise((r) => setTimeout(r, 500));
   }
+  process.kill(-child.pid, "SIGTERM");
   throw new Error("next start antwortet nicht");
+}
+
+before(async () => {
+  server = await start(PORT, { MOS_LOGIN: "1" });
 });
 
 after(() => {
@@ -103,4 +100,50 @@ test("Name nach PLAN §1: „Plant Care“, ohne „Mo’s“ (Titel und Manifes
   const manifest = await (await fetch(`${BASE}/manifest.webmanifest`)).json();
   assert.equal(manifest.name, "Plant Care");
   assert.equal(manifest.short_name, "Plant Care");
+});
+
+// --- Zentrale Anmeldung (Homebase Loop 6) -------------------------------------------------------------------------
+
+const go = (path) => fetch(BASE + path, { redirect: "manual" });
+const target = (res) => new URL(res.headers.get("location"), BASE);
+
+test("Zentrale Anmeldung: Start führt über Supabase, mit PKCE und nur zurück zur eigenen Adresse", async () => {
+  assert.match(await (await go("/login")).text(), /href="\/login\/mos"/);
+  const res = await go("/login/mos?redirect_to=https://evil.example&next=https://evil.example");
+  assert.equal(res.status, 303);
+  const url = target(res);
+  assert.equal(url.pathname, "/auth/v1/authorize");
+  assert.equal(url.searchParams.get("provider"), "custom:mos");
+  assert.equal(url.searchParams.get("code_challenge_method"), "s256");
+  assert.ok(url.searchParams.get("code_challenge").length >= 43);
+  assert.equal(url.searchParams.get("redirect_to"), `${BASE}/login/callback`);
+  assert.doesNotMatch(url.href, /evil/);
+  const cookie = res.headers.getSetCookie().find((c) => c.includes("code-verifier"));
+  assert.match(cookie, /Secure/i);
+  assert.doesNotMatch(cookie, /Domain=/i);
+});
+
+for (const q of ["", "?error=access_denied&error_description=Signups", "?code=fake-code", "?code=fake&next=https://evil.example"]) {
+  test(`Zentrale Anmeldung: Rückkehr „${q}“ ohne gültigen Code → Hinweis, keine Sitzung`, async () => {
+    const res = await go(`/login/callback${q}`);
+    assert.equal(target(res).href, `${BASE}/login?mos=failed`);
+    assert.ok(!res.headers.getSetCookie().some((c) => /auth-token=(?!;)[^;]/.test(c)));
+  });
+}
+
+test("Zentrale Anmeldung: der Hinweis nennt den Ersatzweg", async () => {
+  assert.match(await (await go("/login?mos=failed")).text(), /role="alert"[^>]*>[^<]*(Passkey|passkey)/);
+});
+
+test("Zentrale Anmeldung: ohne MOS_LOGIN=1 kein Knopf und kein Weg", async () => {
+  const off = await start(PORT + 1, { MOS_LOGIN: "" });
+  try {
+    const base = `http://127.0.0.1:${PORT + 1}`;
+    assert.doesNotMatch(await (await fetch(`${base}/login`)).text(), /login\/mos/);
+    const res = await fetch(`${base}/login/mos`, { redirect: "manual" });
+    assert.equal(new URL(res.headers.get("location"), base).pathname, "/login");
+    assert.equal(res.headers.getSetCookie().length, 0);
+  } finally {
+    process.kill(-off.pid, "SIGTERM");
+  }
 });

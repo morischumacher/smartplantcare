@@ -7,7 +7,8 @@ import { useState, useTransition } from "react";
 import { useMessages } from "@/lib/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 
-export function PasskeySignIn() {
+/** `children`: weitere Anmeldung ohne Passwort (zentrale Anmeldung), steht vor „oder mit Passwort“. */
+export function PasskeySignIn({ children }: { children?: React.ReactNode }) {
   const m = useMessages();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -35,6 +36,7 @@ export function PasskeySignIn() {
         {pending ? m.passkey.signingIn : m.passkey.signIn}
       </button>
       {error && <p role="alert" className="m-field__error">{m.passkey.failed}</p>}
+      {children}
       <p className="text-xs text-ink-2">{m.passkey.or}</p>
     </div>
   );
