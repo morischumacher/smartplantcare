@@ -16,7 +16,7 @@ Keine Anzeige und keine Menge der App führt dazu, dass eine Pflanze falsch gego
 - [x] D6 Die Zahl im Widget sagt dasselbe wie die Überschrift.
 - [x] D7 Eintragen: Zeile bleibt stehen, „Rückgängig“; ohne Netz gemerkt und später genau einmal gesendet; keine festen 250 ml.
 - [x] D8 Gießtag: heute zu trocken heißt „heute“, nicht „zwischendurch“; gegossen oder noch voll heißt fertig.
-- [ ] D9 `make check` grün, auch Integration und E2E in der CI; unabhängige Prüfung ohne offene Blocker.
+- [x] D9 `make check` grün, auch Integration und E2E in der CI; unabhängige Prüfung ohne offene Blocker.
 - [ ] D10 Moritz hat gemergt und das Widget-Skript in Scriptable ersetzt.
 
 ## Grenzen

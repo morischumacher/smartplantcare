@@ -10,3 +10,4 @@
 | 2026-12-29 | Behoben | Schwacher Anstieg zählt erst ab 8 erwarteten Punkten; drei schwache, einige Anstiege gelten als Wahrheit, Menge wächst dann schrittweise. Offene Seite zeigt Erledigtes höchstens 24 Std. Erst merken, dann senden; „Rückgängig“ löscht auch, wenn nur die Antwort verloren ging; ein Sender für alle Fenster |
 | 2026-12-29 | Simulation 10 Wochen | Richtig geschätzte Töpfe wie vorher. Sensor sieht nur 15 % des Anstiegs: 7 statt 64 Gießgänge |
 | 2026-12-29 | Bewusst offen | Uhr meldet Pflanzen ohne Raum nicht (Räume sind dort die Zeilen) und je Raum nur den ersten Hinweis: kommt mit der neuen Uhr-Version. Altes Widget-Skript zählt Hinweise mit, bis es ersetzt ist |
+| 2026-12-29 | CI | Grün samt Integration und E2E auf `42ffb28`. Die 3 Blocker sind behoben und selbst nachgeprüft (Simulation, Labor, neue Tests), vom Prüfer nicht erneut gelesen |
