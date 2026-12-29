@@ -105,3 +105,24 @@ export const ArchiveIcon = ({ className }: P) => (
     <path d="M5 8v11h14V8M10 12h4" />
   </svg>
 );
+export const NoDropIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}>
+    <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" />
+    <path d="M3.5 3.5 20.5 21" />
+  </svg>
+);
+export const CheckIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base} strokeWidth={2.4}>
+    <path d="M4.5 12.5 10 18 19.5 6.5" />
+  </svg>
+);
+export const PlanIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}>
+    <path d="M4 20V4h16v16ZM4 13h7M11 4v5M11 13v7M15 13h5" />
+  </svg>
+);
+export const MoreIcon = ({ className }: P) => (
+  <svg viewBox="0 0 24 24" className={className} {...base}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);

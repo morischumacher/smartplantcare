@@ -10,6 +10,7 @@ const PAGES = [
   `/plants/${ids.plant}`,
   `/plants/${ids.plant}/settings`,
   "/plants/new",
+  "/rooms",
   `/rooms/${ids.room}`,
   "/settings",
   "/settings/ai",

@@ -2,37 +2,43 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { setLocale } from "@/app/locale-action";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import type { Messages } from "@/lib/i18n/messages";
 import { signOut } from "@/app/actions";
 import { NAV_BACK } from "@/components/page-transition";
-import { ChevronIcon } from "@/components/icons";
+import { ChevronIcon, DropIcon, MoreIcon, PlanIcon } from "@/components/icons";
 import { Mark } from "@/components/mark";
 import { RefreshButton } from "@/components/live-refresh";
 
-// Rahmen nach Skill momacher-design §6b: am Telefon Kopf (Zeichen, Name, Aktionen) + Reiter darunter;
-// ab 1024 px dieselben Teile als Seitenleiste links (momacher.css, .m-app > .m-side).
+// Rahmen: am Telefon Kopf oben und die drei Bereiche unten in Daumennähe (.pc-tabs, Versuch nur in Plant Care,
+// Moritz 2026-12-29); ab 1024 px dieselben Teile als Seitenleiste links (momacher.css, .m-app > .m-side).
 
 const links = (m: Messages) => [
-  { href: "/", label: m.nav.plants },
-  { href: "/species", label: m.nav.species },
-  { href: "/settings", label: m.nav.settings },
+  { href: "/", label: m.nav.today, Icon: DropIcon },
+  { href: "/rooms", label: m.nav.home, Icon: PlanIcon },
+  { href: "/settings", label: m.nav.more, Icon: MoreIcon },
 ];
 
-// Wohin der Zurück-Link einer Unterseite führt (am Telefon anstelle von Zeichen und Name, F11).
-function backLink(path: string, m: Messages): { href: string; label: string } | null {
+/** The area a page belongs to. */
+const areaOf = (path: string) => (path === "/" ? "/" : /^\/(plants|rooms)/.test(path) ? "/rooms" : "/settings");
+
+type Back = { href: string; label: string };
+
+// Wohin der Zurück-Link einer Unterseite führt (am Telefon anstelle von Zeichen und Name, F11): zu Pflanzen und
+// Räumen kommt man von Heute oder von Zuhause, zurück geht es dorthin, wo man herkam.
+function backLink(path: string, from: string, m: Messages): Back | null {
   const parts = path.split("/").filter(Boolean);
+  if (parts.length < 2 && parts[0] !== "species") return null;
   if (parts[0] === "plants" && parts.length === 3) return { href: `/plants/${parts[1]}`, label: m.nav.plant };
-  if (parts[0] === "plants" || parts[0] === "rooms") return { href: "/", label: m.nav.plants };
+  if (parts[0] === "plants" || parts[0] === "rooms") return from === "/" ? { href: "/", label: m.nav.today } : { href: "/rooms", label: m.nav.home };
   if (parts[0] === "species" && parts.length === 2) return { href: "/species", label: m.nav.species };
-  if (parts[0] === "settings" && parts.length === 2) return { href: "/settings", label: m.nav.settings };
-  return null;
+  return { href: "/settings", label: m.nav.more };
 }
 
 /** Sprachwahl DE/EN: Wahl im Cookie, gleiche Seite neu geladen (F34). */
-function LanguageSwitch() {
+export function LanguageSwitch({ full = false }: { full?: boolean }) {
   const locale = useLocale();
   const m = useMessages();
   const router = useRouter();
@@ -48,17 +54,15 @@ function LanguageSwitch() {
         await setLocale(other);
         router.refresh();
       })}
-      className="pc-head-action m-label"
+      className={full ? "btn-ghost" : "pc-head-action m-label"}
     >
-      {other}
-      <span className="sr-only"> – {other === "en" ? "English" : "Deutsch"}</span>
+      {full ? (other === "en" ? "English" : "Deutsch") : other}
+      {!full && <span className="sr-only"> – {other === "en" ? "English" : "Deutsch"}</span>}
     </button>
   );
 }
 
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" || path.startsWith("/plants") || path.startsWith("/rooms") : path.startsWith(href));
-
-function Brand({ back }: { back: { href: string; label: string } | null }) {
+function Brand({ back }: { back: Back | null }) {
   return (
     <>
       {back && (
@@ -87,21 +91,25 @@ export function Nav() {
   const path = usePathname();
   const m = useMessages();
   const signedOut = path === "/login";
-  const back = backLink(path, m);
+  const [from, setFrom] = useState("/");
+  if ((path === "/" || path === "/rooms") && from !== path) setFrom(path);
+  const back = backLink(path, from, m);
+  const area = areaOf(path);
   return (
     <>
       <div className="m-head">
         <Brand back={back} />
         <div className="m-head__meta pc-head-actions">
           {!signedOut && <RefreshButton />}
-          <LanguageSwitch />
+          {signedOut && <LanguageSwitch />}
         </div>
       </div>
       {!signedOut && (
         <>
-          <nav className="m-nav" aria-label={m.nav.main}>
-            {links(m).map(({ href, label }) => (
-              <Link key={href} href={href} aria-current={isActive(path, href) ? "page" : undefined}>
+          <nav className="m-nav pc-tabs" aria-label={m.nav.main}>
+            {links(m).map(({ href, label, Icon }) => (
+              <Link key={href} href={href} aria-current={area === href ? "page" : undefined}>
+                <Icon className="size-6 shrink-0" />
                 {label}
               </Link>
             ))}

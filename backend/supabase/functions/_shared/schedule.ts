@@ -61,6 +61,11 @@ export function wateringDays(weekdays: number[], now: number, horizonDays = HORI
 
 const roundTo10 = (ml: number) => Math.max(10, Math.round(ml / 10) * 10);
 
+/** An amount people can measure: steps of 50 ml from 150 ml up, 10 ml below. */
+export function pourable(ml: number | null): number | null {
+  return ml === null ? null : ml >= 150 ? Math.round(ml / 50) * 50 : roundTo10(ml);
+}
+
 export function planPlant(p: SchedulePlant, days: number[], now: number): PlantPlan | null {
   if (p.moisture === null || !p.dry_rate_per_day || days.length === 0) return null;
   const rate = p.dry_rate_per_day;
