@@ -8,7 +8,7 @@
 | 2026-12-29 | Heute (`today.tsx`, Logik `lib/today.ts`, Blatt `amount-sheet.tsx`) ersetzt `due-list.tsx` | Runde nach Räumen, ein Hauptknopf, Rückgängig, Mitnehmen, „Kurz ansehen“, Reichweite |
 | 2026-12-29 | Mengen in 50-ml-Schritten (`pourable` in `_shared/schedule.ts`) | App, Widget und Uhr nennen dieselbe Menge; keine Änderung an den Feldern |
 | 2026-12-29 | CI, erster Lauf | 1 von 257 rot: am Laptop rückte die Liste, als die Überschrift zweizeilig wurde → feste Höhe |
-| 2026-12-29 | Unabhängige Prüfung | 6 Blocker, 9 Sollte: Doppeltipp durch das Blatt hindurch, Sensor 3–6 Std. still = Pflanze weg, Einträge nach Neuladen vergessen, „Alle“ und App zu, Rückgängig beim Senden, „Stimmt“ ohne Rückgängig → behoben, seine Testfälle grün |
+| 2026-12-29 | Unabhängige Prüfung | 6 Blocker, 9 Sollte: Doppeltipp durch das Blatt hindurch, Sensor 3–6 Std. still = Pflanze weg, Einträge nach Neuladen vergessen, „Alle“ und App zu, Rückgängig beim Senden, „Stimmt“ ohne Rückgängig → behoben, seine Testfälle grün. Nachprüfung: kein Blocker, 2 Sollte (abgelehnter Eintrag nach „Verwerfen“ und nach Neuladen) → behoben |
 
 ## Entscheidungen
 

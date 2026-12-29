@@ -6,7 +6,7 @@ import { logWatering, undoWatering, type ActionResult } from "@/app/actions";
 import { useMessages } from "@/lib/i18n/client";
 import { fmt } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
-import { flushOutbox, OUTBOX_EVENT, type OutboxEntry, putInOutbox, readOutbox, removeFromOutbox, sendEntry, sendStored, SENT_EVENT } from "@/lib/outbox";
+import { DROPPED_EVENT, flushOutbox, OUTBOX_EVENT, type OutboxEntry, putInOutbox, readOutbox, removeFromOutbox, sendEntry, sendStored, SENT_EVENT } from "@/lib/outbox";
 
 type SaveResult = ActionResult & { queued?: boolean; ts: string };
 
@@ -125,7 +125,10 @@ function Waiting() {
           type="button"
           className="btn-ghost"
           onClick={() => {
-            for (const e of refused) removeFromOutbox(localStorage, e);
+            for (const e of refused) {
+              removeFromOutbox(localStorage, e);
+              window.dispatchEvent(new CustomEvent(DROPPED_EVENT, { detail: { plantId: e.plantId, ts: e.ts } }));
+            }
             changed();
           }}
         >

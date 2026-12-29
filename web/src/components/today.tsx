@@ -12,7 +12,7 @@ import { hintText } from "@/lib/hints";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import { fmt, type Locale } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
-import { readOutbox, SENT_EVENT } from "@/lib/outbox";
+import { DROPPED_EVENT, readOutbox, SENT_EVENT } from "@/lib/outbox";
 import { byDaysLeft, detectedMl, gatewayDown, kindOf, lookAt, needsLook, roomAlerts, type TodayPlant } from "@/lib/today";
 import type { Summary } from "@/lib/types";
 
@@ -111,7 +111,7 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
         const e = next[key];
         if (w.undo) {
           for (const k of [w.plantId, detectedKey(w.plantId)]) if (next[k]?.ts === w.ts && next[k].state !== "undone") next[k] = { ...next[k], state: "undone", seen: undefined };
-        } else if (plant && !w.error && (!e || (e.state === "undone" && e.ts !== w.ts))) {
+        } else if (plant && (!e || (e.state === "undone" && e.ts !== w.ts))) {
           next[key] = { key, plant, ml: w.amountMl, ts: w.ts, at: w.source === "detected" ? Date.now() : Date.parse(w.ts), state: "queued", batch: 0 };
         }
       }
@@ -126,12 +126,13 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
   });
 
   useEffect(() => {
-    // an entry that waited for the network has arrived
-    const onSent = (e: Event) => {
+    // an entry that waited has arrived, or was refused and discarded: then the plant is due again
+    const onSettled = (e: Event) => {
+      const state = e.type === SENT_EVENT ? "done" : "undone";
       const { plantId, ts } = (e as CustomEvent<{ plantId: string; ts: string }>).detail;
       setEntries((all) => {
         const hit = [all[plantId], all[detectedKey(plantId)]].find((x) => x?.ts === ts && x.state === "queued");
-        return hit ? { ...all, [hit.key]: { ...hit, state: "done", seen: latest.current } } : all;
+        return hit ? { ...all, [hit.key]: { ...hit, state, seen: latest.current } } : all;
       });
     };
     // fires only in the other tabs
@@ -140,10 +141,12 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
       router.refresh();
     };
     adopt();
-    window.addEventListener(SENT_EVENT, onSent);
+    window.addEventListener(SENT_EVENT, onSettled);
+    window.addEventListener(DROPPED_EVENT, onSettled);
     window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener(SENT_EVENT, onSent);
+      window.removeEventListener(SENT_EVENT, onSettled);
+      window.removeEventListener(DROPPED_EVENT, onSettled);
       window.removeEventListener("storage", onStorage);
       clearTimeout(timer.current);
     };

@@ -22,6 +22,8 @@ const KEY = "pc.waterings";
 export const OUTBOX_EVENT = "pc:outbox";
 /** detail: { plantId, ts } – a waiting entry reached the server */
 export const SENT_EVENT = "pc:outbox-sent";
+/** detail: { plantId, ts } – a refused entry was discarded, it never reached the server */
+export const DROPPED_EVENT = "pc:outbox-dropped";
 
 const same = (a: Key, b: Key) => a.plantId === b.plantId && a.ts === b.ts;
 
