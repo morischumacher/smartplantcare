@@ -5,9 +5,9 @@ import type { LightKey, PhotoReasonKey, SoilKey } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import { num } from "@/lib/format";
 import { fmt } from "@/lib/i18n/locale";
-import type { Status } from "@/lib/types";
+import type { DisplayStatus } from "@/lib/types";
 
-export function StatusLabel({ status }: { status: Status }) {
+export function StatusLabel({ status }: { status: DisplayStatus }) {
   return <>{useMessages().status[status]}</>;
 }
 export function LightLabel({ light }: { light: LightKey }) {

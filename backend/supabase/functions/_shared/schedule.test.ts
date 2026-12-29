@@ -59,3 +59,36 @@ test("applyRoutine: due on the watering day, soon two days before, ok otherwise"
   const justWatered = applyRoutine({ ...base, hints: [{ code: "just_watered", severity: "info", message: "" }] }, wateringDays([SUN], MON), MON);
   assert.equal(justWatered.routine, null);
 });
+
+const sunday = Date.parse("2026-11-29T08:00:00Z");
+const onSunday = { status: "ok", moisture: 22, min: 15, max: 45, next_watering_at: sunday + DAY, recommended_ml: null, dry_rate_per_day: 5, ml_per_point: 10, hints: [] };
+
+test("already too dry on a watering day: watered today, not 'in between'", () => {
+  const r = applyRoutine({ ...onSunday, status: "water_now", moisture: 12, next_watering_at: null, recommended_ml: 330 }, wateringDays([SUN], sunday), sunday);
+  assert.equal(r.status, "water_now");
+  assert.equal(r.routine?.kind, "day");
+  assert.ok(!r.hints.some((h) => h.code === "extra_watering"));
+  assert.ok(Math.abs(r.recommended_ml! - 330) <= 20); // dries a little until noon
+});
+
+test("the watering day ends: still full or watered within 24 hours is not 'water now' again", () => {
+  // even full it lasts only 6 days, so without this rule every Sunday would ask forever
+  const full = applyRoutine({ ...onSunday, moisture: 44, next_watering_at: sunday + 5.8 * DAY }, wateringDays([SUN], sunday), sunday);
+  assert.equal(full.status, "ok");
+  const watered = applyRoutine({ ...onSunday, moisture: 30, resting: true }, wateringDays([SUN], sunday), sunday);
+  assert.notEqual(watered.status, "water_now");
+  assert.equal(applyRoutine({ ...onSunday, moisture: 30 }, wateringDays([SUN], sunday), sunday).status, "water_now");
+});
+
+test("too wet: a watering day never asks for water; barely risen: no amount", () => {
+  const hint = (code: string) => [{ code, severity: "warning" as const, message: "" }];
+  assert.equal(applyRoutine({ ...onSunday, hints: hint("stays_wet") }, wateringDays([SUN], sunday), sunday).status, "ok");
+  assert.equal(applyRoutine({ ...onSunday, hints: hint("no_recovery") }, wateringDays([SUN], sunday), sunday).recommended_ml, null);
+});
+
+test("watered on the watering day, does not last a week: no 'water in between' before it is due", () => {
+  const r = (now: number, moisture: number, resting: boolean) =>
+    applyRoutine({ ...onSunday, moisture, resting, next_watering_at: now + ((moisture - 15) / 5) * DAY }, wateringDays([SUN], now), now);
+  assert.ok(!r(sunday, 44, true).hints.some((h) => h.code === "extra_watering"));
+  assert.ok(r(sunday + 4 * DAY, 22, false).hints.some((h) => h.code === "extra_watering"));
+});

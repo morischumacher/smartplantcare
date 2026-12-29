@@ -32,7 +32,7 @@ const STATUS = {
 const ALERT = {
   critical: STATUS.water_now.color,
   warning: STATUS.water_soon.color,
-  symbol: { humidity: "humidity.fill", temperature: "thermometer.medium" },
+  symbol: { humidity: "humidity.fill", temperature: "thermometer.medium", silent: "wifi.slash" },
 };
 // Blatt-Zeichen „Plant Care“ (24er-Raster), gleiche Form wie Web-App und Homebase-Kachel.
 const LEAF = [[4, 20.4], [3.2, 13, 8.2, 4.8, 20.6, 3.4], [21, 10.6, 16.8, 18.6, 9.6, 19.9], [7.6, 20.3, 5.6, 20.6, 4.6, 20.3], [4.4, 20.4, 4.2, 20.4, 4, 20.4]];
@@ -105,8 +105,8 @@ const urgent = (data) => data.plants.filter((p) => p.status === "water_now" || p
 // climate alerts come from the backend (older responses have none)
 const alerts = (data) => data.alerts ?? [];
 const alertTitle = (a) => `${a.room}: ${a.message.split(" (")[0]}`;
-/** water now and climate alerts – what the number on small and lock-screen widgets counts */
-const todo = (data) => data.attention + alerts(data).length;
+/** The number on small and lock-screen widgets: the same thing the headline says, plants to water now, else alerts. */
+const todo = (data) => data.plants.filter((p) => p.status === "water_now").length || alerts(data).length;
 
 /** Most urgent first: water now, climate, water soon. */
 function headline(data) {

@@ -82,15 +82,24 @@ export async function logWatering(input: {
   const ts = input.ts ? new Date(input.ts) : new Date();
   try {
     const supabase = await createClient();
-    const { error } = await supabase.from("waterings").insert({
-      plant_id: input.plantId,
-      ts: ts.toISOString(),
-      amount_ml: input.amountMl === null ? null : Math.round(input.amountMl),
-      source: input.source ?? "manual",
-      during_vacation: await duringVacation(ts),
-      runoff: input.runoff ?? false,
-    });
-    if (error) throw error;
+    let known = false;
+    if (input.ts) {
+      // the same entry again (sent twice after a lost connection): keep the first one
+      const { data, error } = await supabase.from("waterings").select("id").eq("plant_id", input.plantId).eq("ts", ts.toISOString()).limit(1);
+      if (error) throw error;
+      known = data.length > 0;
+    }
+    if (!known) {
+      const { error } = await supabase.from("waterings").insert({
+        plant_id: input.plantId,
+        ts: ts.toISOString(),
+        amount_ml: input.amountMl === null ? null : Math.round(input.amountMl),
+        source: input.source ?? "manual",
+        during_vacation: await duringVacation(ts),
+        runoff: input.runoff ?? false,
+      });
+      if (error) throw error;
+    }
   } catch (e) {
     return fail(e);
   }
@@ -112,6 +121,16 @@ export async function deleteWatering(id: string): Promise<ActionResult> {
   await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("waterings").delete().eq("id", id);
+  if (error) return fail(error);
+  refresh();
+  return { ok: true };
+}
+
+/** Takes back a watering by plant and exact time; fine if it never arrived. */
+export async function undoWatering(input: { plantId: string; ts: string }): Promise<ActionResult> {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.from("waterings").delete().eq("plant_id", input.plantId).eq("ts", input.ts);
   if (error) return fail(error);
   refresh();
   return { ok: true };

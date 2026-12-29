@@ -106,27 +106,30 @@ export interface PlantTemperature {
 }
 
 /**
- * Temperature at the plant against its own range. Nothing when the room already has a temperature
- * alert in the same direction: a cold room gives one message, not one per plant.
+ * Temperature at the plant against its own range. When the room already has a temperature alert in
+ * the same direction the code is "room_cold" / "room_hot": shown at the plant, but never pushed, so
+ * a cold room gives one push, not one per plant.
  */
 export function plantTemperatureHint(p: PlantTemperature, roomAlert: "low" | "high" | null): Hint | null {
   const t = p.temperature;
   if (t === null) return null;
   const min = p.temp_min_c ?? DEFAULT_TEMP.min;
   const max = p.temp_max_c ?? DEFAULT_TEMP.max;
-  if (t < min - PLANT_COLD_MARGIN && roomAlert !== "low") {
+  if (t < min - PLANT_COLD_MARGIN) {
+    const room = roomAlert === "low";
     return {
-      code: "too_cold",
+      code: room ? "room_cold" : "too_cold",
       severity: "warning",
-      message: `Steht zu kalt (${fmt(t, "°C")}, mag ab ${fmt(min, "°C")}) – weg von Fenster oder Zugluft`,
+      message: `Steht zu kalt (${fmt(t, "°C")}, mag ab ${fmt(min, "°C")}) – ${room ? "wärmer stellen" : "weg von Fenster oder Zugluft"}`,
       params: { t: round1(t), limit: round1(min) },
     };
   }
-  if (t > max + PLANT_HOT_MARGIN && roomAlert !== "high") {
+  if (t > max + PLANT_HOT_MARGIN) {
+    const room = roomAlert === "high";
     return {
-      code: "too_hot",
+      code: room ? "room_hot" : "too_hot",
       severity: "warning",
-      message: `Steht zu warm (${fmt(t, "°C")}, mag bis ${fmt(max, "°C")}) – weg von Heizung oder praller Sonne`,
+      message: `Steht zu warm (${fmt(t, "°C")}, mag bis ${fmt(max, "°C")}) – ${room ? "kühler stellen oder lüften" : "weg von Heizung oder praller Sonne"}`,
       params: { t: round1(t), limit: round1(max) },
     };
   }

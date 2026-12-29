@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Suspense } from "react";
+import { Outbox } from "@/components/outbox";
 import { LiveRefresh } from "@/components/live-refresh";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale, getMessages } from "@/lib/i18n/server";
@@ -39,6 +40,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </header>
           <main className="m-main pc-main">
             {children}
+            {/* below the page: it must not push the list down while someone is tapping */}
+            <Suspense>
+              <Outbox />
+            </Suspense>
             <footer className="pc-foot">
               <span className="m-wordmark">momacher<span className="m-dot" aria-hidden="true" /></span>
             </footer>

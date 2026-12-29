@@ -3,14 +3,16 @@ import { Suspense } from "react";
 import { MapIcon, PlusIcon } from "@/components/icons";
 import { InstallHint } from "@/components/install-hint";
 import { RoomPlants } from "@/components/room-plants";
-import { QuickWater } from "@/components/watering";
+import { DueList } from "@/components/due-list";
 import { Empty } from "@/components/ui";
 import { Loader } from "@/components/loader";
 import { LoaderText } from "@/components/loader-label";
 import { getSensors, getSummary, getVacations } from "@/lib/data";
 import { silentSensors } from "@/lib/sensors";
 import { date, num, relTime } from "@/lib/format";
-import type { RoomSummary } from "@/lib/types";
+import { plantsToCheck } from "@/lib/plant-state";
+import { plantTodos } from "@/lib/todos";
+import type { RoomSummary, Summary } from "@/lib/types";
 import { NAV_FORWARD, PageTransition } from "@/components/page-transition";
 import { fmt, type Locale } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
@@ -35,10 +37,17 @@ async function Overview() {
   // when the data is from, rather than when the page was built: the gateway may have stopped sending
   const lastSeen = sensors.map((x) => x.last_seen_at).filter((t): t is string => !!t).sort().at(-1);
   const silent = silentSensors(sensors);
-  // orange only for "now"; plants that are due soon follow in their own list with a plain button
-  const groups = (["water_now", "water_soon"] as const)
-    .map((status) => ({ status, plants: plants.filter((p) => p.status === status) }))
-    .filter((g) => g.plants.length > 0);
+  const due = (status: "water_now" | "water_soon") =>
+    plants
+      .filter((p) => p.status === status)
+      .map(({ id, name, moisture, next_watering_at, recommended_ml, hints }) => ({
+        id, name, moisture, next_watering_at, recommended_ml,
+        checkFirst: hints.some((x) => x.code === "no_recovery"),
+      }));
+  const [now, soon] = [due("water_now"), due("water_soon")];
+  const check = plantsToCheck(plants);
+  // the same room alerts the widget shows, so whoever comes from there finds them here
+  const roomAlerts = (summary.alerts ?? []).map((a) => ({ ...a, id: summary.rooms.find((r) => r.name === a.room)?.id }));
 
   return (
     <div className="pc-page">
@@ -78,39 +87,44 @@ async function Overview() {
         </section>
       )}
 
-      {groups.map(({ status, plants: due }) => {
-        const urgent = status === "water_now";
-        return (
-          <section key={status} className="m-section" aria-labelledby={status}>
-            <h2 id={status} className="m-heading">
-              {urgent ? (due.length === 1 ? h.thirstyOne : fmt(h.thirstyMany, { n: due.length })) : h.soonTitle}
-            </h2>
-            <ul className="m-list">
-              {due.map((p) => (
-                <li key={p.id} className="flex items-center gap-3">
-                  <Link href={`/plants/${p.id}`} transitionTypes={NAV_FORWARD} className="m-item m-item--text min-w-0 flex-1">
-                    <span className="min-w-0">
-                      <span className="m-item__title break-words">{p.name}</span>
-                      <span className="m-item__text flex flex-wrap items-baseline gap-x-2">
-                        {urgent && <span className="m-now">{h.thirstyLabel}</span>}
-                        <span>
-                          {num(p.moisture, 0, locale)}{"\u00a0"}%
-                          {!urgent && ` · ${p.next_watering_at ? relTime(p.next_watering_at, undefined, locale) : h.soon}`}
-                          {urgent && !p.recommended_ml && ` · ${h.now}`}
-                        </span>
-                      </span>
-                    </span>
-                    {!p.recommended_ml && <span className="m-item__go" aria-hidden="true">›</span>}
-                  </Link>
-                  {p.recommended_ml ? <QuickWater plantId={p.id} ml={p.recommended_ml} now={urgent} /> : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      {/* always mounted: it remembers what was just logged, also once nothing is due any more */}
+      <DueList now={now} soon={soon} asOf={summary.generated_at} />
 
-      {summary.routine?.next_day && groups.length === 0 && (
+      {check.length + roomAlerts.length > 0 && (
+        <section className="m-section" aria-labelledby="check">
+          <h2 id="check" className="m-heading">{h.checkTitle}</h2>
+          <ul className="m-list">
+            {roomAlerts.map((a) => (
+              <li key={`${a.room}-${a.kind}`}>
+                <Link href={a.id ? `/rooms/${a.id}` : "/"} transitionTypes={NAV_FORWARD} className="m-item m-item--text">
+                  <span className="min-w-0">
+                    <span className="m-item__title break-words">{a.room}</span>
+                    <span className="m-item__text">
+                      {fmt(h.alert[`${a.kind}_${a.direction}`], { value: num(a.value, a.kind === "temperature" ? 1 : 0, locale) })}
+                    </span>
+                  </span>
+                  <span className="m-item__go" aria-hidden="true">›</span>
+                </Link>
+              </li>
+            ))}
+            {check.map((p) => (
+              <li key={p.id}>
+                <Link href={`/plants/${p.id}`} transitionTypes={NAV_FORWARD} className="m-item m-item--text">
+                  <span className="min-w-0">
+                    <span className="m-item__title break-words">{p.name}</span>
+                    {plantTodos(p, locale).filter((t) => t.level === "urgent").map((t) => (
+                      <span key={t.text} className="m-item__text">{t.text}</span>
+                    ))}
+                  </span>
+                  <span className="m-item__go" aria-hidden="true">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {summary.routine?.next_day && now.length + soon.length === 0 && (
         <section className="m-section" aria-labelledby="routine">
           <h2 id="routine" className="m-heading">{h.routineLabel}</h2>
           <Link href="/settings/watering" transitionTypes={NAV_FORWARD} className="m-item m-item--text">
@@ -134,7 +148,7 @@ async function Overview() {
       {plants.length === 0 && <Welcome hasRooms={summary.rooms.some((r) => r.id)} h={h} />}
 
       {summary.rooms.filter((r) => r.plants.length > 0 || r.id).map((room) => (
-        <RoomSection key={room.id ?? "none"} room={room} h={h} locale={locale} />
+        <RoomSection key={room.id ?? "none"} room={room} alert={summary.alerts?.find((a) => a.kind === "temperature" && a.room === room.name)?.direction} h={h} locale={locale} />
       ))}
 
       {/* phones: adding is rare, so it follows the lists instead of pushing them down */}
@@ -149,9 +163,9 @@ async function Overview() {
   );
 }
 
-function RoomSection({ room, h, locale }: { room: RoomSummary; h: Messages["home"]; locale: Locale }) {
+function RoomSection({ room, alert, h, locale }: { room: RoomSummary; alert?: NonNullable<Summary["alerts"]>[number]["direction"]; h: Messages["home"]; locale: Locale }) {
   const c = room.climate;
-  const off = c && (c.status === "too_dry" || c.status === "too_humid");
+  const off = c && (alert || c.status === "too_dry" || c.status === "too_humid");
   return (
     <section className="m-section" aria-label={room.name}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -170,7 +184,7 @@ function RoomSection({ room, h, locale }: { room: RoomSummary; h: Messages["home
               h.noClimate
             ) : (
               <>
-                {num(c.temperature, 1, locale)} °C · {fmt(h.humidity, { value: num(c.humidity, 0, locale) })}
+                {num(c.temperature, 1, locale)} °C{alert && ` ${alert === "low" ? h.tooCold : h.tooHot}`} · {fmt(h.humidity, { value: num(c.humidity, 0, locale) })}
                 {c.status === "too_dry" && ` · ${h.tooDry}`}
                 {c.status === "too_humid" && ` · ${h.tooHumid}`}
               </>

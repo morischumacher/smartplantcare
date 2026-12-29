@@ -4,7 +4,8 @@ import { useId, useRef, useState } from "react";
 import { StatusPill } from "@/components/ui";
 import { STATUS, lightCategory, num } from "@/lib/format";
 import { plantTodos } from "@/lib/todos";
-import type { FloorPlan, PlantSummary } from "@/lib/types";
+import { displayStatus } from "@/lib/plant-state";
+import type { FloorPlan, PlantSummary, DisplayStatus } from "@/lib/types";
 import { LightLabel, StatusLabel } from "@/components/labels";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import { fmt, type Locale } from "@/lib/i18n/locale";
@@ -369,7 +370,7 @@ export function FloorPlanMap({
               )}
               {light && <circle r={0.22 + light.level * 0.13} fill="none" className="pointer-events-none stroke-ink-3" strokeWidth="0.02" strokeDasharray="0.05 0.05" />}
               {lit && <circle r={r * 1.9} fill="none" className="pointer-events-none stroke-ink" strokeWidth="0.035" />}
-              <PlantMark status={plant.status} r={lifted || lit ? r * 1.35 : isActive ? r * 1.15 : r} />
+              <PlantMark status={displayStatus(plant)} r={lifted || lit ? r * 1.35 : isActive ? r * 1.15 : r} />
             </g>
           );
         })}
@@ -457,7 +458,7 @@ function PlantTooltip({
             </a>
             {plant.species && <p className="truncate text-xs text-ink-2 italic">{plant.species}</p>}
           </div>
-          <StatusPill status={plant.status} />
+          <StatusPill status={displayStatus(plant)} />
         </div>
         <dl className="grid grid-cols-3 gap-2 text-xs">
           <div className="border-t border-rule py-1.5">
@@ -505,14 +506,14 @@ function PlantTooltip({
 
 /**
  * A plant's state by shape as well as colour (red-green blindness): square = water now, ring = soon, disc = fine,
- * small grey dot = no data.
+ * dark disc = too wet, small grey dot = no data or silent sensor.
  */
-function PlantMark({ status, r }: { status: PlantSummary["status"]; r: number }) {
+function PlantMark({ status, r }: { status: DisplayStatus; r: number }) {
   const s = STATUS[status];
   // orange alone is too weak on the light floor (2.8:1), so the square gets an ink edge
   const stroke = status === "water_soon" || status === "water_now" ? "var(--m-ink)" : "var(--m-surface)";
   const move = { transition: "all 200ms var(--m-ease)" };
-  if (status === "no_data") return <circle r={r * 0.65} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.045" />;
+  if (status === "no_data" || status === "silent") return <circle r={r * 0.65} style={move} fill={s.fill} stroke={stroke} strokeWidth="0.045" />;
   return (
     <>
       {status === "water_now" ? (
@@ -537,7 +538,7 @@ export function MapLegend() {
   const t = useMessages().floorPlan;
   return (
     <div className="m-legend">
-      {(["water_now", "water_soon", "ok", "no_data"] as const).map((s) => (
+      {(["water_now", "water_soon", "too_wet", "ok", "no_data"] as const).map((s) => (
         <span key={s} className="flex items-center gap-1.5">
           <span className={`${s === "no_data" ? "size-1.5" : "size-2.5"} ${s === "water_now" ? "" : "rounded-full"} ${STATUS[s].dot}`} /> <StatusLabel status={s} />
         </span>

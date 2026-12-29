@@ -59,7 +59,7 @@ export function collectEvents(summary: NotifyInput, sensors: NotifySensor[], now
   const thirsty = summary.rooms.flatMap((r) => r.plants).filter((p) => p.status === "water_now");
   if (thirsty.length === 1) {
     const p = thirsty[0];
-    const amount = p.recommended_ml ? ` – bitte ca. ${p.recommended_ml} ml gießen` : " – bitte gießen";
+    const amount = p.hints.some((h) => h.code === "no_recovery") ? " – nach dem Gießen kaum gestiegen, erst mit dem Finger prüfen" : p.recommended_ml ? ` – bitte ca. ${p.recommended_ml} ml gießen` : " – bitte gießen";
     events.push({
       key: `water:${p.id}`,
       title: `${p.name} gießen`,

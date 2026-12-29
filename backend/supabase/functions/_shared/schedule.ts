@@ -8,6 +8,8 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** How far ahead we look for the plant's watering day. */
 const HORIZON_DAYS = 60;
+/** Still this full (share of the way from min to the fill target): a watering day passes without watering. */
+const FULL_ENOUGH = 0.75;
 
 export interface SchedulePlant {
   moisture: number | null;
@@ -69,13 +71,14 @@ export function planPlant(p: SchedulePlant, days: number[], now: number): PlantP
   for (let i = 0; i < days.length; i++) {
     const day = days[i];
     const following = days[i + 1] ?? day + 7 * DAY;
-    // too dry before this watering day: it needs its own day
-    if (at(day) < p.min) {
+    const today = sameDay(day, now);
+    // too dry before this watering day: it needs its own day – unless that day is today
+    if (at(day) < p.min && !today) {
       const own = p.next_at ?? now;
       return { kind: "extra", at: Math.max(now, own), ml: amount(p, at(own)), too_fast: lastsDays < (following - day) / DAY };
     }
-    // would not last until the following watering day: water on this one
-    if (at(following) < p.min) {
+    // would not last until the following watering day: water on this one, if there is room for water
+    if (at(following) < p.min && at(day) < p.min + FULL_ENOUGH * (top - p.min)) {
       return { kind: "day", at: day, ml: amount(p, at(day)), too_fast: lastsDays < (following - day) / DAY };
     }
   }
@@ -104,6 +107,8 @@ export interface RoutineInput {
   ml_per_point: number | null;
   max_ml?: number | null;
   fill_to?: number;
+  /** watered within the last 24 hours: today's watering day is done */
+  resting?: boolean;
   hints: { code: string; severity: "info" | "warning"; message: string }[];
 }
 
@@ -118,7 +123,9 @@ export interface RoutineResult {
 /** Moves a plant's watering onto the watering days (status, date, amount); unchanged without routine. */
 export function applyRoutine(p: RoutineInput, days: number[], now: number): RoutineResult {
   const unchanged = { status: p.status, next_watering_at: p.next_watering_at, recommended_ml: p.recommended_ml, routine: null, hints: p.hints };
-  if (days.length === 0 || p.status === "no_data" || p.hints.some((h) => h.code === "just_watered")) return unchanged;
+  // just watered or too wet: no watering day makes it "water now"
+  if (days.length === 0 || p.status === "no_data" || p.hints.some((h) => h.code === "just_watered" || h.code === "stays_wet")) return unchanged;
+  if (p.resting) days = days.filter((d) => !sameDay(d, now));
   const plan = planPlant({ moisture: p.moisture, min: p.min, max: p.max, dry_rate_per_day: p.dry_rate_per_day, ml_per_point: p.ml_per_point, max_ml: p.max_ml, fill_to: p.fill_to, next_at: p.next_watering_at }, days, now);
   if (!plan) return unchanged;
 
@@ -131,7 +138,8 @@ export function applyRoutine(p: RoutineInput, days: number[], now: number): Rout
     });
   }
   if (plan.kind === "extra") {
-    hints.push({ code: "extra_watering", severity: "info", message: "Hält nicht bis zum nächsten Gießtag – einmal zwischendurch gießen." });
+    // only once it is due: right after a watering this would read like "water again"
+    if (!p.resting && plan.at - now <= 2 * DAY) hints.push({ code: "extra_watering", severity: "info", message: "Hält nicht bis zum nächsten Gießtag – einmal zwischendurch gießen." });
     return { ...unchanged, routine: plan, hints };
   }
   // "soon" in calendar days: the watering day is today, tomorrow or the day after
@@ -140,7 +148,8 @@ export function applyRoutine(p: RoutineInput, days: number[], now: number): Rout
   return {
     status,
     next_watering_at: plan.at,
-    recommended_ml: status === "ok" ? null : plan.ml ?? p.recommended_ml,
+    // a watering that barely reached the sensor: feel the soil first, no amount
+    recommended_ml: status === "ok" || p.hints.some((h) => h.code === "no_recovery") ? null : plan.ml ?? p.recommended_ml,
     routine: plan,
     hints,
   };

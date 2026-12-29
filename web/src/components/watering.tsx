@@ -2,7 +2,8 @@
 
 import { ConfirmButton } from "@/components/confirm-button";
 import { useState, useTransition } from "react";
-import { deleteWatering, logWatering, setWateringRunoff, type ActionResult } from "@/app/actions";
+import { deleteWatering, setWateringRunoff, type ActionResult } from "@/app/actions";
+import { useSaveWatering } from "@/components/outbox";
 import { FormStatus } from "@/components/form-status";
 import { dateTime, num } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/i18n/client";
@@ -10,9 +11,10 @@ import { fmt } from "@/lib/i18n/locale";
 
 export function WateringForm({ plantId, recommended }: { plantId: string; recommended: number | null }) {
   const m = useMessages();
-  const [amount, setAmount] = useState(String(recommended ?? 250));
+  const [amount, setAmount] = useState(recommended ? String(recommended) : ""); // no invented default
   const [when, setWhen] = useState("");
   const [runoff, setRunoff] = useState(false);
+  const save = useSaveWatering();
   const [state, setState] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -21,9 +23,10 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
       onSubmit={(e) => {
         e.preventDefault();
         start(async () => {
-          const r = await logWatering({ plantId, amountMl: Number(amount), ts: when ? new Date(when).toISOString() : undefined, runoff });
+          const r = await save({ plantId, amountMl: Number(amount), ts: when ? new Date(when).toISOString() : undefined, runoff });
           setState(r);
           if (r.ok) {
+            setAmount("");
             setWhen("");
             setRunoff(false);
           }
@@ -35,6 +38,7 @@ export function WateringForm({ plantId, recommended }: { plantId: string; recomm
           <input
             className="input pr-10 tabular-nums"
             inputMode="numeric"
+            placeholder={m.water.amountPlaceholder}
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
             aria-label={m.water.amountLabel}
@@ -95,6 +99,7 @@ function PendingItem({ plantId, item, estimate }: { plantId: string; item: { ts:
   const m = useMessages();
   const locale = useLocale();
   const [amount, setAmount] = useState(estimate ? String(estimate) : "");
+  const save = useSaveWatering();
   const [state, setState] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -108,7 +113,7 @@ function PendingItem({ plantId, item, estimate }: { plantId: string; item: { ts:
           className="btn"
           disabled={pending || !amount}
           onClick={() =>
-            start(async () => setState(await logWatering({ plantId, amountMl: Number(amount), ts: item.ts, source: "detected" })))
+            start(async () => setState(await save({ plantId, amountMl: Number(amount), ts: item.ts, source: "detected" })))
           }
         >
           {m.water.confirm}
@@ -117,7 +122,7 @@ function PendingItem({ plantId, item, estimate }: { plantId: string; item: { ts:
           className="btn-ghost shrink-0"
           disabled={pending}
           title={m.water.unknownTitle}
-          onClick={() => start(async () => setState(await logWatering({ plantId, amountMl: null, ts: item.ts, source: "detected" })))}
+          onClick={() => start(async () => setState(await save({ plantId, amountMl: null, ts: item.ts, source: "detected" })))}
         >
           {m.water.unknown}
         </button>
@@ -163,32 +168,5 @@ export function WateringHistory({ items }: { items: { id: string; ts: string; am
         </li>
       ))}
     </ul>
-  );
-}
-
-/** One tap from the overview: log the recommended amount now. */
-export function QuickWater({ plantId, ml, now = true }: { plantId: string; ml: number; now?: boolean }) {
-  const m = useMessages();
-  const locale = useLocale();
-  const [pending, start] = useTransition();
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (done) return <span role="status" className="pc-ok shrink-0">{m.water.logged}</span>;
-  return (
-    <button
-      type="button"
-      className={`${now ? "btn" : "btn-ghost"} shrink-0`}
-      disabled={pending}
-      title={error ?? undefined}
-      onClick={() =>
-        start(async () => {
-          const r = await logWatering({ plantId, amountMl: ml });
-          if (r.ok) setDone(true);
-          else setError(r.error);
-        })
-      }
-    >
-      {pending ? "…" : error ? m.water.retry : fmt(m.water.watered, { ml: num(ml, 0, locale) })}
-    </button>
   );
 }

@@ -1,4 +1,4 @@
-import type { Status } from "@/lib/types";
+import type { DisplayStatus } from "@/lib/types";
 import type { Locale } from "@/lib/i18n/locale";
 import { MESSAGES } from "@/lib/i18n/messages";
 
@@ -41,7 +41,7 @@ export function num(v: number | null | undefined, digits = 0, locale: Locale): s
   return v.toLocaleString(TAG[locale], { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }
 
-export const STATUS: Record<Status, { dot: string; fill: string; line: string }> = {
+export const STATUS: Record<DisplayStatus, { dot: string; fill: string; line: string }> = {
   water_now: {
     dot: "bg-signal",
     fill: "var(--m-orange)",
@@ -55,6 +55,16 @@ export const STATUS: Record<Status, { dot: string; fill: string; line: string }>
   ok: {
     dot: "bg-leaf",
     fill: "var(--pc-leaf)",
+    line: "var(--m-paper)",
+  },
+  too_wet: {
+    dot: "bg-ink",
+    fill: "var(--m-ink)",
+    line: "var(--m-paper)",
+  },
+  silent: {
+    dot: "bg-ink-3",
+    fill: "var(--m-ink-3)",
     line: "var(--m-paper)",
   },
   no_data: {

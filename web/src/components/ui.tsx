@@ -1,9 +1,9 @@
-import type { Status } from "@/lib/types";
+import type { DisplayStatus, Status } from "@/lib/types";
 import { StatusLabel } from "@/components/labels";
 import { MoistureSr } from "@/components/labels";
 
 /** Zustand als Text: „jetzt gießen“ mit orangem Quadrat (.m-now), „alles gut“ mit grünem (.pc-ok, Moritz 2026-12-22), sonst Tinte. */
-export function StatusPill({ status }: { status: Status }) {
+export function StatusPill({ status }: { status: DisplayStatus }) {
   if (status === "water_now")
     return (
       <span className="m-now">
@@ -11,7 +11,7 @@ export function StatusPill({ status }: { status: Status }) {
       </span>
     );
   return (
-    <span className={status === "ok" ? "pc-ok" : `text-sm whitespace-nowrap ${status === "water_soon" ? "font-semibold text-ink" : "text-ink-2"}`}>
+    <span className={status === "ok" ? "pc-ok" : `text-sm whitespace-nowrap ${status === "water_soon" || status === "too_wet" || status === "silent" ? "font-semibold text-ink" : "text-ink-2"}`}>
       <StatusLabel status={status} />
     </span>
   );
