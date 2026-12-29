@@ -668,7 +668,15 @@ a.m-btn,
     padding-bottom: calc(var(--pc-tabs) + var(--m-s5) + env(safe-area-inset-bottom));
   }
   .pc-main:has(.pc-dock) {
-    padding-bottom: calc(var(--pc-tabs) + var(--pc-dock) + var(--m-s5) + env(safe-area-inset-bottom));
+    /* + --m-target: nach dem Eintragen steht „Rückgängig“ als zweite Zeile darin */
+    padding-bottom: calc(var(--pc-tabs) + var(--pc-dock) + var(--m-target) + var(--m-s5) + env(safe-area-inset-bottom));
+  }
+  /* mit der Tastatur Erreichtes liegt nie hinter der Leiste */
+  html {
+    scroll-padding-bottom: calc(var(--pc-tabs) + var(--m-s3));
+  }
+  html:has(.pc-dock) {
+    scroll-padding-bottom: calc(var(--pc-tabs) + var(--pc-dock) + var(--m-target) + var(--m-s3));
   }
 }
 @media (min-width: 64rem) {
@@ -686,6 +694,8 @@ a.m-btn,
   padding: var(--m-s2) 0 var(--m-s5);
 }
 .pc-say h1 {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   min-height: 2lh; /* zwei Zeilen: wechselt der Satz nach einem Tipp, rutscht die Liste nicht */
   text-wrap: balance;
 }
@@ -851,11 +861,17 @@ a.m-btn,
   max-width: var(--m-max);
   margin-inline: auto;
 }
+.pc-dock > .pc-quiet {
+  display: block;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
 .pc-dock__done {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--m-s4);
+  gap: var(--m-s2);
+  outline: none;
   min-height: 3.5rem;
   font: var(--m-t-callout);
   font-weight: 600;
@@ -887,10 +903,21 @@ a.m-btn,
   content: "›";
 }
 .pc-answers {
+  display: grid;
+  margin-top: var(--m-s3);
+}
+.pc-answers > div {
+  grid-area: 1 / 1;
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
   gap: var(--m-s2) var(--m-s3);
-  margin-top: var(--m-s3);
+}
+.pc-answers [role="status"] {
+  display: flex;
+  align-items: center;
+  min-height: var(--m-target);
 }
 .pc-next-day {
   display: flex;
@@ -944,9 +971,8 @@ a.m-btn,
   padding-left: var(--m-s2);
 }
 @media (min-width: 64rem) {
-  .pc-say h1,
   .pc-say p {
-    min-height: 0;
+    min-height: 1lh;
   }
   .pc-two {
     display: grid;
@@ -962,6 +988,14 @@ a.m-btn,
     bottom: 0;
     padding-inline: 0;
     border-top: 0;
+  }
+}
+
+/* wenig Höhe (Querformat, sehr große Schrift): nichts klebt über dem Inhalt */
+@media not all and (min-height: 32rem) {
+  .pc-dock {
+    position: static;
+    padding-inline: 0;
   }
 }
 

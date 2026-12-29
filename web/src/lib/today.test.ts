@@ -16,12 +16,14 @@ test("jede Pflanze hat genau einen Zustand; zu nass und stumm gehen vor", () => 
   assert.equal(kindOf(p({ status: "water_now", problem: "too_wet" })), "wet");
   assert.equal(kindOf(p({ status: "no_data", problem: "silent" })), "silent");
   assert.equal(kindOf(p({ status: "no_data" })), "unknown");
+  assert.equal(kindOf(p({ status: "no_data", last_reading_at: "2026-12-29T18:00:00Z" })), "silent", "seit 4 Stunden still ist nicht „kein Sensor“");
 });
 
-test("ansehen: Kälte, Dunkelheit, erkanntes Gießen, stumm; zu nass steht schon oben", () => {
+test("ansehen: Kälte, erkanntes Gießen, stumm; zu nass steht schon oben", () => {
   assert.equal(needsLook(p()), false);
   assert.equal(needsLook(p({ status: "water_now" })), false);
-  for (const c of ["room_cold", "too_hot", "too_dark"]) assert.equal(needsLook(p({ hints: [hint(c)] })), true, c);
+  for (const c of ["room_cold", "too_hot"]) assert.equal(needsLook(p({ hints: [hint(c)] })), true, c);
+  assert.equal(needsLook(p({ hints: [hint("too_dark")] })), false, "dunkel ist keine Aufgabe für heute");
   assert.equal(needsLook(p({ pending_waterings: [{ ts: "", before: 10, peak: 20 }] })), true);
   assert.equal(needsLook(p({ status: "no_data", problem: "silent" })), true);
   assert.equal(needsLook(p({ problem: "too_wet", hints: [hint("stays_wet")] })), false);
@@ -38,7 +40,7 @@ test("Reichweite in Kalendertagen (Wien), nie eine Zahl ohne Grundlage", () => {
 });
 
 test("Gateway aus: einmal sagen; Pflanzen ohne Sensor sind kein Ausfall", () => {
-  const silent = p({ status: "no_data", problem: "silent" });
+  const silent = p({ status: "no_data", last_reading_at: "2026-12-29T18:00:00Z" });
   assert.equal(gatewayDown([silent, p({ status: "no_data" })]), true);
   assert.equal(gatewayDown([silent, p()]), false);
   assert.equal(gatewayDown([p({ status: "no_data" })]), false);

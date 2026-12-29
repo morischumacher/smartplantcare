@@ -17,16 +17,18 @@ export type TodayPlant = Pick<
   "id" | "name" | "moisture" | "status" | "problem" | "last_reading_at" | "recommended_ml" | "next_watering_at" | "hints" | "pending_waterings"
 > & { ml_per_point: number | null };
 
-export function kindOf(p: Pick<TodayPlant, "status" | "problem" | "hints">): Kind {
+export function kindOf(p: Pick<TodayPlant, "status" | "problem" | "hints" | "last_reading_at">): Kind {
   if (p.problem === "too_wet") return "wet";
-  if (p.problem === "silent") return "silent";
   if (p.status === "water_now") return p.hints.some((h) => h.code === "no_recovery") ? "check" : "water";
   if (p.status === "water_soon") return "soon";
-  return p.status === "no_data" ? "unknown" : "rest";
+  // no value for hours or days: "unknown" is only for a plant that never had any
+  if (p.status === "no_data") return p.problem === "silent" || p.last_reading_at ? "silent" : "unknown";
+  return "rest";
 }
 
-const LOOK_AT = ["no_recovery", "too_cold", "room_cold", "too_hot", "room_hot", "too_dark"];
+const LOOK_AT = ["no_recovery", "too_cold", "room_cold", "too_hot", "room_hot"];
 
+// Too dark is no task for today: it lasts for months and stands on the plant's own page.
 /** The hint worth a look today, most important first; null when there is none. */
 export const lookAt = (p: Pick<TodayPlant, "hints">) => LOOK_AT.map((c) => p.hints.find((h) => h.code === c)).find(Boolean) ?? null;
 
@@ -37,9 +39,9 @@ export const needsLook = (p: TodayPlant): boolean => {
   return kind === "check" || kind === "silent" || lookAt(p) !== null || p.pending_waterings.length > 0;
 };
 
-/** Every plant that had readings is silent: the gateway is down, said once instead of per plant. */
+/** No plant has a current value although some had one: the gateway is down, said once instead of per plant. */
 export const gatewayDown = (plants: TodayPlant[]) =>
-  plants.some((p) => p.problem === "silent") && plants.every((p) => p.status === "no_data");
+  plants.some((p) => p.status === "no_data" && p.last_reading_at) && plants.every((p) => p.status === "no_data");
 
 /** Room alerts that no plant already tells: humidity always, temperature only without such a plant. */
 export function roomAlerts(alerts: Summary["alerts"], rooms: { name: string; plants: TodayPlant[] }[]) {

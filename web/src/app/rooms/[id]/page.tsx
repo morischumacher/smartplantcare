@@ -52,8 +52,8 @@ async function Room({ params }: Pick<PageProps<"/rooms/[id]">, "params">) {
     <div className="flex flex-col gap-5">
       <div>
         <p className="hidden text-sm text-ink-2 sm:block"><Link href="/" transitionTypes={NAV_BACK} className="hover:underline">{M.plant.overview}</Link></p>
-        <div className="flex items-start justify-between gap-3">
-          <h1>{room.name}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="min-w-0 break-words">{room.name}</h1>
           <Link href="/settings/rooms" transitionTypes={NAV_FORWARD} className="btn-ghost shrink-0 px-3">{M.plant.edit}</Link>
         </div>
         {climate && (

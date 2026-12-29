@@ -54,11 +54,20 @@ export async function sendEntry(store: Store, e: OutboxEntry, server: { log: (e:
   return reply;
 }
 
+/**
+ * Sends an entry as it stands now, not as it was when it was put on the list: meanwhile it may have been
+ * taken back, or another tab may have sent it already (then there is nothing left to do).
+ */
+export async function sendStored(store: Store, key: Key, server: Parameters<typeof sendEntry>[2]): Promise<Reply> {
+  const current = readOutbox(store).find((x) => same(x, key));
+  return current ? sendEntry(store, current, server) : { ok: true };
+}
+
 /** Sends everything that waits. A refused entry does not hold up the others. */
 export async function flushOutbox(store: Store, server: Parameters<typeof sendEntry>[2], onSent?: (e: OutboxEntry) => void) {
   for (const e of readOutbox(store)) {
     try {
-      if ((await sendEntry(store, e, server))?.ok && !e.undo) onSent?.(e);
+      if ((await sendStored(store, e, server))?.ok && !e.undo) onSent?.(e);
     } catch {
       return; // still no network
     }

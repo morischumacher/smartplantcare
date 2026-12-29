@@ -1,29 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AmountSheet } from "@/components/amount-sheet";
 import { CheckIcon, LeafIcon, NoDropIcon, DropIcon } from "@/components/icons";
-import { takeBack, useSaveWatering } from "@/components/outbox";
+import { takeBack, useSaveWaterings } from "@/components/outbox";
 import { NAV_FORWARD } from "@/components/page-transition";
 import { num, relTime, weekday } from "@/lib/format";
 import { hintText } from "@/lib/hints";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import { fmt, type Locale } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
-import { SENT_EVENT } from "@/lib/outbox";
+import { readOutbox, SENT_EVENT } from "@/lib/outbox";
 import { byDaysLeft, detectedMl, gatewayDown, kindOf, lookAt, needsLook, roomAlerts, type TodayPlant } from "@/lib/today";
 import type { Summary } from "@/lib/types";
 
 const REST_MS = 24 * 3_600_000; // REST_AFTER_WATERING in the backend
 const REST_TAP_MS = 800;
+const nowMs = () => Date.now(); // only called from taps
 
 export type TodayRoom = { id: string | null; name: string; plants: TodayPlant[] };
 
 /** What was logged or taken back since the page was opened. `plant` as it was then, so its row can stay. */
-type Entry = { plant: TodayPlant; ml: number; ts: string; state: "done" | "queued" | "undone"; batch: number;
+type Entry = {
+  key: string;
+  plant: TodayPlant;
+  /** null: a detected watering confirmed without an amount */
+  ml: number | null;
+  /** identifies it on the server; for a detected watering this is when it happened */
+  ts: string;
+  /** when it was tapped */
+  at: number;
+  state: "done" | "queued" | "undone";
+  batch: number;
   /** state of the data when the server had confirmed it; anything newer already contains it */
-  seen?: string };
+  seen?: string;
+};
+
+type Item = { plant: TodayPlant; ml: number | null; runoff?: boolean; detected?: string };
+
+/** A plant can be in the round and have a detected watering to confirm: two separate entries. */
+const detectedKey = (id: string) => `${id}:detected`;
 
 type Row = { plant: TodayPlant; entry?: Entry; open: boolean };
 
@@ -45,14 +63,15 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
   const m = useMessages();
   const t = m.today;
   const locale = useLocale();
-  const save = useSaveWatering();
+  const saveAll = useSaveWaterings();
+  const router = useRouter();
   const now = Date.parse(asOf);
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const [taken, setTaken] = useState<string[]>([]);
   const [sheet, setSheet] = useState<{ plant: TodayPlant; planned: number | null; ts?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // after a tap the button that appears in the same place ignores taps for a moment, in both directions
-  const [resting, setResting] = useState<"undo" | "log" | null>(null);
+  // When a tap moves something, whatever lands under the finger ignores taps for a moment.
+  const [resting, setResting] = useState<"undo" | "all" | null>(null);
   // signed picture links change with every refresh and stop for plants that are done: keep the first
   const [pics, setPics] = useState(pictures);
   if (Object.keys(pictures).some((id) => !(id in pics))) setPics({ ...pictures, ...pics });
@@ -64,35 +83,85 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
     latest.current = asOf;
   }, [asOf]);
 
-  const rest = (what: "undo" | "log") => {
+  const rest = (what: "undo" | "all") => {
     setResting(what);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setResting(null), REST_TAP_MS);
   };
 
-  // an entry that waited for the network has arrived
+  // the tapped button is gone: hand the focus on, or keyboard and screen reader start at the top again
+  const focusNext = useRef<string | null>(null);
   useEffect(() => {
+    const el = focusNext.current && document.getElementById(focusNext.current);
+    if (!el) return;
+    focusNext.current = null;
+    el.focus({ preventScroll: true });
+  });
+
+  // Entries that still wait on this device, from before a reload or from another tab. Without them the
+  // plant would look dry and get logged twice.
+  const adopt = useEffectEvent(() => {
+    const waiting = readOutbox(localStorage);
+    const all = rooms.flatMap((r) => r.plants);
+    setEntries((old) => {
+      const next = { ...old };
+      for (const w of waiting) {
+        const plant = all.find((p) => p.id === w.plantId);
+        const key = w.source === "detected" ? detectedKey(w.plantId) : w.plantId;
+        const e = next[key];
+        if (w.undo) {
+          for (const k of [w.plantId, detectedKey(w.plantId)]) if (next[k]?.ts === w.ts && next[k].state !== "undone") next[k] = { ...next[k], state: "undone", seen: undefined };
+        } else if (plant && !w.error && (!e || (e.state === "undone" && e.ts !== w.ts))) {
+          next[key] = { key, plant, ml: w.amountMl, ts: w.ts, at: w.source === "detected" ? Date.now() : Date.parse(w.ts), state: "queued", batch: 0 };
+        }
+      }
+      // no longer waiting: another tab has sent it or taken it back; the refreshed data says which
+      for (const e of Object.values(next)) {
+        if ((e.state === "queued" || (e.state === "undone" && !e.seen)) && !waiting.some((w) => w.plantId === e.plant.id && w.ts === e.ts)) {
+          next[e.key] = { ...e, state: e.state === "queued" ? "done" : "undone", seen: latest.current };
+        }
+      }
+      return next;
+    });
+  });
+
+  useEffect(() => {
+    // an entry that waited for the network has arrived
     const onSent = (e: Event) => {
       const { plantId, ts } = (e as CustomEvent<{ plantId: string; ts: string }>).detail;
-      setEntries((all) => (all[plantId]?.ts === ts && all[plantId].state === "queued" ? { ...all, [plantId]: { ...all[plantId], state: "done", seen: latest.current } } : all));
+      setEntries((all) => {
+        const hit = [all[plantId], all[detectedKey(plantId)]].find((x) => x?.ts === ts && x.state === "queued");
+        return hit ? { ...all, [hit.key]: { ...hit, state: "done", seen: latest.current } } : all;
+      });
     };
+    // fires only in the other tabs
+    const onStorage = () => {
+      adopt();
+      router.refresh();
+    };
+    adopt();
     window.addEventListener(SENT_EVENT, onSent);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener(SENT_EVENT, onSent);
+      window.removeEventListener("storage", onStorage);
       clearTimeout(timer.current);
     };
-  }, []);
+  }, [router]);
 
   const plants = rooms.flatMap((r) => r.plants);
   const down = gatewayDown(plants);
   // an entry only bridges the time until the server knows: a page left open for a day, or an entry changed
   // on the plant's page, must not hide a thirsty plant or call a watered one dry
-  const entryOf = (id: string) => {
-    const e = entries[id];
-    if (!e || now - Date.parse(e.ts) >= REST_MS) return undefined;
-    const newer = e.seen !== undefined && e.seen !== asOf;
-    const current = plants.find((p) => p.id === id);
-    return newer && (e.state === "undone" || (current && ["water", "check"].includes(kindOf(current)))) ? undefined : e;
+  const entryOf = (key: string) => {
+    const e = entries[key];
+    if (!e || now - e.at >= REST_MS) return undefined;
+    if (e.seen === undefined || e.seen === asOf) return e;
+    if (e.state === "undone") return undefined;
+    const current = plants.find((p) => p.id === e.plant.id);
+    if (!current) return e;
+    const stillOpen = key === current.id ? ["water", "check"].includes(kindOf(current)) : current.pending_waterings.some((w) => w.ts === e.ts);
+    return stillOpen ? undefined : e;
   };
   const logged = (id: string) => {
     const e = entryOf(id);
@@ -117,40 +186,63 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
 
   const open = rounds.flatMap((r) => r.rows).filter((r) => r.open).map((r) => r.plant);
   const planned = open.filter((p) => p.recommended_ml);
-  const done = Object.keys(entries).map(logged).filter((e): e is Entry => e !== undefined);
+  const done = plants.map((p) => logged(p.id)).filter((e): e is Entry => e !== undefined);
   const wet = plants.filter((p) => kindOf(p) === "wet");
-  const look = plants.filter((p) => needsLook(p) && !(down && kindOf(p) === "silent") && !(kindOf(p) === "check" && logged(p.id)));
+  // here too an answered row stays where it is, with its undo
+  const look = plants
+    .map((p) => {
+      const entry = logged(detectedKey(p.id)) ?? (logged(p.id) && kindOf(logged(p.id)!.plant) === "check" ? logged(p.id) : undefined);
+      return { plant: entry?.plant ?? p, entry };
+    })
+    .filter(({ plant: p, entry }) => entry || (needsLook(p) && !(down && kindOf(p) === "silent" && p.pending_waterings.length === 0)));
   const other = down ? null : otherSilent; // the headline says it already
   const air = roomAlerts(alerts, rooms);
 
-  async function log(items: { plant: TodayPlant; ml: number; runoff?: boolean; ts?: string }[]) {
+  async function log(items: Item[], from: "tick" | "moved" = "tick") {
     setError(null);
-    rest("undo");
+    rest(from === "tick" ? "undo" : "all");
     const mine = ++batch.current;
     // shown as logged at once; one timestamp each, so undo and resend find exactly this entry
-    const list = items.map((x, i) => ({ ...x, at: new Date(Date.now() + i).toISOString() }));
-    setEntries((all) => ({ ...all, ...Object.fromEntries(list.map((x) => [x.plant.id, { plant: x.plant, ml: x.ml, ts: x.at, state: "done" as const, batch: mine }])) }));
-    for (const x of list) {
-      const r = await save({ plantId: x.plant.id, amountMl: x.ml, ts: x.at, runoff: x.runoff });
-      setEntries((all) => {
-        const e = all[x.plant.id];
-        if (e?.ts !== x.at || e.state === "undone") return all;
-        return { ...all, [x.plant.id]: { ...e, state: !r.ok ? "undone" : r.queued ? "queued" : "done", seen: r.ok && r.queued ? undefined : latest.current } };
-      });
-      if (!r.ok) setError(`${x.plant.name}: ${r.error}`);
-    }
+    const at = nowMs();
+    const list: Entry[] = items.map((x, i) => ({
+      key: x.detected ? detectedKey(x.plant.id) : x.plant.id,
+      plant: x.plant, ml: x.ml, ts: x.detected ?? new Date(at + i).toISOString(), at, state: "done", batch: mine,
+    }));
+    setEntries((all) => ({ ...all, ...Object.fromEntries(list.map((e) => [e.key, e])) }));
+    const failed: string[] = [];
+    await saveAll(
+      items.map((x, i) => ({ plantId: x.plant.id, amountMl: x.ml, ts: list[i].ts, runoff: x.runoff, ...(x.detected && { source: "detected" as const }) })),
+      (i, r) => {
+        if (!r.ok) {
+          failed.push(items[i].plant.name);
+          setError(fmt(t.failed, { names: failed.join(", ") }));
+        }
+        setEntries((all) => {
+          const e = all[list[i].key];
+          if (e?.ts !== list[i].ts || e.state === "undone") return all;
+          return { ...all, [e.key]: { ...e, state: !r.ok ? "undone" : r.queued ? "queued" : "done", seen: r.ok && r.queued ? undefined : latest.current } };
+        });
+      },
+    );
   }
 
-  async function undo(list: Entry[]) {
-    rest("log");
-    setEntries((all) => ({ ...all, ...Object.fromEntries(list.map((e) => [e.plant.id, { ...e, state: "undone" as const, seen: undefined }])) }));
-    for (const e of list) {
-      await takeBack({ plantId: e.plant.id, ts: e.ts });
-      setEntries((all) => (all[e.plant.id]?.ts === e.ts ? { ...all, [e.plant.id]: { ...all[e.plant.id], seen: latest.current } } : all));
-    }
+  async function undo(list: Entry[], focus: string) {
+    if (resting) return;
+    rest("all");
+    focusNext.current = focus;
+    setEntries((all) => ({ ...all, ...Object.fromEntries(list.map((e) => [e.key, { ...e, state: "undone" as const, seen: undefined }])) }));
+    await Promise.all(list.map((e) => takeBack({ plantId: e.plant.id, ts: e.ts })));
+    setEntries((all) => ({ ...all, ...Object.fromEntries(list.filter((e) => all[e.key]?.ts === e.ts).map((e) => [e.key, { ...all[e.key], seen: latest.current }])) }));
   }
+
+  /** Runs a tap that logs something, unless it is the second half of a double tap. */
+  const tap = (run: () => void) => {
+    if (resting !== "all") run();
+  };
+  const openSheet = (x: NonNullable<typeof sheet>) => tap(() => setSheet(x));
 
   const lastBatch = Math.max(0, ...done.map((e) => e.batch));
+  const last = done.filter((e) => e.batch === lastBatch);
   const liters = (ml: number) => (ml >= 1000 ? `${num(ml / 1000, ml % 1000 === 0 ? 0 : 1, locale)}\u00a0${t.liter}` : `${num(ml, 0, locale)}\u00a0ml`);
   const sum = (list: { ml: number | null }[]) => liters(list.reduce((s, x) => s + (x.ml ?? 0), 0));
   const looks = wet.length + look.length + air.length + (other ? 1 : 0);
@@ -187,7 +279,7 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
               <span className="min-w-0">
                 <span className="pc-state pc-state--no"><NoDropIcon className="size-4" /> {t.noWater}</span>
                 <span className="pc-row__name break-words">{p.name}</span>
-                <span className="pc-row__text">{fmt(t.tooWet, { value: num(p.moisture, 0, locale) })}</span>
+                <span className="pc-row__text">{p.moisture === null ? t.tooWetOld : fmt(t.tooWet, { value: num(p.moisture, 0, locale) })}</span>
               </span>
               <span aria-hidden="true">›</span>
             </Link>
@@ -207,7 +299,17 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
                         <span className="pc-row__name break-words">{p.name}</span>
                         <span className="pc-row__text">{dueText(p, now, t, locale)}</span>
                       </Link>
-                      <button type="button" className="btn-ghost shrink-0" aria-label={fmt(t.takeAria, { name: p.name })} onClick={() => setTaken((x) => [...x, p.id])}>
+                      <button
+                        type="button"
+                        id={`take-${p.id}`}
+                        className="btn-ghost shrink-0"
+                        aria-label={fmt(t.takeAria, { name: p.name })}
+                        onClick={() => tap(() => {
+                          rest("all"); // the check button appears right here
+                          focusNext.current = `tick-${p.id}`;
+                          setTaken((x) => [...x, p.id]);
+                        })}
+                      >
                         {t.take}
                       </button>
                     </li>
@@ -217,13 +319,17 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
                       plant={p}
                       entry={entry}
                       soon={kindOf(p) === "soon"}
-                      armed={resting !== "undo"}
+                      armed={resting === null}
                       picture={pics[p.id]}
                       text={kindOf(p) === "soon" ? dueText(p, now, t, locale) : t.dry}
-                      onTick={() => (p.recommended_ml ? void log([{ plant: p, ml: p.recommended_ml }]) : setSheet({ plant: p, planned: null }))}
-                      onAmount={() => setSheet({ plant: p, planned: p.recommended_ml })}
-                      onUndo={() => void undo([entry!])}
-                      onLeave={() => setTaken((x) => x.filter((id) => id !== p.id))}
+                      onTick={() => (p.recommended_ml ? tap(() => void log([{ plant: p, ml: p.recommended_ml }])) : openSheet({ plant: p, planned: null }))}
+                      onAmount={() => openSheet({ plant: p, planned: p.recommended_ml })}
+                      onUndo={() => void undo([entry!], `tick-${p.id}`)}
+                      onLeave={() => tap(() => {
+                        rest("all");
+                        focusNext.current = `take-${p.id}`;
+                        setTaken((x) => x.filter((id) => id !== p.id));
+                      })}
                     />
                   ),
                 )}
@@ -235,18 +341,27 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
 
           {planned.length > 0 ? (
             <div className="pc-dock">
-              <button type="button" className="btn pc-main-btn" onClick={() => resting !== "log" && void log(planned.map((p) => ({ plant: p, ml: p.recommended_ml! })))}>
+              <button
+                type="button"
+                id="dock"
+                className="btn pc-main-btn"
+                onClick={() => tap(() => {
+                  focusNext.current = "dock-done";
+                  void log(planned.map((p) => ({ plant: p, ml: p.recommended_ml })));
+                })}
+              >
                 {planned.length === 1 ? fmt(t.one, { name: planned[0].name, ml: num(planned[0].recommended_ml, 0, locale) }) : fmt(t.all, { n: planned.length })}
               </button>
             </div>
           ) : done.length > 0 ? (
             <div className="pc-dock">
-              <div className="pc-dock__done">
-                <p role="status">{done.length === 1 ? t.loggedOne : fmt(t.loggedMany, { n: done.length })}</p>
-                <button type="button" className="btn-ghost" disabled={resting === "undo"} onClick={() => void undo(done.filter((e) => e.batch === lastBatch))}>
-                  {m.water.undo}
-                </button>
-              </div>
+              {/* undo stands above, never where the main button was: tapping there again must not delete */}
+              <button type="button" className="pc-quiet" disabled={resting !== null} onClick={() => void undo(last, "dock")}>
+                {last.length === 1 ? fmt(t.undoOne, { name: last[0].plant.name }) : fmt(t.undoMany, { n: last.length })}
+              </button>
+              <p id="dock-done" role="status" tabIndex={-1} className="pc-dock__done">
+                <CheckIcon className="size-6" /> {done.length === 1 ? t.loggedOne : fmt(t.loggedMany, { n: done.length })}
+              </p>
             </div>
           ) : null}
         </div>
@@ -256,15 +371,21 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
             <section className="pc-block" aria-label={t.look}>
               <h2>{t.look}</h2>
               <ul>
-                {look.map((p) => (
+                {look.map(({ plant: p, entry }) => (
                   <LookRow
                     key={p.id}
                     plant={p}
+                    entry={entry}
+                    armed={resting === null}
                     now={now}
                     picture={pics[p.id]}
-                    onLogged={() => setSheet({ plant: p, planned: null })}
-                    onOther={(ts) => setSheet({ plant: p, planned: detectedMl(p), ts })}
-                    onError={setError}
+                    onLogged={() => openSheet({ plant: p, planned: null })}
+                    onOther={(ts) => openSheet({ plant: p, planned: detectedMl(p), ts })}
+                    onConfirm={(ts, ml) => tap(() => {
+                      focusNext.current = `undo-${p.id}`;
+                      void log([{ plant: p, ml, detected: ts }], "moved");
+                    })}
+                    onUndo={() => void undo([entry!], `look-${p.id}`)}
                   />
                 ))}
                 {air.map((a) => (
@@ -306,12 +427,15 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
         <AmountSheet
           name={sheet.plant.name}
           planned={sheet.planned}
-          onClose={() => setSheet(null)}
+          onClose={() => {
+            rest("all"); // whatever was under the sheet
+            setSheet(null);
+          }}
           onSave={(ml, runoff) => {
             const { plant, ts } = sheet;
             setSheet(null);
-            if (ts) void save({ plantId: plant.id, amountMl: ml, ts, source: "detected", runoff }).then((r) => !r.ok && setError(`${plant.name}: ${r.error}`));
-            else void log([{ plant, ml, runoff }]);
+            focusNext.current = document.getElementById(`tick-${plant.id}`) ? `tick-${plant.id}` : `undo-${plant.id}`;
+            void log([{ plant, ml, runoff, detected: ts }], "moved");
           }}
         />
       )}
@@ -408,6 +532,7 @@ function RoundRow({ plant: p, entry, soon, armed, picture, text, onTick, onAmoun
         {/* stays focusable after the tap, so keyboard and screen reader keep their place */}
         <button
           type="button"
+          id={`tick-${p.id}`}
           className="pc-tick"
           aria-disabled={entry ? true : undefined}
           aria-label={entry ? fmt(t.tickedAria, { name: p.name }) : ml ? fmt(t.tickAria, { name: p.name, ml: num(ml, 0, locale) }) : fmt(t.amountAskAria, { name: p.name })}
@@ -420,56 +545,66 @@ function RoundRow({ plant: p, entry, soon, armed, picture, text, onTick, onAmoun
   );
 }
 
-function LookRow({ plant: p, now, picture, onLogged, onOther, onError }: {
+function LookRow({ plant: p, entry, armed, now, picture, onLogged, onOther, onConfirm, onUndo }: {
   plant: TodayPlant;
+  entry?: Entry;
+  armed: boolean;
   now: number;
   picture?: string;
   onLogged: () => void;
   onOther: (ts: string) => void;
-  onError: (e: string) => void;
+  onConfirm: (ts: string, ml: number | null) => void;
+  onUndo: () => void;
 }) {
   const m = useMessages();
   const t = m.today;
   const locale = useLocale();
-  const save = useSaveWatering();
-  const [busy, setBusy] = useState(false);
   const kind = kindOf(p);
   const hint = lookAt(p);
   const what =
     kind === "silent" ? t.silent
     : kind === "check" ? t.barely
-    : hint ? (hint.code === "too_dark" ? t.dark : hint.code.endsWith("cold") ? t.cold : t.hot)
+    : hint ? (hint.code.endsWith("cold") ? t.cold : t.hot)
     : t.detected;
   const detected = p.pending_waterings[0];
   const ml = detectedMl(p);
-  const confirm = async (amountMl: number | null) => {
-    setBusy(true);
-    const r = await save({ plantId: p.id, amountMl, ts: detected.ts, source: "detected" });
-    setBusy(false);
-    if (!r.ok) onError(`${p.name}: ${r.error}`);
-  };
+  // the answers keep their space when answered, so the next question does not slide under the finger
+  const answers = (buttons: React.ReactNode, answered: boolean) => (
+    <div className="pc-answers">
+      <div className={answered ? "invisible" : undefined}>{buttons}</div>
+      {answered && (
+        <div>
+          <span role="status">{entry!.state === "queued" ? t.waiting : t.logged}{entry!.ml !== null && ` · ${num(entry!.ml, 0, locale)} ml`}</span>
+          <button type="button" id={`undo-${p.id}`} className="pc-quiet" disabled={!armed} aria-label={fmt(t.undoAria, { name: p.name })} onClick={onUndo}>{m.water.undo}</button>
+        </div>
+      )}
+    </div>
+  );
   return (
     <li className="pc-look">
       <Picture src={picture} />
       <div className="min-w-0">
-        <Link href={`/plants/${p.id}`} transitionTypes={NAV_FORWARD} className="pc-look__name">
+        <Link href={`/plants/${p.id}`} id={`look-${p.id}`} transitionTypes={NAV_FORWARD} className="pc-look__name">
           <span className="min-w-0 break-words">{p.name}: {what}</span>
         </Link>
         {kind === "silent" && <p>{fmt(t.silentText, { when: relTime(p.last_reading_at ?? null, now, locale) })}</p>}
         {kind === "check" && <p>{t.barelyText}</p>}
         {hint && hint.code !== "no_recovery" && <p>{hintText(hint, locale)}</p>}
-        {kind === "check" && <div className="pc-answers"><button type="button" className="btn-ghost" onClick={onLogged}>{t.barelyLog}</button></div>}
+        {kind === "check" && answers(<button type="button" className="btn-ghost" onClick={onLogged}>{t.barelyLog}</button>, entry?.key === p.id)}
         {detected && (
           <>
             <p>
               {fmt(t.detectedText, { day: weekday(Date.parse(detected.ts), locale, true), before: num(detected.before, 0, locale), peak: num(detected.peak, 0, locale) })}
               {ml && ` ${fmt(t.detectedMl, { ml: num(ml, 0, locale) })}`}
             </p>
-            <div className="pc-answers">
-              {ml && <button type="button" className="btn-ghost" disabled={busy} onClick={() => void confirm(ml)}>{t.yes}</button>}
-              <button type="button" className="btn-ghost" disabled={busy} onClick={() => onOther(detected.ts)}>{ml ? t.other : t.amountAsk}</button>
-              <button type="button" className="pc-quiet" disabled={busy} onClick={() => void confirm(null)}>{t.unknown}</button>
-            </div>
+            {answers(
+              <>
+                {ml && <button type="button" className="btn-ghost" onClick={() => onConfirm(detected.ts, ml)}>{t.yes}</button>}
+                <button type="button" className="btn-ghost" onClick={() => onOther(detected.ts)}>{ml ? t.other : t.amountAsk}</button>
+                <button type="button" className="pc-quiet" onClick={() => onConfirm(detected.ts, null)}>{t.unknown}</button>
+              </>,
+              entry !== undefined && entry.key !== p.id,
+            )}
           </>
         )}
       </div>

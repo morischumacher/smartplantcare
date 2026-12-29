@@ -42,8 +42,9 @@ async function TodayContent() {
   const plants = rooms.flatMap((r) => r.plants);
   const shown = plants.filter((p) => ["wet", "water", "soon"].includes(kindOf(p)) || needsLook(p));
   const pictures = await getPictures(shown.map((p) => p.id));
-  // sensors in a plant are told by the plant; the others would go unnoticed
-  const other = silentSensors(sensors).filter((s) => s.type === "hygrometer").map((s) => s.last_seen_at!).sort();
+  // a plant tells about its sensor once its values are too old to use; all others would go unnoticed
+  const told = new Set(plants.filter((p) => kindOf(p) === "silent").map((p) => p.id));
+  const other = silentSensors(sensors).filter((s) => !s.plant_sensors.some((x) => told.has(x.plant_id))).map((s) => s.last_seen_at!).sort();
   const routine = summary.routine;
 
   return (

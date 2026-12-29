@@ -18,7 +18,9 @@ export function AmountSheet({ name, planned, onSave, onClose }: { name: string; 
   const [runoff, setRunoff] = useState(false);
   const ml = Math.min(MAX_ML, Number(text) || 0);
   const step = (by: number) => setText(String(Math.max(10, Math.min(MAX_ML, ml + by * (ml + (by < 0 ? -1 : 0) >= 150 ? 50 : 10)))));
+  const openedAt = useRef(0);
   useEffect(() => {
+    openedAt.current = performance.now();
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
@@ -29,6 +31,13 @@ export function AmountSheet({ name, planned, onSave, onClose }: { name: string; 
       className="pc-sheet"
       aria-labelledby="sheet-title"
       onClose={onClose}
+      onClickCapture={(e) => {
+        // second half of the double tap that opened it (detail 0 = keyboard)
+        if (e.detail > 0 && performance.now() - openedAt.current < 500) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) ref.current?.close(); // the backdrop
       }}
