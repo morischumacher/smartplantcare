@@ -15,6 +15,7 @@ import { secretsMatch } from "../ingest/validate.ts";
 import { climateAlerts, plantTemperatureHint } from "../_shared/climate.ts";
 import { compactSummary } from "../_shared/compact.ts";
 import { plantDetail, roomDetail } from "../_shared/detail.ts";
+import { plantProblem } from "../_shared/problem.ts";
 import { lightHint, seasonTargets, winterNote } from "../_shared/season.ts";
 import { applyRoutine, wateringDays } from "../_shared/schedule.ts";
 import { type HourPoint, type PlantInput, type PlantSummary, type Pot, type PotPeriod, fillTarget, potVolumeL, summarize } from "../_shared/watering.ts";
@@ -135,6 +136,8 @@ async function buildSummary(now: number, history: History = new Map()) {
       return values.length ? Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 10) / 10 : null;
     };
     const moisture = avg("moisture");
+    const readingTimes = links.filter((l) => l.plant_id === plant.id).map((l) => latestBySensor.get(l.sensor_id)?.ts).filter(Boolean).map((t) => ms(t!));
+    const lastReading = readingTimes.length === 0 ? null : Math.max(...readingTimes);
     const lastPhoto = photos.find((x) => x.plant_id === plant.id);
 
     // winter pause / rest: targets for now (moisture threshold, temperature, light, fertiliser)
@@ -174,6 +177,7 @@ async function buildSummary(now: number, history: History = new Map()) {
       ml_per_point: s.learning.ml_per_point,
       max_ml: s.learning.max_ml,
       fill_to: fillTarget(input.moisture_min, input.moisture_max, s.learning.saturation),
+      resting: s.resting,
       hints: s.hints,
     }, days, now);
     s.status = routine.status as PlantSummary["status"];
@@ -230,6 +234,9 @@ async function buildSummary(now: number, history: History = new Map()) {
       // on a watering day ("day") or in between ("extra"), null without routine or data
       routine: routine.routine ? { kind: routine.routine.kind, at: iso(routine.routine.at), ml: routine.routine.ml, too_fast: routine.routine.too_fast } : null,
       status: s.status,
+      // what is wrong although `status` is not "water": "too_wet" or "silent" (sensor), else null
+      problem: plantProblem({ moisture: s.moisture, last_reading_at: lastReading, hints: s.hints }, now),
+      last_reading_at: iso(lastReading),
       recommended_ml: s.recommended_ml,
       next_watering_at: iso(s.next_watering_at),
       last_watering: lastWatering ? { ts: iso(lastWatering.ts)!, amount_ml: lastWatering.amount_ml } : null,
@@ -287,7 +294,8 @@ async function buildSummary(now: number, history: History = new Map()) {
     };
   }));
 
-  // Temperature at each plant's own sensor, unless its room already reports the same problem.
+  // Temperature at each plant's own sensor. When its room already reports the same problem the hint
+  // has its own code, so the plant says it too but does not push once per plant.
   for (const r of roomEntries) {
     const roomAlert = alerts.find((a) => a.room === r.name && a.kind === "temperature")?.direction ?? null;
     for (const p of r.plants) {

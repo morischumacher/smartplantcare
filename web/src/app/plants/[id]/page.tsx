@@ -16,6 +16,7 @@ import { fmt } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
 import { getLocale, getMessages } from "@/lib/i18n/server";
 import { LightLabel } from "@/components/labels";
+import { displayStatus } from "@/lib/plant-state";
 import { hintText, photoRequestText } from "@/lib/hints";
 
 export async function generateMetadata({ params }: PageProps<"/plants/[id]">): Promise<Metadata> {
@@ -123,7 +124,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
           <div className="min-w-0 flex-1 basis-52">
             <h1 className="m-title break-words">{plant.name}</h1>
             <p className="m-sub mt-1 flex flex-wrap items-baseline gap-x-3">
-              <StatusPill status={s.status} />
+              <StatusPill status={displayStatus(s)} />
               {s.winter && <span>{s.winter === "rest" ? t.winterRest : t.winterPause}</span>}
               {plant.species && plant.species !== plant.name && <span className="italic">{plant.species}</span>}
             </p>
@@ -136,7 +137,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
         {/* large screens: readings, chart, diary and log on the left; hints, watering and facts beside them from the top */}
         <div className="min-w-0">
           {s.moisture == null && s.temperature == null ? (
-            <NoReadings t={t} plantId={id} hasSensor={plant.plant_sensors.length > 0} />
+            <NoReadings t={t} plantId={id} hasSensor={plant.plant_sensors.length > 0} silentText={s.last_reading_at ? fmt(t.sensorStopped, { when: relTime(s.last_reading_at, undefined, locale) }) : null} />
           ) : (
             <section className="m-section" aria-label={t.moisture}>
               <div className="m-rows pc-values">
@@ -201,7 +202,13 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
           <section className="m-section" aria-labelledby="watering">
             <h2 id="watering" className="m-heading">{t.watering}</h2>
             <p className="m-sub">
-              {s.status === "water_now"
+              {s.problem === "too_wet"
+                ? t.tooWet
+                : s.hints.some((h) => h.code === "just_watered")
+                ? t.watered
+                : s.hints.some((h) => h.code === "no_recovery") && s.status === "water_now"
+                ? t.checkFirst
+                : s.status === "water_now"
                 ? s.recommended_ml ? fmt(t.waterNowMl, { ml: num(s.recommended_ml, 0, locale) }) : t.waterNowEven
                 : s.next_watering_at
                   ? fmt(t.nextWatering, { when: relTime(s.next_watering_at, undefined, locale) })
@@ -212,15 +219,15 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
                 <span className="block text-sm">{fmt(t.lastWatered, { when: relTime(waterings[0].ts, undefined, locale) })}{waterings[0].amount_ml !== null && ` · ${num(waterings[0].amount_ml, 0, locale)} ml`}</span>
               )}
             </p>
-            <WateringForm plantId={id} recommended={s.recommended_ml} />
             {s.pending_waterings.length > 0 && (
-              <div className="mt-3">
+              <div className="mb-3">
                 <h3 className="m-label mb-2">
                   <span>{t.confirmDetected}</span>
                 </h3>
                 <PendingWaterings plantId={id} pending={s.pending_waterings} mlPerPoint={s.learning.ml_per_point} />
               </div>
             )}
+            <WateringForm plantId={id} recommended={s.recommended_ml} />
           </section>
 
           <div className="hidden lg:block">{about}</div>
@@ -283,11 +290,11 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
 }
 
 // No sensor values yet: say why and what to do, instead of four cards full of dashes.
-function NoReadings({ plantId, hasSensor, t }: { plantId: string; hasSensor: boolean; t: Messages["plant"] }) {
+function NoReadings({ plantId, hasSensor, silentText, t }: { plantId: string; hasSensor: boolean; silentText: string | null; t: Messages["plant"] }) {
   return (
     <section className="m-empty">
-      <p className="m-item__title">{t.noReadings}</p>
-      <p className="m-empty__text">{hasSensor ? t.sensorSilent : t.noSensor}</p>
+      <p className="m-item__title">{hasSensor && silentText ? t.sensorStoppedTitle : t.noReadings}</p>
+      <p className="m-empty__text">{hasSensor && silentText ? silentText : hasSensor ? t.sensorSilent : t.noSensor}</p>
       {!hasSensor && (
         <Link href={`/plants/${plantId}/settings`} transitionTypes={NAV_FORWARD} className="m-btn">
           {t.assignSensor}

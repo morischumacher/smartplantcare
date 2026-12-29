@@ -10,7 +10,7 @@ import type { CandidateSuggestion, FloorPlan, Species } from "@/lib/types";
 
 // Server Actions: every write goes through here and runs as the signed-in user (RLS applies).
 
-export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
+export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 
 const str = (fd: FormData, key: string) => {
   const v = fd.get(key);
@@ -80,22 +80,32 @@ export async function logWatering(input: {
     return { ok: false, error: (await getMessages()).act.amount };
   }
   const ts = input.ts ? new Date(input.ts) : new Date();
+  let id: string | undefined;
   try {
     const supabase = await createClient();
-    const { error } = await supabase.from("waterings").insert({
-      plant_id: input.plantId,
-      ts: ts.toISOString(),
-      amount_ml: input.amountMl === null ? null : Math.round(input.amountMl),
-      source: input.source ?? "manual",
-      during_vacation: await duringVacation(ts),
-      runoff: input.runoff ?? false,
-    });
-    if (error) throw error;
+    if (input.ts) {
+      // the same entry again (sent twice after a lost connection): keep the first one
+      const { data: known, error } = await supabase.from("waterings").select("id").eq("plant_id", input.plantId).eq("ts", ts.toISOString()).limit(1);
+      if (error) throw error;
+      id = known?.[0]?.id;
+    }
+    if (!id) {
+      const { data, error } = await supabase.from("waterings").insert({
+        plant_id: input.plantId,
+        ts: ts.toISOString(),
+        amount_ml: input.amountMl === null ? null : Math.round(input.amountMl),
+        source: input.source ?? "manual",
+        during_vacation: await duringVacation(ts),
+        runoff: input.runoff ?? false,
+      }).select("id").single();
+      if (error) throw error;
+      id = data.id;
+    }
   } catch (e) {
     return fail(e);
   }
   refresh();
-  return { ok: true, message: input.amountMl === null ? (await getMessages()).act.wateredLogged : fmt((await getMessages()).act.mlLogged, { ml: Math.round(input.amountMl) }) };
+  return { ok: true, id, message: input.amountMl === null ? (await getMessages()).act.wateredLogged : fmt((await getMessages()).act.mlLogged, { ml: Math.round(input.amountMl) }) };
 }
 
 /** Marks a logged watering as "ran out of the bottom" (or not), also afterwards. */

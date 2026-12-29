@@ -67,8 +67,8 @@ test("plant: too warm only well above its range (sensor in the sun)", () => {
   assert.equal(plantTemperatureHint(plant(31.5), null)?.code, "too_hot");
 });
 
-test("plant: no duplicate of a room alert in the same direction", () => {
-  assert.equal(plantTemperatureHint(plant(12), "low"), null);
+test("plant: in a room with the same alert it gets its own code (shown, not pushed per plant)", () => {
+  assert.equal(plantTemperatureHint(plant(12), "low")?.code, "room_cold");
   assert.equal(plantTemperatureHint(plant(12), "high")?.code, "too_cold");
 });
 

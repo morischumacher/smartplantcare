@@ -38,6 +38,12 @@ async function Room({ params }: Pick<PageProps<"/rooms/[id]">, "params">) {
   if (!room) notFound();
   const plants = summary.rooms.find((r) => r.id === id)?.plants ?? [];
   const climate = summary.rooms.find((r) => r.id === id)?.climate;
+  const alert = summary.alerts?.find((a) => a.kind === "temperature" && a.room === room.name)?.direction;
+  const off = [
+    alert && (alert === "low" ? M.home.tooCold : M.home.tooHot),
+    climate?.status === "too_dry" && M.pages.airDry,
+    climate?.status === "too_humid" && M.pages.airHumid,
+  ].filter(Boolean);
   const paths = (room.photo_paths as string[]) ?? [];
   const urls = await signedUrls(room.scan_path ? [...paths, room.scan_path] : paths);
 
@@ -55,6 +61,7 @@ async function Room({ params }: Pick<PageProps<"/rooms/[id]">, "params">) {
             {climate.temperature == null && climate.humidity == null
               ? fmt(M.pages.roomNoClimate, { min: climate.target.min, max: climate.target.max })
               : fmt(M.pages.roomClimate, { temp: num(climate.temperature, 1, locale), hum: num(climate.humidity, 0, locale), min: climate.target.min, max: climate.target.max })}
+            {off.length > 0 && <strong className="text-ink"> · {off.join(" · ")}</strong>}
           </p>
         )}
       </div>

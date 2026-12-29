@@ -170,9 +170,19 @@ test("summarize: a watering logged just now silences 'water now' until the senso
   assert.equal(s.status, "ok");
   assert.equal(s.recommended_ml, null);
   assert.ok(s.hints.some((h) => h.code === "just_watered"));
-  // three hours later the sensor counts again
-  const later = summarize(plant(period(dry, [watering(168, 300), watering(3, 300)])));
-  assert.equal(later.status, "water_now");
+  // for 24 hours nobody is asked to water again, even if the sensor shows no rise (changed 2026-12-29,
+  // before: 2 hours – a sensor that lags or sits badly made the user water twice)
+  for (const hours of [3, 8, 23]) {
+    const later = summarize(plant(period(dry, [watering(168, 300), watering(hours, 300)])));
+    assert.equal(later.status, "ok", `${hours} h`);
+    assert.equal(later.recommended_ml, null);
+    assert.ok(later.hints.some((h) => h.code === "just_watered"));
+  }
+  // after that it asks again, but without an amount: feel the soil first
+  const nextDay = summarize(plant(period(dry, [watering(168, 300), watering(26, 300)])));
+  assert.equal(nextDay.status, "water_now");
+  assert.equal(nextDay.recommended_ml, null);
+  assert.ok(nextDay.hints.some((h) => h.code === "no_recovery"));
 });
 
 test("summarize: stale data gives no_data", () => {
@@ -239,7 +249,7 @@ test("one measured watering is not extrapolated to many litres (Tür: 1 l for 7 
 });
 
 test("the pot size caps one watering at what the soil can hold", () => {
-  const series = simulate({ hours: 17 * 24, start: 19, rate: 0.69, waterings: [{ hoursAgo: 16 * 24, to: 26 }] });
+  const series = simulate({ hours: 17 * 24, start: 19, rate: 1.9, waterings: [{ hoursAgo: 16 * 24, to: 45 }] });
   const s = summarize(plant(period(series, [watering(16 * 24, 1000)], 4), { moisture_min: 15, moisture_max: 50 }));
   assert.equal(s.learning.max_ml, 1200); // 30 % of 4 l
   assert.ok(s.recommended_ml! <= 1200);
@@ -293,4 +303,19 @@ test("measureWatering: the hour the watering falls in is not 'before' (it averag
     { hour: h9 + 2 * HOUR, moisture: 29.3 },
   ];
   assert.deepEqual(measureWatering(series, h9 + 10 * 60_000), { before: 10.7, peak: 30.3 });
+});
+
+test("a watering that barely reached the sensor never raises the next amount", () => {
+  // 8 l pot: 740 ml should give about 23 points, the sensor shows 13 → 17
+  const series = simulate({ hours: 8 * 24, start: 14, rate: 1, waterings: [{ hoursAgo: 6 * 24, to: 17 }] });
+  const s = summarize(plant(period(series, [watering(6 * 24, 740)], 8), { moisture_min: 15, moisture_max: 50 }));
+  assert.equal(s.status, "water_now");
+  assert.equal(s.learning.samples, 0, "not a sample");
+  assert.ok(s.recommended_ml! <= 740, `got ${s.recommended_ml}`);
+});
+
+test("no 'barely risen' once a later watering did arrive", () => {
+  const series = simulate({ hours: 4 * 24, start: 18, rate: 1, waterings: [{ hoursAgo: 10, to: 40 }] });
+  const s = summarize(plant(period(series, [watering(40, 300), watering(10, 300)])));
+  assert.ok(!s.hints.some((h) => h.code === "no_recovery"));
 });

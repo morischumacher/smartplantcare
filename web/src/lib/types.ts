@@ -2,6 +2,9 @@
 
 export type Status = "ok" | "water_soon" | "water_now" | "no_data";
 
+/** What the app shows: the watering status, or what is wrong although no water is needed. */
+export type DisplayStatus = Status | "too_wet" | "silent";
+
 export interface Hint {
   code: string;
   severity: "info" | "warning";
@@ -30,6 +33,9 @@ export interface PlantSummary {
   /** daily light peak that is normal this month (winter only) */
   light_season: { min: number | null; max: number | null } | null;
   status: Status;
+  /** wrong although `status` asks for nothing; missing from older backends */
+  problem?: "too_wet" | "silent" | null;
+  last_reading_at?: string | null;
   recommended_ml: number | null;
   next_watering_at: string | null;
   learning: {
@@ -75,6 +81,8 @@ export interface Summary {
   /** shared watering days (ISO weekdays), the next one and who gets water then; null = off */
   routine: { weekdays: number[]; next_day: string | null; plants: { id: string; name: string; ml: number | null }[] } | null;
   attention: number;
+  /** climate alerts per room; missing from older backends */
+  alerts?: { kind: "humidity" | "temperature"; direction: "low" | "high"; severity: "warning" | "critical"; room: string; value: number; message: string }[];
   rooms: RoomSummary[];
 }
 

@@ -77,7 +77,7 @@ for (const family of ["small", "medium", "large", "accessoryCircular", "accessor
     const { texts, widget } = await run({ family, response: sample });
     const all = texts.join(" | ");
     assert.ok(widget, "widget set");
-    if (family === "accessoryCircular") assert.match(all, /2/);
+    if (family === "accessoryCircular") assert.match(all, /1/);
     else assert.match(all, /1 Pflanze gießen/);
     if (family === "medium" || family === "large") assert.match(all, /Efeutute.*12 % · 250 ml/);
     if (family === "small") assert.match(all, /Efeutute · 12 %/);
@@ -119,4 +119,17 @@ test("no sensor data: says so instead of 'Alles gut'", async () => {
   const { texts } = await run({ family: "medium", response: empty });
   assert.match(texts.join(" | "), /Keine Sensordaten/);
   assert.doesNotMatch(texts.join(" | "), /Alles gut/);
+});
+
+test("too wet or a dead sensor: never 'Alles gut', and the number matches the headline", async () => {
+  const fine = sample.plants.map((p) => ({ ...p, status: p.moisture === null ? "no_data" : "ok" }));
+  const wet = { room: "Schlafzimmer", kind: "too_wet", severity: "warning", message: "Bogenhanf zu nass (34 %) – nicht gießen" };
+  for (const family of ["small", "medium", "large", "accessoryRectangular", "accessoryInline"]) {
+    const out = (await run({ family, response: { ...sample, attention: 0, plants: fine, alerts: [wet] } })).texts.join(" | ");
+    assert.match(out, /Bogenhanf zu nass/, family);
+    assert.doesNotMatch(out, /Alles gut/, family);
+  }
+  // one plant to water, one alert, one "soon": headline says 1, so does the number
+  const { texts } = await run({ family: "small", response: { ...sample, alerts: [wet] } });
+  assert.equal(texts[0], "1");
 });
