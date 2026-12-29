@@ -207,7 +207,7 @@ async function Plant({ params, searchParams }: Pick<PageProps<"/plants/[id]">, "
                 : s.hints.some((h) => h.code === "just_watered")
                 ? t.watered
                 : s.hints.some((h) => h.code === "no_recovery") && s.status === "water_now"
-                ? t.checkFirst
+                ? [t.checkFirst, waterings[0]?.amount_ml && fmt(t.notMoreThan, { ml: num(waterings[0].amount_ml, 0, locale) })].filter(Boolean).join(" ")
                 : s.status === "water_now"
                 ? s.recommended_ml ? fmt(t.waterNowMl, { ml: num(s.recommended_ml, 0, locale) }) : t.waterNowEven
                 : s.next_watering_at

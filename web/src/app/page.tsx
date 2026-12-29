@@ -88,7 +88,7 @@ async function Overview() {
       )}
 
       {/* always mounted: it remembers what was just logged, also once nothing is due any more */}
-      <DueList now={now} soon={soon} />
+      <DueList now={now} soon={soon} asOf={summary.generated_at} />
 
       {check.length + roomAlerts.length > 0 && (
         <section className="m-section" aria-labelledby="check">

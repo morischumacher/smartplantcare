@@ -2,35 +2,38 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { deleteWatering } from "@/app/actions";
-import { discardQueued, useSaveWatering } from "@/components/outbox";
+import { takeBack, useSaveWatering } from "@/components/outbox";
 import { NAV_FORWARD } from "@/components/page-transition";
 import { num, relTime } from "@/lib/format";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import { fmt } from "@/lib/i18n/locale";
-import { SENT_EVENT, type SentEntry } from "@/lib/outbox";
+import { SENT_EVENT } from "@/lib/outbox";
 import type { PlantSummary } from "@/lib/types";
 
 type Due = Pick<PlantSummary, "id" | "name" | "moisture" | "next_watering_at" | "recommended_ml"> & {
   /** the last watering barely reached the sensor: feel the soil before watering again */
   checkFirst: boolean;
 };
+const REST_MS = 24 * 3_600_000; // REST_AFTER_WATERING in the backend
+
 type Kind = "water_now" | "water_soon";
-type Done = { plant: Due; kind: Kind; index: number; ml: number; ts: string; id?: string; queued: boolean };
+type Done = { plant: Due; kind: Kind; index: number; ml: number; ts: string; queued: boolean };
 
 /**
  * Who needs water, with one tap to log it. A logged plant keeps its row until the page is left: the
  * list must not move up, or the next tap at the same spot logs the wrong plant. The row offers "undo".
  */
-export function DueList({ now, soon }: { now: Due[]; soon: Due[] }) {
+export function DueList({ now, soon, asOf }: { now: Due[]; soon: Due[]; asOf: string }) {
   const m = useMessages();
   const h = m.home;
-  const [done, setDone] = useState<Record<string, Done>>({});
-  // an entry that waited for the network has arrived: from now on "undo" deletes it on the server
+  const [logged, setDone] = useState<Record<string, Done>>({});
+  // as long as the app gives a watered plant its rest; after that a page left open must show it as due again
+  const done = Object.fromEntries(Object.entries(logged).filter(([, d]) => Date.parse(asOf) - Date.parse(d.ts) < REST_MS));
+  // an entry that waited for the network has arrived
   useEffect(() => {
     const onSent = (e: Event) => {
-      const { plantId, ts, id } = (e as CustomEvent<SentEntry>).detail;
-      setDone((all) => (all[plantId]?.ts === ts ? { ...all, [plantId]: { ...all[plantId], id, queued: false } } : all));
+      const { plantId, ts } = (e as CustomEvent<{ plantId: string; ts: string }>).detail;
+      setDone((all) => (all[plantId]?.ts === ts ? { ...all, [plantId]: { ...all[plantId], queued: false } } : all));
     };
     window.addEventListener(SENT_EVENT, onSent);
     return () => window.removeEventListener(SENT_EVENT, onSent);
@@ -67,7 +70,7 @@ function DueRow({ plant: p, urgent, done, onDone, onUndone }: {
   plant: Due;
   urgent: boolean;
   done?: Done;
-  onDone: (d: Pick<Done, "ml" | "ts" | "id" | "queued">) => void;
+  onDone: (d: Pick<Done, "ml" | "ts" | "queued">) => void;
   onUndone: () => void;
 }) {
   const m = useMessages();
@@ -93,20 +96,14 @@ function DueRow({ plant: p, urgent, done, onDone, onUndone }: {
                 disabled={pending}
                 onClick={() =>
                   start(async () => {
-                    if (done.queued) discardQueued({ plantId: p.id, ts: done.ts });
-                    else if (done.id) {
-                      const r = await deleteWatering(done.id).catch(() => null);
-                      if (!r?.ok) return setError(r?.error ?? m.water.offlineFailed);
-                    }
-                    setError(null);
                     onUndone();
+                    await takeBack({ plantId: p.id, ts: done.ts });
                   })
                 }
               >
                 {pending ? "…" : m.water.undo}
               </button>
             </span>
-            {error && <span role="alert" className="m-field__error">{error}</span>}
           </span>
         </div>
         {!done.queued && <span className="pc-ok shrink-0" aria-hidden="true">{m.water.logged}</span>}
@@ -140,7 +137,7 @@ function DueRow({ plant: p, urgent, done, onDone, onUndone }: {
               const r = await save({ plantId: p.id, amountMl: ml });
               if (!r.ok) return setError(r.error);
               setError(null);
-              onDone({ ml, ts: r.ts, id: r.id, queued: r.queued ?? false });
+              onDone({ ml, ts: r.ts, queued: r.queued ?? false });
             })
           }
         >

@@ -138,7 +138,8 @@ export function applyRoutine(p: RoutineInput, days: number[], now: number): Rout
     });
   }
   if (plan.kind === "extra") {
-    hints.push({ code: "extra_watering", severity: "info", message: "Hält nicht bis zum nächsten Gießtag – einmal zwischendurch gießen." });
+    // only once it is due: right after a watering this would read like "water again"
+    if (!p.resting && plan.at - now <= 2 * DAY) hints.push({ code: "extra_watering", severity: "info", message: "Hält nicht bis zum nächsten Gießtag – einmal zwischendurch gießen." });
     return { ...unchanged, routine: plan, hints };
   }
   // "soon" in calendar days: the watering day is today, tomorrow or the day after

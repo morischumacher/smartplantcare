@@ -105,6 +105,11 @@ export const REST_AFTER_WATERING = 24 * HOUR;
 /** A watering that raised the moisture by less than this share of the expected points did not reach
  *  the sensor (ran past dry soil, loose sensor): it says nothing about the amount the plant needs. */
 const WEAK_RISE_SHARE = 0.4;
+/** Only judged when the amount should give at least this many points: a sip says nothing either way. */
+const MIN_EXPECTED_RISE = 8;
+/** This many weak rises in a row that agree with each other are the truth: the pot size was wrong. */
+const WEAK_ROW = 3;
+const WEAK_ROW_SPREAD = 1.4;
 const RECENCY_HALF_LIFE_DAYS = 60;
 const OTHER_SEASON_WEIGHT = 0.3;
 
@@ -209,7 +214,26 @@ export function measureWatering(series: HourPoint[], ts: number): { before: numb
 /** Did far less arrive at the sensor than the amount should give? `reference`: expected ml per point. */
 function weakRise(amount_ml: number | null, rise: number, reference: number | null): boolean {
   if (amount_ml === null || reference === null) return false;
-  return rise < WEAK_RISE_SHARE * (amount_ml / reference);
+  const expected = amount_ml / reference;
+  return expected >= MIN_EXPECTED_RISE && rise < WEAK_RISE_SHARE * expected;
+}
+
+/**
+ * The ml per point to judge rises by, or null when there is none. The pot size is often a guess: when
+ * the latest rises are all weak but agree (same ml per point), the guess is wrong, not the sensor.
+ */
+function trustedReference(period: PotPeriod, reference: number | null): number | null {
+  if (reference === null) return null;
+  const latest = period.waterings
+    .filter((w) => !w.during_vacation && !w.runoff && w.amount_ml !== null && w.amount_ml / reference >= MIN_EXPECTED_RISE)
+    .sort((a, b) => b.ts - a.ts)
+    .map((w) => ({ ml: w.amount_ml!, m: measureWatering(period.series, w.ts) }))
+    .filter((x): x is { ml: number; m: { before: number; peak: number } } => x.m !== null)
+    .slice(0, WEAK_ROW)
+    .map((x) => ({ ml: x.ml, rise: x.m.peak - x.m.before }));
+  if (latest.length < WEAK_ROW || !latest.every((x) => x.rise >= 3 && weakRise(x.ml, x.rise, reference))) return reference;
+  const perPoint = latest.map((x) => x.ml / x.rise);
+  return Math.max(...perPoint) / Math.min(...perPoint) <= WEAK_ROW_SPREAD ? null : reference;
 }
 
 /**
@@ -313,7 +337,7 @@ const RUNOFF_FACTOR = 0.8;
  * sensor sits at one spot of a large pot). So: at most what the pot can hold, and while there are
  * few samples at most 1.5 × the largest amount watered in this pot.
  */
-export function maxMl(period: PotPeriod, samples: number, min: number, reference: number | null = null): number | null {
+export function maxMl(period: PotPeriod, samples: number, min: number, reference: number | null = null, guessWasWrong = false): number | null {
   const limits: number[] = [];
   if (period.pot.volume_l !== null) limits.push(period.pot.volume_l * 1000 * POT_WATER_SHARE);
   // Runoff from bone-dry soil says nothing about how much the pot holds (the water ran through).
@@ -322,7 +346,8 @@ export function maxMl(period: PotPeriod, samples: number, min: number, reference
     return m !== null && m.before < min;
   };
   const amounts = period.waterings.filter((w) => !w.during_vacation && (!w.runoff || dry(w)) && w.amount_ml !== null).map((w) => w.amount_ml!);
-  if (samples <= 2 && amounts.length > 0) limits.push(Math.max(...amounts) * FEW_SAMPLES_FACTOR);
+  // Also when the pot size turned out wrong: go up step by step, each watering confirms the next.
+  if ((samples <= 2 || guessWasWrong) && amounts.length > 0) limits.push(Math.max(...amounts) * FEW_SAMPLES_FACTOR);
   const overflowed = period.waterings.filter((w) => w.runoff && w.amount_ml !== null && !dry(w)).map((w) => w.amount_ml!);
   if (overflowed.length > 0) limits.push(Math.min(...overflowed) * RUNOFF_FACTOR);
   // The latest measured watering barely reached the sensor: never suggest more than that amount.
@@ -351,7 +376,7 @@ export function learn(input: PlantInput): Learning {
   return learnWithPrior(input).learning;
 }
 
-function learnWithPrior(input: PlantInput): { learning: Learning; prior: number | null } {
+function learnWithPrior(input: PlantInput): { learning: Learning; reference: number | null } {
   const { current, previous, now } = input;
   const ownRate = learnDryRate(current, now);
 
@@ -374,7 +399,8 @@ function learnWithPrior(input: PlantInput): { learning: Learning; prior: number 
     prior = formulaMlPerPoint(current.pot);
     if (prior !== null) priorSource = "pot_size";
   }
-  const own = learnMlPerPoint(current, now, prior);
+  const reference = trustedReference(current, prior);
+  const own = learnMlPerPoint(current, now, reference);
 
   let ml: number | null;
   let source: LearningSource;
@@ -397,10 +423,10 @@ function learnWithPrior(input: PlantInput): { learning: Learning; prior: number 
     samples: own.samples,
     confidence: confidenceOf(own.samples),
     pot_since: current.pot.started_at,
-    max_ml: maxMl(current, own.samples, input.moisture_min, prior),
+    max_ml: maxMl(current, own.samples, input.moisture_min, reference, prior !== null && reference === null),
     saturation: saturationOf(current, input.moisture_min),
   };
-  return { learning, prior };
+  return { learning, reference };
 }
 
 function roundTo10(ml: number): number {
@@ -409,7 +435,7 @@ function roundTo10(ml: number): number {
 
 export function summarize(input: PlantInput): PlantSummary {
   const { current, now, moisture_min: min, moisture_max: max } = input;
-  const { learning, prior } = learnWithPrior(input);
+  const { learning, reference } = learnWithPrior(input);
   const hints: Hint[] = [];
 
   const latest = input.latest_moisture;
@@ -450,10 +476,15 @@ export function summarize(input: PlantInput): PlantSummary {
   }
 
   // The last watering barely showed at the sensor: ask to feel the soil, and give no amount to water again.
-  if (last && since >= PEAK_WINDOW && since <= 3 * DAY) {
+  // Stays until the next watering while the plant is due; otherwise it is old news after three days.
+  const due = status === "water_now" || status === "water_soon";
+  const roseLater = last !== null && detectRises(current.series).some((r) => r.ts > last.ts + MATCH_WINDOW);
+  if (last && since >= PEAK_WINDOW && (due || since <= 3 * DAY) && !roseLater) {
     const m = measureWatering(current.series, last.ts);
     const rise = m ? m.peak - m.before : 0;
-    if (m && (rise < 3 || weakRise(last.amount_ml, rise, prior)) && m.peak < fillTarget(min, max, learning.saturation)) {
+    // a sip cannot raise the moisture much; without an amount or a pot size only "no rise at all" counts
+    const judged = last.amount_ml === null || reference === null || last.amount_ml / reference >= MIN_EXPECTED_RISE;
+    if (m && judged && (rise < 3 || weakRise(last.amount_ml, rise, reference)) && m.peak < fillTarget(min, max, learning.saturation)) {
       recommended = null;
       hints.push({
         code: "no_recovery",

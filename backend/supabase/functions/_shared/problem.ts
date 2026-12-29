@@ -11,7 +11,7 @@ export const SILENT_AFTER = 6 * 3_600_000;
  * not for hours. A plant without a sensor, or one that never reported, is neither.
  */
 export function plantProblem(p: { moisture: number | null; last_reading_at: number | null; hints: { code: string }[] }, now: number): PlantProblem | null {
-  if (p.hints.some((h) => h.code === "stays_wet")) return "too_wet";
   if (p.moisture === null && p.last_reading_at !== null && now - p.last_reading_at > SILENT_AFTER) return "silent";
+  if (p.hints.some((h) => h.code === "stays_wet")) return "too_wet";
   return null;
 }

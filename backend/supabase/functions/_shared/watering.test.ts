@@ -319,3 +319,38 @@ test("no 'barely risen' once a later watering did arrive", () => {
   const s = summarize(plant(period(series, [watering(40, 300), watering(10, 300)])));
   assert.ok(!s.hints.some((h) => h.code === "no_recovery"));
 });
+
+test("a sip does not cap the next amount", () => {
+  // 8 l pot; 20 ml cannot raise the moisture, so it is no sign of a bad sensor
+  const series = simulate({ hours: 10 * 24, start: 40, rate: 3 });
+  const s = summarize(plant(period(series, [watering(4 * 24, 20)], 8), { moisture_min: 15, moisture_max: 50 }));
+  assert.equal(s.status, "water_now");
+  const without = summarize(plant(period(series, [watering(4 * 24, 20), watering(9 * 24, 700)], 8), { moisture_min: 15, moisture_max: 50 }));
+  assert.ok(!s.hints.some((h) => h.code === "no_recovery"));
+  assert.ok(without.recommended_ml! >= 700, `got ${without.recommended_ml}`);
+});
+
+test("pot size guessed far too small: three rises that agree are believed, the amount grows step by step", () => {
+  // formula says 32 ml per point (8 l), the soil really needs 96: 740 ml → 7.7 points
+  const at = [15, 12, 9].map((d) => d * 24);
+  const series: HourPoint[] = [];
+  for (let h = 16 * 24; h >= 0; h--) {
+    const since = at.filter((x) => h <= x).at(-1);
+    series.push({ hour: NOW - h * HOUR, moisture: since === undefined ? 14 : Math.max(5, 14 + 7.7 - (2.6 * (since - h)) / 24) });
+  }
+  const two = summarize(plant(period(series, at.slice(1).map((h) => watering(h, 740)), 8), { moisture_min: 15, moisture_max: 50 }));
+  assert.equal(two.learning.samples, 0);
+  const s = summarize(plant(period(series, at.map((h) => watering(h, 740)), 8), { moisture_min: 15, moisture_max: 50 }));
+  assert.equal(s.learning.samples, 3);
+  assert.equal(s.learning.max_ml, 1110);
+  assert.equal(s.recommended_ml, 1110);
+  assert.ok(!s.hints.some((h) => h.code === "no_recovery"));
+});
+
+test("no rise at all: still no amount after three days", () => {
+  const dry = simulate({ hours: 8 * 24, start: 18, rate: 1 });
+  const s = summarize(plant(period(dry, [watering(5 * 24, 300)])));
+  assert.equal(s.status, "water_now");
+  assert.equal(s.recommended_ml, null);
+  assert.ok(s.hints.some((h) => h.code === "no_recovery"));
+});
