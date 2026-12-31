@@ -106,6 +106,132 @@ function nearby(pos: PlantPos, plan: FloorPlan, t: Messages["floorPlan"], locale
   return notes;
 }
 
+/** Floor, furniture, walls, windows, heaters and doors, in metres: for an <svg> of this file or of room-plan.tsx. */
+export function PlanDrawing({ plan, editable = false, selected = null, onSelect, onFurnitureDown }: {
+  plan: FloorPlan;
+  editable?: boolean;
+  selected?: Selection;
+  onSelect?: (s: Selection) => void;
+  onFurnitureDown?: (e: React.PointerEvent, index: number, at: Pos) => void;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const [w, d] = [plan.width_m, plan.depth_m];
+  const outline = plan.outline.length >= 3 ? plan.outline : [[0, 0], [w, 0], [w, d], [0, d]];
+  const centre = { x: w / 2, y: d / 2 };
+  return (
+    <>
+      <defs>
+        <pattern id={`grid-${uid}`} width="0.5" height="0.5" patternUnits="userSpaceOnUse">
+          <path d="M 0.5 0 L 0 0 0 0.5" fill="none" className="stroke-ink/[0.06]" strokeWidth="0.01" />
+        </pattern>
+      </defs>
+
+      {/* floor and walls */}
+      <polygon points={outline.map((p) => p.join(",")).join(" ")} className="fill-band" />
+      <polygon points={outline.map((p) => p.join(",")).join(" ")} fill={`url(#grid-${uid})`} />
+
+      {/* furniture */}
+      {plan.furniture.map((f, i) => {
+        const isSel = selected?.kind === "furniture" && selected.index === i;
+        return (
+          <g
+            key={`f${i}`}
+            className={editable ? "cursor-move" : undefined}
+            onPointerDown={onFurnitureDown && ((e) => onFurnitureDown(e, i, f))}
+          >
+            <rect
+              x={f.x}
+              y={f.y}
+              width={f.w}
+              height={f.h}
+              rx={Math.min(0.1, f.w / 4, f.h / 4)}
+              className={`fill-rule ${isSel ? "stroke-ink" : "stroke-control"}`}
+              strokeWidth={isSel ? 0.05 : 0.015}
+            />
+          </g>
+        );
+      })}
+
+      <polygon
+        points={outline.map((p) => p.join(",")).join(" ")}
+        fill="none"
+        className="stroke-ink"
+        strokeWidth="0.1"
+        strokeLinejoin="round"
+      />
+
+      {/* windows, doors, heaters */}
+      {plan.features.map((f, i) => {
+        const a = { x: f.x1, y: f.y1 };
+        const b = { x: f.x2, y: f.y2 };
+        const n = inwardNormal(a, b, centre);
+        const isSel = selected?.kind === "feature" && selected.index === i;
+        const select = editable
+          ? (e: React.PointerEvent) => {
+              e.stopPropagation();
+              onSelect?.({ kind: "feature", index: i });
+            }
+          : undefined;
+        const hl = isSel ? <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-ink" strokeWidth="0.3" strokeOpacity="0.4" strokeLinecap="round" /> : null;
+        if (f.kind === "window") {
+          return (
+            <g key={`w${i}`} onPointerDown={select} className={editable ? "cursor-pointer" : undefined}>
+              {hl}
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-ink-2" strokeWidth="0.16" />
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-band" strokeWidth="0.04" />
+            </g>
+          );
+        }
+        if (f.kind === "heater") {
+          const o = 0.14;
+          return (
+            <g key={`h${i}`} onPointerDown={select} className={editable ? "cursor-pointer" : undefined}>
+              {hl}
+              <line
+                x1={a.x + n.x * o}
+                y1={a.y + n.y * o}
+                x2={b.x + n.x * o}
+                y2={b.y + n.y * o}
+                className="stroke-ink-3"
+                strokeWidth="0.12"
+                strokeLinecap="round"
+              />
+              <line
+                x1={a.x + n.x * o}
+                y1={a.y + n.y * o}
+                x2={b.x + n.x * o}
+                y2={b.y + n.y * o}
+                className="stroke-band"
+                strokeWidth="0.12"
+                strokeDasharray="0.02 0.06"
+              />
+            </g>
+          );
+        }
+        // door: gap in the wall, leaf and swing arc
+        const l = len(sub(b, a));
+        const tip = { x: a.x + n.x * l, y: a.y + n.y * l };
+        const ab = sub(b, a);
+        const sweep = ab.x * n.y - ab.y * n.x > 0 ? 1 : 0;
+        return (
+          <g key={`d${i}`} onPointerDown={select} className={editable ? "cursor-pointer" : undefined}>
+            {hl}
+            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-band" strokeWidth="0.12" />
+            <path
+              d={`M ${b.x} ${b.y} A ${l} ${l} 0 0 ${sweep} ${tip.x} ${tip.y}`}
+              fill="none"
+              className="stroke-ink-3"
+              strokeWidth="0.02"
+              strokeDasharray="0.05 0.04"
+            />
+            <line x1={a.x} y1={a.y} x2={tip.x} y2={tip.y} className="stroke-ink-2" strokeWidth="0.035" />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
 export function FloorPlanMap({
   plan,
   plants,
@@ -121,7 +247,6 @@ export function FloorPlanMap({
 }: Props) {
   const t = useMessages().floorPlan;
   const locale = useLocale();
-  const uid = useId().replace(/:/g, "");
   const svgRef = useRef<SVGSVGElement>(null);
   const [active, setActive] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
@@ -130,8 +255,6 @@ export function FloorPlanMap({
 
   const w = plan.width_m;
   const d = plan.depth_m;
-  const outline = plan.outline.length >= 3 ? plan.outline : [[0, 0], [w, 0], [w, d], [0, d]];
-  const centre = { x: w / 2, y: d / 2 };
   const vb = { x: -PAD, y: -PAD, w: w + 2 * PAD, h: d + 2 * PAD };
   /** Text sits as HTML over the drawing: fixed size on every screen, and pushed inwards near the walls. */
   const at = (x: number, y: number) => ({ left: `${((x - vb.x) / vb.w) * 100}%`, top: `${((y - vb.y) / vb.h) * 100}%` });
@@ -220,114 +343,7 @@ export function FloorPlanMap({
         role="img"
         aria-label={t.label}
       >
-        <defs>
-          <pattern id={`grid-${uid}`} width="0.5" height="0.5" patternUnits="userSpaceOnUse">
-            <path d="M 0.5 0 L 0 0 0 0.5" fill="none" className="stroke-ink/[0.06]" strokeWidth="0.01" />
-          </pattern>
-        </defs>
-
-        {/* floor and walls */}
-        <polygon points={outline.map((p) => p.join(",")).join(" ")} className="fill-band" />
-        <polygon points={outline.map((p) => p.join(",")).join(" ")} fill={`url(#grid-${uid})`} />
-
-        {/* furniture */}
-        {plan.furniture.map((f, i) => {
-          const isSel = selected?.kind === "furniture" && selected.index === i;
-          return (
-            <g
-              key={`f${i}`}
-              className={editable ? "cursor-move" : undefined}
-              onPointerDown={(e) => startDrag(e, "furniture", "", i, { x: f.x, y: f.y })}
-            >
-              <rect
-                x={f.x}
-                y={f.y}
-                width={f.w}
-                height={f.h}
-                rx={Math.min(0.1, f.w / 4, f.h / 4)}
-                className={`fill-rule ${isSel ? "stroke-ink" : "stroke-control"}`}
-                strokeWidth={isSel ? 0.05 : 0.015}
-              />
-            </g>
-          );
-        })}
-
-        <polygon
-          points={outline.map((p) => p.join(",")).join(" ")}
-          fill="none"
-          className="stroke-ink"
-          strokeWidth="0.1"
-          strokeLinejoin="round"
-        />
-
-        {/* windows, doors, heaters */}
-        {plan.features.map((f, i) => {
-          const a = { x: f.x1, y: f.y1 };
-          const b = { x: f.x2, y: f.y2 };
-          const n = inwardNormal(a, b, centre);
-          const isSel = selected?.kind === "feature" && selected.index === i;
-          const select = editable
-            ? (e: React.PointerEvent) => {
-                e.stopPropagation();
-                onSelect?.({ kind: "feature", index: i });
-              }
-            : undefined;
-          const hl = isSel ? <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-ink" strokeWidth="0.3" strokeOpacity="0.4" strokeLinecap="round" /> : null;
-          if (f.kind === "window") {
-            return (
-              <g key={`w${i}`} onPointerDown={select} className={editable ? "cursor-pointer" : undefined}>
-                {hl}
-                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-ink-2" strokeWidth="0.16" />
-                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-band" strokeWidth="0.04" />
-              </g>
-            );
-          }
-          if (f.kind === "heater") {
-            const o = 0.14;
-            return (
-              <g key={`h${i}`} onPointerDown={select} className={editable ? "cursor-pointer" : undefined}>
-                {hl}
-                <line
-                  x1={a.x + n.x * o}
-                  y1={a.y + n.y * o}
-                  x2={b.x + n.x * o}
-                  y2={b.y + n.y * o}
-                  className="stroke-ink-3"
-                  strokeWidth="0.12"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={a.x + n.x * o}
-                  y1={a.y + n.y * o}
-                  x2={b.x + n.x * o}
-                  y2={b.y + n.y * o}
-                  className="stroke-band"
-                  strokeWidth="0.12"
-                  strokeDasharray="0.02 0.06"
-                />
-              </g>
-            );
-          }
-          // door: gap in the wall, leaf and swing arc
-          const l = len(sub(b, a));
-          const tip = { x: a.x + n.x * l, y: a.y + n.y * l };
-          const ab = sub(b, a);
-          const sweep = ab.x * n.y - ab.y * n.x > 0 ? 1 : 0;
-          return (
-            <g key={`d${i}`} onPointerDown={select} className={editable ? "cursor-pointer" : undefined}>
-              {hl}
-              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-band" strokeWidth="0.12" />
-              <path
-                d={`M ${b.x} ${b.y} A ${l} ${l} 0 0 ${sweep} ${tip.x} ${tip.y}`}
-                fill="none"
-                className="stroke-ink-3"
-                strokeWidth="0.02"
-                strokeDasharray="0.05 0.04"
-              />
-              <line x1={a.x} y1={a.y} x2={tip.x} y2={tip.y} className="stroke-ink-2" strokeWidth="0.035" />
-            </g>
-          );
-        })}
+        <PlanDrawing plan={plan} editable={editable} selected={selected} onSelect={onSelect} onFurnitureDown={(e, i, f) => startDrag(e, "furniture", "", i, { x: f.x, y: f.y })} />
 
         {/* detected, not yet set up */}
         {candidates.map((c) => (

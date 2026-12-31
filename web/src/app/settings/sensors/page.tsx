@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SensorDetails, SensorForm, UnignoreSensor } from "@/components/settings-forms";
+import { SensorForm, UnignoreSensor } from "@/components/settings-forms";
 import { SettingsHeader } from "@/components/settings-ui";
 import { Empty } from "@/components/ui";
 import { Loader } from "@/components/loader";
@@ -21,15 +21,14 @@ export default async function SensorsPage() {
   return (
     <PageTransition>
       <div className="max-w-2xl space-y-5">
-        <SettingsHeader title={m.sensorsPage.title}>
-          {m.sensorsPage.intro}
-        </SettingsHeader>
+        <SettingsHeader title={m.sensorsPage.title} />
         <Suspense fallback={<Loader className="h-64" />}>
           <Sensors />
         </Suspense>
         <Suspense>
           <Ignored />
         </Suspense>
+        <p className="pc-note">{m.sensorsPage.intro}</p>
       </div>
     </PageTransition>
   );
@@ -41,40 +40,47 @@ async function Sensors() {
   const t = M.sensorsPage;
   if (sensors.length === 0) return <Empty>{t.empty}</Empty>;
   const silent = new Set(silentSensors(sensors).map((s) => s.id));
+  const unused = (s: (typeof sensors)[number]) => s.type !== "hygrometer" && s.plant_sensors.length === 0;
+  // what needs a hand first: silent, then new, then plants and rooms by name
+  const rank = (s: (typeof sensors)[number]) => (silent.has(s.id) ? 0 : unused(s) ? 1 : s.type === "hygrometer" ? 3 : 2);
+  const roomName = new Map(rooms.map((r) => [r.id, r.name]));
+  const title = (s: (typeof sensors)[number]) =>
+    s.type === "hygrometer" ? (s.room_id ? fmt(t.climate, { room: roomName.get(s.room_id) ?? "?" }) : (s.name ?? "Hygrometer")) : unused(s) ? (s.name ?? t.newSensor) : plantName(s.plant_sensors[0].plants);
+  const list = [...sensors].sort((a, b) => rank(a) - rank(b) || title(a).localeCompare(title(b), locale));
   return (
-    <div className="card divide-y divide-band">
-      {sensors.map((s) => {
-        const plant = s.plant_sensors[0];
-        return (
-          <div key={s.id} className="space-y-2 py-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="font-medium">{s.name ?? (s.type === "hygrometer" ? "Hygrometer" : t.soilSensor)}</p>
-              <p className={`shrink-0 text-xs ${silent.has(s.id) ? "pc-tag pc-tag--warn font-semibold" : "text-ink-2"}`}>
-                {s.last_seen_at ? fmt(t.lastSeen, { when: relTime(s.last_seen_at, undefined, locale) }) : t.never}
+    <>
+      <p className="m-sub">{silent.size === 0 ? fmt(t.allSend, { n: sensors.length }) : silent.size === 1 ? t.oneSilent : fmt(t.manySilent, { n: silent.size })}</p>
+      <div className="pc-more">
+        {list.map((s) => {
+          const plant = s.plant_sensors[0];
+          return (
+            <details key={s.id}>
+              <summary>
+                <span className="min-w-0">
+                  <span className="break-words">{title(s)}</span>
+                  <small className={silent.has(s.id) ? "pc-line__state--warn" : ""}>
+                    {[
+                      silent.has(s.id) ? fmt(t.silentSince, { when: relTime(s.last_seen_at, undefined, locale) }) : s.last_seen_at ? (unused(s) ? t.sendsFree : fmt(t.sends, { when: relTime(s.last_seen_at, undefined, locale) })) : t.never,
+                      s.last_battery !== null && fmt(t.battery, { value: s.last_battery }),
+                    ].filter(Boolean).join(", ")}
+                  </small>
+                </span>
+              </summary>
+              <div>
+              {plant && <p><Link href={`/plants/${plant.plant_id}`} transitionTypes={NAV_FORWARD} className="underline">{fmt(t.toPlant, { name: plantName(plant.plants) })}</Link></p>}
+              {unused(s) && <p><Link href={`/plants/new?sensor=${s.id}`} transitionTypes={NAV_FORWARD} className="underline">{t.toNew}</Link></p>}
+              <p className="flex flex-wrap gap-x-3 text-xs text-ink-2">
+                <span>{s.type === "hygrometer" ? "Hygrometer" : "Flower Care"}</span>
+                <span className="font-mono">{s.mac}</span>
+                {s.last_rssi !== null && <span>{fmt(t.signal, { value: s.last_rssi })}</span>}
               </p>
-            </div>
-            {s.type !== "hygrometer" && (
-              <p className="text-sm">
-                {plant ? (
-                  <>{t.inPlant} <Link href={`/plants/${plant.plant_id}`} transitionTypes={NAV_FORWARD} className="font-medium text-ink hover:underline">{plantName(plant.plants)}</Link></>
-                ) : (
-                  <span className="font-semibold">{t.unassigned}</span>
-                )}
-              </p>
-            )}
-            <p className="flex flex-wrap gap-x-3 text-xs text-ink-2">
-              <span>{s.type === "hygrometer" ? "Hygrometer" : "Flower Care"}</span>
-              <span className="font-mono">{s.mac}</span>
-              {s.last_battery !== null && <span>{fmt(t.battery, { value: s.last_battery })}</span>}
-              {s.last_rssi !== null && <span>{fmt(t.signal, { value: s.last_rssi })}</span>}
-            </p>
-            <SensorDetails startOpen={!s.name} label={t.edit}>
               <SensorForm sensor={s} rooms={rooms} />
-            </SensorDetails>
-          </div>
-        );
-      })}
-    </div>
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </>
   );
 }
 

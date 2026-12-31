@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RestorePlant } from "@/components/settings-forms";
-import { SettingsHeader } from "@/components/settings-ui";
 import { Empty } from "@/components/ui";
 import { Loader } from "@/components/loader";
 import { getArchivedPlants } from "@/lib/data";
@@ -19,7 +18,8 @@ export default async function ArchivePage() {
   return (
     <PageTransition>
       <div className="max-w-2xl space-y-5">
-        <SettingsHeader title={m.pages.archive}>{m.pages.archiveIntro}</SettingsHeader>
+        <h1>{m.pages.archive}</h1>
+        <p className="m-sub">{m.pages.archiveIntro}</p>
         <Suspense fallback={<Loader className="h-40" />}>
           <Archive />
         </Suspense>

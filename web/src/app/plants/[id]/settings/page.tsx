@@ -49,7 +49,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
         <PlantForm
           plant={{ ...plant, sensor_ids: plant.plant_sensors.map((s: { sensor_id: string }) => s.sensor_id) }}
           rooms={rooms}
-          sensors={await sensorOptions(sensors, id)}
+          sensors={await sensorOptions(sensors, M.sensorsPage.newSensor, id)}
           species={species}
         />
       </section>

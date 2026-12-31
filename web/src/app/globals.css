@@ -639,6 +639,12 @@ a.m-btn,
   --pc-dock: 5.25rem;
 }
 @media not all and (min-width: 64rem) {
+  /* Der Name für den Seitenübergang macht aus der Seitenleiste eine eigene Ebene; ohne Rang läge alles
+     Positionierte der Seite (Grundriss) über den Bereichen unten. */
+  .pc-side {
+    position: relative;
+    z-index: 20;
+  }
   .pc-tabs {
     position: fixed;
     inset: auto 0 0;
@@ -1297,4 +1303,210 @@ a.m-btn,
   max-height: 60dvh;
   object-fit: contain;
   background: var(--m-band);
+}
+
+/* ---------- Zuhause (app/rooms/page.tsx, components/room-plan.tsx) ---------- */
+.pc-climate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-s4);
+  min-height: var(--m-target);
+  font: var(--m-t-small);
+  color: var(--m-ink-2);
+}
+.pc-climate a {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-height: var(--m-target);
+  color: var(--m-ink);
+  text-decoration: underline;
+  text-underline-offset: var(--m-s1);
+}
+.pc-plan {
+  position: relative;
+}
+.pc-plan > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* Mitte des Bilds liegt auf der Stelle im Raum; Maße wie in lib/home.ts (PIN_W, PIC, LINE). */
+.pc-plan__thing {
+  position: absolute;
+  max-width: 6rem;
+  translate: -50% -50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  color: var(--m-ink-2);
+}
+.pc-plan li {
+  position: absolute;
+  width: 5.25rem;
+  translate: -50% -1.375rem;
+}
+.pc-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--m-ink);
+  text-decoration: none;
+}
+.pc-pin__pic {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--m-surface);
+  color: var(--pc-leaf);
+  border: var(--m-hair) solid var(--m-control);
+  overflow: hidden;
+}
+.pc-pin__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pc-pin__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  font-size: var(--text-xs);
+  line-height: 1rem;
+  text-align: center; /* look-ok: Name gehört zum Bild darüber, wie im freigegebenen Entwurf A */
+}
+.pc-pin__name {
+  max-width: 100%;
+  padding: 0 var(--m-s1);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.pc-plan .pc-pin__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  background: var(--m-band);
+}
+.pc-pin__state {
+  padding: 0 var(--m-s1);
+  font-weight: 600;
+  background: var(--m-ink);
+  color: var(--m-paper);
+}
+.pc-pin__state--water {
+  background: var(--m-orange);
+  color: var(--m-on-orange);
+}
+.pc-pin__state--silent,
+.pc-pin__state--check {
+  background: var(--m-paper);
+  color: var(--m-ink);
+  outline: var(--m-hair) dashed var(--m-ink);
+  outline-offset: calc(-1 * var(--m-hair));
+}
+.pc-mark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  translate: -50% -50%;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  background: var(--m-ink);
+  color: var(--m-paper);
+}
+.pc-mark--water {
+  background: var(--m-orange);
+  color: var(--m-on-orange);
+}
+.pc-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+  gap: var(--m-s4) var(--m-s2);
+  padding: var(--m-s4) 0;
+}
+.pc-board .pc-pin__pic {
+  width: 3.5rem;
+  height: 4.5rem;
+}
+.pc-board .pc-pin {
+  gap: var(--m-s1);
+}
+.pc-advice {
+  padding: var(--m-s3) 0;
+  font: var(--m-t-callout);
+}
+.pc-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--m-s4);
+  margin-bottom: var(--m-s4);
+  border: solid var(--m-rule-strong);
+  border-width: var(--m-hair) 0;
+}
+@media (min-width: 64rem) {
+  .pc-rooms {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 var(--m-s8);
+    align-items: start;
+  }
+}
+
+/* ---------- Mehr: Zeile mit Stand (components/settings-ui.tsx) ---------- */
+.pc-list {
+  margin-top: var(--m-s5);
+  border-top: var(--m-hair) solid var(--m-rule-strong);
+}
+.pc-line {
+  display: flex;
+  align-items: center;
+  gap: var(--m-s3);
+  min-height: 3.5rem;
+  padding: var(--m-s2) 0;
+  color: var(--m-ink);
+  text-decoration: none;
+  border-bottom: var(--m-hair) solid var(--m-rule);
+}
+.pc-line__name {
+  flex: 1 1 auto;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pc-line__state {
+  flex: 0 1 auto;
+  max-width: 62%;
+  text-align: right;
+  font: var(--m-t-small);
+  color: var(--m-ink-2);
+  overflow-wrap: anywhere;
+}
+.pc-line__state--warn,
+.pc-more small.pc-line__state--warn {
+  color: var(--m-ink);
+  font-weight: 600;
+}
+.pc-form-end {
+  position: sticky;
+  bottom: calc(var(--pc-tabs) + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--m-s3);
+  padding: var(--m-s3) 0;
+  background: var(--m-paper);
+  border-top: var(--m-hair) solid var(--m-rule);
+}
+@media (min-width: 64rem) {
+  .pc-form-end {
+    bottom: 0;
+  }
 }

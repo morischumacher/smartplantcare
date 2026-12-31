@@ -7,6 +7,7 @@ import { detectedKey, type Entry, useEntries } from "@/components/entries";
 import { Answers, Detected } from "@/components/detected";
 import { CheckIcon, LeafIcon, NoDropIcon, DropIcon } from "@/components/icons";
 import { NAV_FORWARD } from "@/components/page-transition";
+import { share } from "@/lib/can";
 import { num, relTime, weekday } from "@/lib/format";
 import { hintText } from "@/lib/hints";
 import { useLocale, useMessages } from "@/lib/i18n/client";
@@ -23,7 +24,7 @@ type Row = { plant: TodayPlant; entry?: Entry; open: boolean };
  * The round. Rows never move while someone is tapping: a logged plant keeps its row (with "undo"), the
  * order is fixed (by name, not by urgency), and the main button stays where it is.
  */
-export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures, children }: {
+export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures, canMl, children }: {
   rooms: TodayRoom[];
   alerts: Summary["alerts"];
   asOf: string;
@@ -31,6 +32,8 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
   otherSilent: { n: number; since: string } | null;
   silentSince: string | null;
   pictures: Record<string, string>;
+  /** size of the watering can, null = none */
+  canMl: number | null;
   /** the next watering day, shown under "next up" */
   children?: React.ReactNode;
 }) {
@@ -74,14 +77,16 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
     })
     .filter(({ plant: p, entry }) => entry || (needsLook(p) && !(down && kindOf(p) === "silent" && p.pending_waterings.length === 0)));
   const other = down ? null : otherSilent; // the headline says it already
-  const air = roomAlerts(alerts, rooms);
+  const air = roomAlerts(alerts, rooms, now);
 
   const openSheet = (x: NonNullable<typeof sheet>) => tap(() => setSheet(x));
 
   const lastBatch = Math.max(0, ...done.map((e) => e.batch));
   const last = done.filter((e) => e.batch === lastBatch);
   const liters = (ml: number) => (ml >= 1000 ? `${num(ml / 1000, ml % 1000 === 0 ? 0 : 1, locale)}\u00a0${t.liter}` : `${num(ml, 0, locale)}\u00a0ml`);
-  const sum = (list: { ml: number | null }[]) => liters(list.reduce((s, x) => s + (x.ml ?? 0), 0));
+  const inCans = (ml: number | null) => canText(ml, canMl, m.can, locale);
+  const add = (list: { ml: number | null }[]) => list.reduce((s, x) => s + (x.ml ?? 0), 0);
+  const total = (list: { ml: number | null }[]) => [liters(add(list)), inCans(add(list))].filter(Boolean).join(", ");
   const looks = wet.length + look.length + air.length + (other ? 1 : 0);
   const next = byDaysLeft(plants, now);
   const first = next.find((x) => x.days !== null && x.days > 0);
@@ -101,10 +106,10 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
             ? fmt(t.downText, { since: relTime(silentSince, now, locale) })
             : open.length > 0
               ? [
-                  planned.length > 0 && fmt(t.total, { amount: sum(planned.map((p) => ({ ml: p.recommended_ml }))) }),
+                  planned.length > 0 && fmt(t.total, { amount: total(planned.map((p) => ({ ml: p.recommended_ml }))) }),
                   ways.length > 1 ? fmt(t.wayMany, { first: ways[0], rest: list(ways.slice(1), t.and) }) : fmt(t.wayOne, { room: ways[0] }),
                 ].filter(Boolean).join(" ")
-              : [done.length > 0 && fmt(t.poured, { amount: sum(done) }), first && fmt(t.next, { name: first.plant.name, when: when(first.days!, now, t, locale) })].filter(Boolean).join(" ")}
+              : [done.length > 0 && fmt(t.poured, { amount: liters(add(done)) }), first && fmt(t.next, { name: first.plant.name, when: when(first.days!, now, t, locale) })].filter(Boolean).join(" ")}
         </p>
       </header>
 
@@ -158,7 +163,7 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
                       soon={kindOf(p) === "soon"}
                       armed={resting === null}
                       picture={pics[p.id]}
-                      text={kindOf(p) === "soon" ? dueText(p, now, t, locale) : t.dry}
+                      text={kindOf(p) === "soon" ? dueText(p, now, t, locale) : inCans(p.recommended_ml) ?? t.dry}
                       onTick={() => (p.recommended_ml ? tap(() => void log([{ plant: p, ml: p.recommended_ml }])) : openSheet({ plant: p, planned: null }))}
                       onAmount={() => openSheet({ plant: p, planned: p.recommended_ml })}
                       onUndo={() => void undo([entry!], `tick-${p.id}`)}
@@ -232,7 +237,7 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
                 {air.map((a) => (
                   <li key={`${a.room}-${a.kind}`} className="pc-look">
                     <div>
-                      <Link href={`/rooms/${rooms.find((r) => r.name === a.room)?.id ?? ""}`} transitionTypes={NAV_FORWARD} className="pc-look__name">{a.room}</Link>
+                      <Link href={`/rooms#room-${rooms.find((r) => r.name === a.room)?.id ?? ""}`} transitionTypes={NAV_FORWARD} className="pc-look__name">{a.room}</Link>
                       <p>{fmt(m.home.alert[`${a.kind}_${a.direction}`], { value: num(a.value, a.kind === "temperature" ? 1 : 0, locale) })}</p>
                     </div>
                   </li>
@@ -287,6 +292,12 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
 }
 
 const list = (words: string[], and: string) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} ${and} ${words.at(-1)}`);
+
+/** "half a can", null without a can */
+function canText(ml: number | null, canMl: number | null, t: Messages["can"], locale: Locale) {
+  const s = share(ml, canMl);
+  return s && fmt(t[s.key], { n: num(s.n, Number.isInteger(s.n) ? 0 : 1, locale) });
+}
 
 /** "tomorrow", "Thursday", "in 9 days" as the end of a sentence. */
 function when(days: number, now: number, t: Messages["today"], locale: Locale): string {

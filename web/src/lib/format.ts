@@ -41,6 +41,9 @@ export function num(v: number | null | undefined, digits = 0, locale: Locale): s
   return v.toLocaleString(TAG[locale], { maximumFractionDigits: digits, minimumFractionDigits: digits });
 }
 
+/** ml as litres without needless zeros: 1.5, 2 */
+export const litres = (ml: number, locale: Locale) => (ml / 1000).toLocaleString(TAG[locale], { maximumFractionDigits: 2 });
+
 export const STATUS: Record<DisplayStatus, { dot: string; fill: string; line: string }> = {
   water_now: {
     dot: "bg-signal",

@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { withAiCopies } from "@/lib/ai-copy";
+import { CAN_MAX, CAN_MIN } from "@/lib/can";
 import { fmt } from "@/lib/i18n/locale";
 import { getMessages } from "@/lib/i18n/server";
 import { callFunction, createClient } from "@/lib/supabase/server";
@@ -262,16 +263,35 @@ export async function savePlant(_prev: ActionResult | null, fd: FormData): Promi
 export async function archivePlant(id: string) {
   await requireUser();
   const supabase = await createClient();
-  await supabase.from("plants").update({ archived_at: new Date().toISOString() }).eq("id", id);
+  const { error } = await supabase.from("plants").update({ archived_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw error;
   await supabase.from("plant_sensors").delete().eq("plant_id", id);
-  redirect("/");
+  redirect(`/rooms?archived=${id}`);
 }
+
+/** How long after archiving "undo" also puts the sensor back; later it may stick in another pot. */
+const UNDO_MS = 60 * 60_000;
 
 export async function restorePlant(id: string): Promise<ActionResult> {
   await requireUser();
   const supabase = await createClient();
+  const { data: plant } = await supabase.from("plants").select("archived_at").eq("id", id).maybeSingle();
   const { error } = await supabase.from("plants").update({ archived_at: null }).eq("id", id);
   if (error) return fail(error);
+  const archived = plant?.archived_at ? Date.parse(plant.archived_at) : 0;
+  if (Date.now() - archived < UNDO_MS) {
+    // the links that ended with the archiving (a minute for two clocks), unless the sensor has a new place
+    const [{ data: past }, { data: links }] = await Promise.all([
+      supabase.from("sensor_assignments").select("sensor_id").eq("plant_id", id).gte("ended_at", new Date(archived - 60_000).toISOString()),
+      supabase.from("plant_sensors").select("sensor_id"),
+    ]);
+    const taken = new Set((links ?? []).map((l) => l.sensor_id));
+    const back = [...new Set((past ?? []).map((a) => a.sensor_id as string))].filter((x) => !taken.has(x));
+    if (back.length > 0) {
+      const { error: linkError } = await supabase.from("plant_sensors").insert(back.map((sensor_id) => ({ plant_id: id, sensor_id })));
+      if (linkError) return fail(linkError);
+    }
+  }
   refresh();
   return { ok: true };
 }
@@ -416,6 +436,7 @@ export async function saveRoom(_prev: ActionResult | null, fd: FormData): Promis
   };
   if (!fields.name) return { ok: false, error: (await getMessages()).act.nameMissing };
   const hygrometerId = str(fd, "hygrometer_id");
+  let newId: string | null = null;
   try {
     const supabase = await createClient();
     let roomId = id;
@@ -430,9 +451,12 @@ export async function saveRoom(_prev: ActionResult | null, fd: FormData): Promis
     // One hygrometer per room: detach others, attach the chosen one.
     await supabase.from("sensors").update({ room_id: null }).eq("room_id", roomId!).eq("type", "hygrometer");
     if (hygrometerId) await supabase.from("sensors").update({ room_id: roomId }).eq("id", hygrometerId);
+    newId = id ? null : roomId;
   } catch (e) {
     return fail(e);
   }
+  // a new room goes on to its floor plan
+  if (newId) redirect(`/rooms/${newId}`);
   refresh();
   return { ok: true, message: (await getMessages()).act.saved };
 }
@@ -630,6 +654,23 @@ export async function saveWateringDays(_prev: ActionResult | null, fd: FormData)
   if (error) return fail(error);
   refresh();
   return { ok: true, message: days.length ? (await getMessages()).act.saved : (await getMessages()).act.savedOwnDay };
+}
+
+/** Size of the watering can; an empty field means there is none. */
+export async function saveCan(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  await requireUser();
+  const m = await getMessages();
+  const text = str(fd, "litres");
+  const litres = num(fd, "litres");
+  const ml = litres === null ? null : Math.round(litres * 1000);
+  if (text !== null && (ml === null || !Number.isFinite(ml) || ml < CAN_MIN || ml > CAN_MAX)) return { ok: false, error: m.canPage.range };
+  const supabase = await createClient();
+  const { error } = await supabase.from("care_settings").update({ can_ml: ml, updated_at: new Date().toISOString() }).eq("id", true);
+  // the column comes with its migration, which may still be running
+  if (error?.code === "PGRST204" || error?.code === "42703") return { ok: false, error: m.pages.notifyPending };
+  if (error) return fail(error);
+  refresh();
+  return { ok: true, message: ml ? m.act.saved : m.canPage.savedNone };
 }
 
 // --- Notifications ---------------------------------------------------------

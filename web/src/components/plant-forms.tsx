@@ -48,6 +48,14 @@ function Field({ label, children, className = "" }: { label: string; children: R
 
 type Pot = { id: string; volume_l: number | null; diameter_cm: number | null; height_cm: number | null; soil_type: string };
 
+function SoilSelect({ value = "universal" }: { value?: string }) {
+  return (
+    <select className="input" name="soil_type" defaultValue={value}>
+      {SOIL_KEYS.map((k) => <option key={k} value={k}><SoilLabel soil={k} /></option>)}
+    </select>
+  );
+}
+
 function PotFields({ pot }: { pot?: Pot }) {
   const t = useMessages().plantForm;
   return (
@@ -56,24 +64,48 @@ function PotFields({ pot }: { pot?: Pot }) {
       <Field label={t.volume}><input className="input" name="volume_l" inputMode="decimal" placeholder={t.volumeHint} defaultValue={pot?.volume_l ?? ""} /></Field>
       <Field label={t.height}><input className="input" name="height_cm" inputMode="decimal" defaultValue={pot?.height_cm ?? ""} /></Field>
       <Field label={t.soil}>
-        <select className="input" name="soil_type" defaultValue={pot?.soil_type ?? "universal"}>
-          {SOIL_KEYS.map((k) => <option key={k} value={k}><SoilLabel soil={k} /></option>)}
-        </select>
+        <SoilSelect value={pot?.soil_type} />
       </Field>
     </div>
   );
 }
 
+type SensorOption = Option & { taken_by: string | null };
+
+function SensorBoxes({ sensors, checked }: { sensors: SensorOption[]; checked: string[] }) {
+  const t = useMessages().plantForm;
+  return (
+    <div className="space-y-1.5">
+      {sensors.map((s) => (
+        <label key={s.id} className="flex min-h-11 items-center gap-2.5 text-sm">
+          <input type="checkbox" name="sensor_ids" value={s.id} defaultChecked={checked.includes(s.id)} className="size-5 accent-ink" />
+          <span>
+            {s.name}
+            {s.taken_by && <span className="block text-xs text-ink-2">{fmt(t.takenBy, { name: s.taken_by })}</span>}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A new plant asks for what is at hand, in that order: photo, name, pot, room, sensor. The rest is
+ * filled in by the species and stays folded. Editing shows everything.
+ */
 export function PlantForm({
   plant,
   rooms,
   sensors,
   species,
+  sensorId,
 }: {
   plant?: Plant;
   rooms: Option[];
-  sensors: (Option & { taken_by: string | null })[];
+  sensors: SensorOption[];
   species: Species[];
+  /** new plant: the sensor to tick */
+  sensorId?: string | null;
 }) {
   const [state, onSubmit, pending] = useFormAction(savePlant);
   const t = useMessages().plantForm;
@@ -94,127 +126,161 @@ export function PlantForm({
     if (el.soil_type) el.soil_type.value = sp.soil_type;
   }
 
+  const photo = (
+    <FromPhoto
+      onFound={(sp, name) => {
+        const el = form.current!.elements as unknown as Record<string, HTMLInputElement | undefined>;
+        if (el.name && !el.name.value) el.name.value = name;
+        if (!sp) {
+          if (el.species && !el.species.value) el.species.value = name;
+          return;
+        }
+        setFound(sp);
+        setSpeciesId(sp.id);
+        choose(sp);
+      }}
+    />
+  );
+  const kind = (
+    <div className="flex gap-3">
+      {picked && <SpeciesImage species={picked} className="size-16 shrink-0" />}
+      <div className="flex-1 space-y-1.5">
+        <span className="label">{t.species}</span>
+        <SpeciesSelect
+          species={list}
+          name="species_id"
+          value={speciesId}
+          onChange={(sp) => {
+            setSpeciesId(sp?.id ?? null);
+            setOffer(null);
+            if (sp) choose(sp);
+          }}
+        />
+        {plant && photo}
+        {offer && (
+          <button
+            type="button"
+            className="btn-ghost w-full"
+            onClick={() => {
+              apply(offer);
+              setOffer(null);
+            }}
+          >
+            {fmt(t.applyTargets, { name: offer.common_name_de })}
+          </button>
+        )}
+        <p className="text-xs text-ink-2">
+          {t.speciesHintBefore} <Link className="underline" href="/species">{t.speciesHintLink}</Link>{t.speciesHintAfter}
+        </p>
+      </div>
+    </div>
+  );
+  const name = <Field label={t.name}><input className="input" name="name" defaultValue={plant?.name} required placeholder={t.namePlaceholder} /></Field>;
+  const variety = <Field label={t.variety}><input className="input" name="species" defaultValue={plant?.species ?? ""} placeholder={t.varietyPlaceholder} /></Field>;
+  const room = (
+    <Field label={t.room}>
+      <select className="input" name="room_id" defaultValue={plant ? (plant.room_id ?? "") : rooms.length === 1 ? rooms[0].id : ""}>
+        <option value="">{t.noRoom}</option>
+        {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+      </select>
+      {rooms.length === 0 && (
+        <span className="mt-1 block text-xs text-ink-2">
+          {t.noRoomsBefore} <Link className="underline" href="/rooms/new">{t.noRoomsLink}</Link>{t.noRoomsAfter}
+        </span>
+      )}
+    </Field>
+  );
+  const moisture = (
+    <fieldset>
+      <legend className="label">{t.moistureTarget}</legend>
+      <div className="flex items-center gap-2">
+        <input className="input" name="moisture_min" type="number" min="0" max="100" defaultValue={plant?.moisture_min ?? 20} aria-label="Minimum" />
+        <span className="text-ink-2">{t.to}</span>
+        <input className="input" name="moisture_max" type="number" min="0" max="100" defaultValue={plant?.moisture_max ?? 50} aria-label="Maximum" />
+      </div>
+      <p className="mt-1 text-xs text-ink-2">{t.moistureHint}</p>
+    </fieldset>
+  );
+  const targets = (
+    <>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Field label={t.lightMin}><input className="input" name="light_min_lux" inputMode="numeric" defaultValue={plant?.light_min_lux ?? ""} /></Field>
+        <Field label={t.lightMax}><input className="input" name="light_max_lux" inputMode="numeric" defaultValue={plant?.light_max_lux ?? ""} /></Field>
+        <Field label={t.tempMin}><input className="input" name="temp_min_c" inputMode="decimal" defaultValue={plant?.temp_min_c ?? ""} /></Field>
+        <Field label={t.tempMax}><input className="input" name="temp_max_c" inputMode="decimal" defaultValue={plant?.temp_max_c ?? ""} /></Field>
+        <div className="col-span-2">
+          <Field label={t.photoEvery}>
+            <input className="input" name="photo_interval_days" type="number" min="1" inputMode="numeric" defaultValue={plant?.photo_interval_days ?? 30} />
+          </Field>
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-ink-2">{t.moreHint}</p>
+    </>
+  );
+  const notes = <Field label={t.notes}><textarea className="input" name="notes" rows={2} defaultValue={plant?.notes ?? ""} /></Field>;
+
+  const free = sensors.filter((s) => !s.taken_by);
+  const taken = sensors.filter((s) => s.taken_by);
   return (
     <form ref={form} onSubmit={onSubmit} className="space-y-5">
-      {plant && <input type="hidden" name="id" value={plant.id} />}
-      <div className="flex gap-3 py-2">
-        {picked && <SpeciesImage species={picked} className="size-16 shrink-0" />}
-        <div className="flex-1 space-y-1.5">
-          <span className="label">{t.species}</span>
-          <SpeciesSelect
-            species={list}
-            name="species_id"
-            value={speciesId}
-            onChange={(sp) => {
-              setSpeciesId(sp?.id ?? null);
-              setOffer(null);
-              if (sp) choose(sp);
-            }}
-          />
-          <FromPhoto
-            onFound={(sp, name) => {
-              const el = form.current!.elements as unknown as Record<string, HTMLInputElement | undefined>;
-              if (el.name && !el.name.value) el.name.value = name;
-              if (!sp) {
-                if (el.species && !el.species.value) el.species.value = name;
-                return;
-              }
-              setFound(sp);
-              setSpeciesId(sp.id);
-              choose(sp);
-            }}
-          />
-          {offer && (
-            <button
-              type="button"
-              className="btn-ghost w-full"
-              onClick={() => {
-                apply(offer);
-                setOffer(null);
-              }}
-            >
-              {fmt(t.applyTargets, { name: offer.common_name_de })}
-            </button>
-          )}
-          <p className="text-xs text-ink-2">
-            {t.speciesHintBefore} <Link className="underline" href="/species">{t.speciesHintLink}</Link>{t.speciesHintAfter}
-          </p>
-        </div>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t.name}><input className="input" name="name" defaultValue={plant?.name} required placeholder={t.namePlaceholder} /></Field>
-        <Field label={t.variety}><input className="input" name="species" defaultValue={plant?.species ?? ""} placeholder={t.varietyPlaceholder} /></Field>
-        <Field label={t.room}>
-          <select className="input" name="room_id" defaultValue={plant?.room_id ?? ""}>
-            <option value="">{t.noRoom}</option>
-            {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
-          {rooms.length === 0 && (
-            <span className="mt-1 block text-xs text-ink-2">
-              {t.noRoomsBefore} <Link className="underline" href="/settings/rooms">{t.noRoomsLink}</Link>{t.noRoomsAfter}
-            </span>
-          )}
-        </Field>
-      </div>
-
-      <fieldset>
-        <legend className="label">{t.moistureTarget}</legend>
-        <div className="flex items-center gap-2">
-          <input className="input" name="moisture_min" type="number" min="0" max="100" defaultValue={plant?.moisture_min ?? 20} aria-label="Minimum" />
-          <span className="text-ink-2">{t.to}</span>
-          <input className="input" name="moisture_max" type="number" min="0" max="100" defaultValue={plant?.moisture_max ?? 50} aria-label="Maximum" />
-        </div>
-        <p className="mt-1 text-xs text-ink-2">{t.moistureHint}</p>
-      </fieldset>
-
-      <details className="text-sm">
-        <summary className="cursor-pointer py-1 text-ink-2">{t.more}</summary>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Field label={t.lightMin}><input className="input" name="light_min_lux" inputMode="numeric" defaultValue={plant?.light_min_lux ?? ""} /></Field>
-          <Field label={t.lightMax}><input className="input" name="light_max_lux" inputMode="numeric" defaultValue={plant?.light_max_lux ?? ""} /></Field>
-          <Field label={t.tempMin}><input className="input" name="temp_min_c" inputMode="decimal" defaultValue={plant?.temp_min_c ?? ""} /></Field>
-          <Field label={t.tempMax}><input className="input" name="temp_max_c" inputMode="decimal" defaultValue={plant?.temp_max_c ?? ""} /></Field>
-          <div className="col-span-2">
-            <Field label={t.photoEvery}>
-              <input className="input" name="photo_interval_days" type="number" min="1" inputMode="numeric" defaultValue={plant?.photo_interval_days ?? 30} />
-            </Field>
-          </div>
-        </div>
-        <p className="mt-2 text-xs text-ink-2">{t.moreHint}</p>
-      </details>
-
-      <fieldset>
-        <legend className="label">{t.pot}</legend>
-        {plant?.pots?.[0] && <input type="hidden" name="pot_id" value={plant.pots[0].id} />}
-        <PotFields pot={plant?.pots?.[0]} />
-        <p className="mt-1 text-xs text-ink-2">
-          {t.potHint}{plant && t.potRepot}
-        </p>
-      </fieldset>
-
-      <fieldset>
-        <legend className="label">{t.sensors}</legend>
-        {sensors.length === 0 ? (
-          <p className="text-sm text-ink-2">{t.noSensors}</p>
-        ) : (
-          <div className="space-y-1.5">
-            {sensors.map((s) => (
-              <label key={s.id} className="flex min-h-10 items-center gap-2.5 text-sm">
-                <input type="checkbox" name="sensor_ids" value={s.id} defaultChecked={plant?.sensor_ids.includes(s.id)} className="size-5 accent-ink" />
-                <span>
-                  {s.name}
-                  {s.taken_by && <span className="block text-xs text-ink-2">{fmt(t.takenBy, { name: s.taken_by })}</span>}
-                </span>
-              </label>
-            ))}
-          </div>
-        )}
-      </fieldset>
-
-      <Field label={t.notes}><textarea className="input" name="notes" rows={2} defaultValue={plant?.notes ?? ""} /></Field>
+      {plant ? (
+        <>
+          <input type="hidden" name="id" value={plant.id} />
+          {kind}
+          <div className="grid gap-3 sm:grid-cols-2">{name}{variety}{room}</div>
+          {moisture}
+          <details className="text-sm">
+            <summary className="cursor-pointer py-1 text-ink-2">{t.more}</summary>
+            <div className="mt-3">{targets}</div>
+          </details>
+          <fieldset>
+            <legend className="label">{t.pot}</legend>
+            {plant.pots?.[0] && <input type="hidden" name="pot_id" value={plant.pots[0].id} />}
+            <PotFields pot={plant.pots?.[0]} />
+            <p className="mt-1 text-xs text-ink-2">{t.potHint}{t.potRepot}</p>
+          </fieldset>
+          <fieldset>
+            <legend className="label">{t.sensors}</legend>
+            {sensors.length === 0 ? <p className="text-sm text-ink-2">{t.noSensors}</p> : <SensorBoxes sensors={sensors} checked={plant.sensor_ids} />}
+          </fieldset>
+          {notes}
+        </>
+      ) : (
+        <>
+          {photo}
+          {name}
+          <Field label={t.potWidth}><input className="input" name="diameter_cm" inputMode="decimal" placeholder={t.potExample} /></Field>
+          {room}
+          <fieldset>
+            <legend className="label">{t.sensor}</legend>
+            {free.length === 0 ? <p className="text-sm text-ink-2">{t.noFree}</p> : <SensorBoxes sensors={free} checked={sensorId ? [sensorId] : []} />}
+          </fieldset>
+          <div className="pc-more"><details>
+            <summary>{t.fine}</summary>
+            <div>
+              {kind}
+              {variety}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <Field label={t.volume}><input className="input" name="volume_l" inputMode="decimal" placeholder={t.volumeHint} /></Field>
+                <Field label={t.height}><input className="input" name="height_cm" inputMode="decimal" /></Field>
+                <Field label={t.soil}><SoilSelect /></Field>
+              </div>
+              {moisture}
+              {targets}
+              {taken.length > 0 && (
+                <fieldset>
+                  <legend className="label">{t.moveSensor}</legend>
+                  <SensorBoxes sensors={taken} checked={sensorId ? [sensorId] : []} />
+                </fieldset>
+              )}
+              {notes}
+            </div>
+          </details></div>
+        </>
+      )}
 
       {/* bleibt beim Scrollen durch das lange Formular in Daumenreichweite (F27) */}
-      <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t border-rule bg-paper py-3 pb-[max(var(--m-s3),env(safe-area-inset-bottom))]">
+      <div className="pc-form-end">
         <button className="btn flex-1 sm:flex-none" disabled={pending}>{pending ? t.saving : plant ? t.save : t.create}</button>
         <FormStatus state={state} />
       </div>
@@ -255,7 +321,7 @@ export function DeletePlantButton({ plantId, name }: { plantId: string; name: st
         onConfirm={() =>
           start(async () => {
             const res = await deletePlant(plantId);
-            if (res.ok) router.push("/");
+            if (res.ok) router.push("/rooms");
             else setError(res.error);
           })
         }

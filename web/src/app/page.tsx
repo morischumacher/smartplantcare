@@ -5,7 +5,7 @@ import { Loader } from "@/components/loader";
 import { LoaderText } from "@/components/loader-label";
 import { NAV_FORWARD, PageTransition } from "@/components/page-transition";
 import { Today, type TodayRoom } from "@/components/today";
-import { getPictures, getSensors, getSummary, getVacations } from "@/lib/data";
+import { getCareSettings, getPictures, getSensors, getSummary, getVacations } from "@/lib/data";
 import { date, num, relTime, weekday } from "@/lib/format";
 import { fmt } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
@@ -24,7 +24,7 @@ export default function TodayPage() {
 }
 
 async function TodayContent() {
-  const [summary, vacations, sensors, m, locale] = await Promise.all([getSummary(), getVacations(), getSensors(), getMessages(), getLocale()]);
+  const [summary, vacations, sensors, care, m, locale] = await Promise.all([getSummary(), getVacations(), getSensors(), getCareSettings(), getMessages(), getLocale()]);
   const today = new Date().toISOString().slice(0, 10);
   const vacation = vacations.find((v) => v.starts_on <= today);
   // when the data is from, rather than when the page was built: the gateway may have stopped sending
@@ -61,6 +61,7 @@ async function TodayContent() {
           otherSilent={other.length > 0 ? { n: other.length, since: other.at(-1)! } : null}
           silentSince={lastSeen}
           pictures={pictures}
+          canMl={care?.can_ml ?? null}
         >
           {vacation && <p className="pc-note">{fmt(m.home.vacation, { date: date(vacation.ends_on, locale) })}</p>}
           {routine?.next_day && (
@@ -85,7 +86,7 @@ async function TodayContent() {
 /** First start: what to do, in order. */
 function Welcome({ hasRooms, h }: { hasRooms: boolean; h: Messages["home"] }) {
   const steps = [
-    { done: hasRooms, title: h.step1, text: h.step1Text, href: "/settings/rooms" },
+    { done: hasRooms, title: h.step1, text: h.step1Text, href: "/rooms/new" },
     { done: false, title: h.step2, text: h.step2Text, href: "/plants/new" },
     { done: false, title: h.step3, text: h.step3Text, href: "/settings/notifications" },
   ];
