@@ -15,7 +15,7 @@ import { secretsMatch } from "../ingest/validate.ts";
 import { climateAlerts, plantTemperatureHint } from "../_shared/climate.ts";
 import { compactSummary } from "../_shared/compact.ts";
 import { plantDetail, roomDetail } from "../_shared/detail.ts";
-import { diagnose } from "../_shared/diagnosis.ts";
+import { diagnose, looksDry } from "../_shared/diagnosis.ts";
 import { plantProblem } from "../_shared/problem.ts";
 import { lightHint, seasonTargets, winterNote } from "../_shared/season.ts";
 import { applyRoutine, wateringDays, pourable } from "../_shared/schedule.ts";
@@ -103,6 +103,7 @@ async function buildSummary(now: number, history: History = new Map()) {
 
   // for the diagnosis below, which needs the temperature hints of the rooms
   const findings = new Map<string, NonNullable<Parameters<typeof diagnose>[0]["photo"]>>();
+  const dryLook = new Set<string>();
   const resting = new Set<string>();
 
   const plantSummaries = await Promise.all(plants.map(async (plant) => {
@@ -204,9 +205,10 @@ async function buildSummary(now: number, history: History = new Map()) {
     }
 
     // Findings of the AI photo check, while the photo is recent.
-    const analysis = lastPhoto?.analysis as { health?: string; summary?: string; recommendations?: string[] } | null;
+    const analysis = lastPhoto?.analysis as (Parameters<typeof looksDry>[0] & { health?: string; summary?: string; recommendations?: string[] }) | null;
     if (analysis?.summary && analysis.health !== "good" && now - ms(lastPhoto!.taken_at) <= PHOTO_FINDINGS_DAYS * DAY) {
       findings.set(plant.id, { taken_at: ms(lastPhoto!.taken_at), summary: analysis.summary, step: analysis.recommendations?.[0] ?? null });
+      if (looksDry(analysis)) dryLook.add(plant.id);
       s.hints.push({
         code: "photo_findings",
         severity: analysis.health === "poor" ? "warning" : "info",
@@ -322,7 +324,7 @@ async function buildSummary(now: number, history: History = new Map()) {
   const diagnosed = (p: (typeof plantSummaries)[number]) => {
     const d = diagnose({
       status: p.status, moisture: p.moisture, max: p.target.max, dry_rate_per_day: p.learning.dry_rate_per_day,
-      resting: resting.has(p.id), hints: p.hints, photo: findings.get(p.id) ?? null, now,
+      resting: resting.has(p.id), hints: p.hints, photo: findings.get(p.id) ?? null, looks_dry: dryLook.has(p.id), now,
     });
     return d && { ...d, look_again_at: iso(d.look_again_at), photo: d.photo && { ...d.photo, taken_at: iso(d.photo.taken_at) } };
   };

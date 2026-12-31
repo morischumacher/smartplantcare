@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diagnose, type DiagnosisInput } from "./diagnosis.ts";
+import { diagnose, looksDry, type DiagnosisInput } from "./diagnosis.ts";
 
 const NOW = Date.parse("2026-12-29T12:00:00Z");
 const DAY = 86_400_000;
@@ -20,7 +20,7 @@ test("wet beats everything, wet and cold is its own cause", () => {
 });
 
 test("drooping and dry is thirst, drooping and wet is not", () => {
-  assert.equal(diagnose({ ...base, status: "water_now", moisture: 12, photo })?.cause, "thirst");
+  assert.equal(diagnose({ ...base, status: "water_now", moisture: 12, photo, looks_dry: true })?.cause, "thirst");
   assert.equal(diagnose({ ...base, moisture: 55, hints: hints("stays_wet"), photo })?.cause, "wet");
   assert.equal(diagnose({ ...base, photo })?.cause, "photo");
 });
@@ -37,4 +37,19 @@ test("day to look again: when the soil should be dry enough, between 2 and 7 day
   assert.equal(days(46, 2), 2);
   assert.equal(days(80, 0.5), 7);
   assert.equal(days(53, null), 3);
+});
+
+test("photo finding: a week after the photo, not a week after every look", () => {
+  assert.equal(diagnose({ ...base, photo })!.look_again_at, photo.taken_at + 7 * DAY);
+  assert.equal(diagnose({ ...base, photo: { ...photo, taken_at: NOW - 10 * DAY } })!.look_again_at, NOW);
+});
+
+test("dry soil does not turn pests into thirst", () => {
+  const issue = (...types: string[]) => types.map((type) => ({ type }));
+  assert.equal(looksDry({ watering_assessment: "unclear", issues: issue("drooping") }), true);
+  assert.equal(looksDry({ watering_assessment: "too_dry", issues: issue("brown_tips", "pests") }), false);
+  assert.equal(looksDry({ watering_assessment: "too_wet", issues: issue("drooping") }), false);
+  assert.equal(looksDry({ watering_assessment: "ok", issues: issue("leggy_growth") }), false);
+  assert.equal(looksDry({}), false);
+  assert.equal(diagnose({ ...base, status: "water_now", moisture: 12, photo, looks_dry: false })?.cause, "photo");
 });

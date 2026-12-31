@@ -32,7 +32,16 @@ export interface DiagnosisInput {
   resting: boolean;
   hints: Pick<Hint, "code">[];
   photo: Diagnosis["photo"];
+  /** the photo shows what a dry plant looks like (see looksDry) */
+  looks_dry?: boolean;
   now: number;
+}
+
+/** Drooping or brown tips, and nothing in the photo that speaks for another cause: pests are no thirst. */
+export function looksDry(a: { watering_assessment?: string; issues?: { type: string }[] }): boolean {
+  const types = (a.issues ?? []).map((i) => i.type);
+  if (a.watering_assessment === "too_wet" || types.some((t) => ["pests", "mold", "root_rot_signs", "sunburn"].includes(t))) return false;
+  return a.watering_assessment === "too_dry" || types.includes("drooping") || types.includes("brown_tips");
 }
 
 /** Days until the soil is back below the maximum, at least 2 and at most 7. */
@@ -49,12 +58,15 @@ export function diagnose(p: DiagnosisInput): Diagnosis | null {
   // while a watering is less than a day old the sensor may still catch up
   if (!p.resting) {
     if (has("no_recovery")) return found("not_arrived", 1);
-    if (p.photo && p.status === "water_now") return found("thirst", 2);
+    if (p.photo && p.looks_dry && p.status === "water_now") return found("thirst", 2);
   }
   if (has("dry_soil_runoff")) return found("repels", 1);
   if (cold) return found("cold", 2);
   if (has("too_hot", "room_hot")) return found("hot", 2);
-  if (p.photo && !has("too_dark", "dries_fast")) return found("photo", 7);
+  if (p.photo && !has("too_dark", "dries_fast")) {
+    // a week after the photo, so the day stays the same however often one looks
+    return found("photo", Math.max(0, 7 - (p.now - p.photo.taken_at) / DAY));
+  }
   if (has("dries_fast")) return found("dries_fast", 14);
   if (has("too_dark")) return found("dark", 14);
   return null;

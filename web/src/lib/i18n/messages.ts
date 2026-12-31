@@ -517,6 +517,8 @@ const de = {
     deleteText: "Entfernt die Pflanze mit Gießdaten, Töpfen und Fotos. Die Messwerte bleiben beim Sensor, der Sensor wird frei. Lässt sich nicht rückgängig machen.",
   },
   photos: {
+    assessment: { too_dry: "eher zu trocken", too_wet: "eher zu nass", ok: "passt", too_little: "zu wenig", too_much: "zu viel", unclear: "nicht zu erkennen" } as Record<string, string>,
+    growth: { more: "gewachsen", same: "gleich", less: "kleiner geworden", no_previous: "erstes Foto", unclear: "nicht zu erkennen" } as Record<string, string>,
     good: "Gesund",
     fair: "Geht so",
     poor: "Schlecht",
@@ -1405,6 +1407,8 @@ const en: Shape<Messages> = {
     deleteText: "Removes the plant with its waterings, pots and photos. Readings stay with the sensor, and the sensor becomes free. This can't be undone.",
   },
   photos: {
+    assessment: { too_dry: "rather too dry", too_wet: "rather too wet", ok: "fine", too_little: "too little", too_much: "too much", unclear: "cannot tell" } as Record<string, string>,
+    growth: { more: "has grown", same: "the same", less: "has shrunk", no_previous: "first photo", unclear: "cannot tell" } as Record<string, string>,
     good: "Healthy",
     fair: "So-so",
     poor: "Poor",

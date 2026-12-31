@@ -117,9 +117,9 @@ export function PhotoSheet({ photos, id, onOpen, onClose }: { photos: Photo[]; i
             <p>{a.summary}</p>
             {a.issues.length > 0 && <ul className="list-disc pl-5">{a.issues.map((x) => <li key={x.description}>{x.description}</li>)}</ul>}
             <dl className="space-y-2">
-              <div><dt className="font-semibold">{t.watering}</dt><dd className="text-ink-2">{a.watering_assessment}</dd></div>
-              <div><dt className="font-semibold">{t.light}</dt><dd className="text-ink-2">{a.light_assessment}</dd></div>
-              <div><dt className="font-semibold">{t.sinceLast}</dt><dd className="text-ink-2">{a.growth_vs_previous}</dd></div>
+              <div><dt className="font-semibold">{t.watering}</dt><dd className="text-ink-2">{t.assessment[a.watering_assessment] ?? a.watering_assessment}</dd></div>
+              <div><dt className="font-semibold">{t.light}</dt><dd className="text-ink-2">{t.assessment[a.light_assessment] ?? a.light_assessment}</dd></div>
+              <div><dt className="font-semibold">{t.sinceLast}</dt><dd className="text-ink-2">{t.growth[a.growth_vs_previous] ?? a.growth_vs_previous}</dd></div>
             </dl>
             {a.recommendations.length > 0 && (
               <div>
