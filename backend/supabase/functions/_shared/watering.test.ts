@@ -354,3 +354,13 @@ test("no rise at all: still no amount after three days", () => {
   assert.equal(s.recommended_ml, null);
   assert.ok(s.hints.some((h) => h.code === "no_recovery"));
 });
+
+test("a rejected rise is not asked about again, a later one is", () => {
+  const series = simulate({ hours: 6 * 24, start: 30, rate: 3, waterings: [{ hoursAgo: 80, to: 40 }, { hoursAgo: 20, to: 42 }] });
+  const all = summarize(plant(period(series, []))).pending_waterings;
+  assert.equal(all.length, 2);
+  const s = summarize(plant(period(series, []), { dismissed: [all[0].ts + HOUR] }));
+  assert.deepEqual(s.pending_waterings.map((r) => r.ts), [all[1].ts]);
+  const none = summarize(plant(period(series, []), { dismissed: all.map((r) => r.ts) }));
+  assert.ok(!none.hints.some((h) => h.code === "confirm_watering"));
+});

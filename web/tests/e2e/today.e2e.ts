@@ -18,6 +18,7 @@ const tops = (page: Page) => page.locator(".pc-row").evaluateAll((rows) => rows.
 
 /** Drei schnelle Tipps auf dieselbe Stelle. */
 async function tripleTap(page: Page, selector: string) {
+  await page.locator(selector).scrollIntoViewIfNeeded();
   const box = (await page.locator(selector).boundingBox())!;
   for (let i = 0; i < 3; i++) await page.mouse.click(box.x + box.width - 40, box.y + box.height / 2, { delay: 20 });
 }
@@ -46,6 +47,56 @@ test("trockene Pflanze: eintragen und rückgängig, auch mit Mehrfach-Tipp", asy
     await page.waitForTimeout(1_000);
     expect(await waterings(ts), "kein Tipp trägt wieder ein").toEqual([]);
     expect(await tops(page)).toEqual(before);
+  } finally {
+    await admin(`readings?sensor_id=eq.${ids.sensor}&ts=eq.${ts}`, { method: "DELETE" });
+    await admin(`waterings?plant_id=eq.${ids.plant}&ts=gte.${ts}`, { method: "DELETE" });
+  }
+});
+
+test("Pflanze: eintragen, ändern, löschen und rückgängig, ohne dass etwas rutscht", async ({ page }) => {
+  test.skip(!ids.sensor, "kein Demo-Sensor");
+  const ts = new Date().toISOString();
+  const res = await admin("readings", { method: "POST", body: JSON.stringify({ sensor_id: ids.sensor, ts, moisture: 8, temperature: 21, light: 500, conductivity: 350 }) });
+  expect(res.status).toBeLessThan(300);
+  try {
+    await page.goto(`/plants/${ids.plant}`, { waitUntil: "networkidle" });
+    const main = page.locator(".pc-dock .pc-main-btn");
+    await expect(main).toBeVisible();
+    await expect(page.locator(".pc-strip__plot .m-chart__line")).toHaveAttribute("d", /^M/);
+    const soil = () => page.locator(".pc-soil").evaluate((e) => Math.round(e.getBoundingClientRect().top + window.scrollY));
+    const before = await soil();
+
+    await tripleTap(page, ".pc-dock .pc-main-btn");
+    await expect.poll(async () => (await waterings(ts)).length).toBe(1);
+    expect(await soil(), "nichts rutscht").toBe(before);
+
+    // the entry is in the list; change it
+    await expect(page.locator(".pc-log li")).not.toHaveCount(0);
+    await page.waitForTimeout(1_000);
+    await page.locator(".pc-log button").first().click();
+    const sheet = page.locator("dialog");
+    await page.waitForTimeout(600); // the sheet ignores the second half of a double tap
+    await sheet.locator(".input").first().fill("430");
+    await sheet.locator(".pc-main-btn").click();
+    await expect.poll(async () => (await waterings(ts))[0]?.amount_ml).toBe(430);
+    await expect(sheet).toHaveCount(0);
+
+    await page.waitForTimeout(1_000);
+    await page.locator(".pc-log button").first().click();
+    await page.waitForTimeout(600);
+    await sheet.getByRole("button", { name: "Löschen", exact: true }).click();
+    await sheet.getByRole("button", { name: "Ja, löschen" }).click();
+    await expect.poll(async () => (await waterings(ts)).length).toBe(0);
+    await expect(main, "nach dem Löschen wieder fällig").toBeVisible();
+
+    await page.waitForTimeout(1_000);
+    await main.click();
+    await expect.poll(async () => (await waterings(ts)).length).toBe(1);
+    await expect(page.locator("#act-undo")).toBeEnabled();
+    await tripleTap(page, "#act-undo");
+    await expect.poll(async () => (await waterings(ts)).length).toBe(0);
+    await page.waitForTimeout(1_000);
+    expect(await waterings(ts), "kein Tipp trägt wieder ein").toEqual([]);
   } finally {
     await admin(`readings?sensor_id=eq.${ids.sensor}&ts=eq.${ts}`, { method: "DELETE" });
     await admin(`waterings?plant_id=eq.${ids.plant}&ts=gte.${ts}`, { method: "DELETE" });

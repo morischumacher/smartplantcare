@@ -1,47 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useState } from "react";
 import { AmountSheet } from "@/components/amount-sheet";
+import { detectedKey, type Entry, useEntries } from "@/components/entries";
+import { Answers, Detected } from "@/components/detected";
 import { CheckIcon, LeafIcon, NoDropIcon, DropIcon } from "@/components/icons";
-import { takeBack, useSaveWaterings } from "@/components/outbox";
 import { NAV_FORWARD } from "@/components/page-transition";
 import { num, relTime, weekday } from "@/lib/format";
 import { hintText } from "@/lib/hints";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import { fmt, type Locale } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
-import { DROPPED_EVENT, readOutbox, SENT_EVENT } from "@/lib/outbox";
 import { byDaysLeft, detectedMl, gatewayDown, kindOf, lookAt, needsLook, roomAlerts, type TodayPlant } from "@/lib/today";
 import type { Summary } from "@/lib/types";
 
-const REST_MS = 24 * 3_600_000; // REST_AFTER_WATERING in the backend
-const REST_TAP_MS = 800;
-const nowMs = () => Date.now(); // only called from taps
-
 export type TodayRoom = { id: string | null; name: string; plants: TodayPlant[] };
-
-/** What was logged or taken back since the page was opened. `plant` as it was then, so its row can stay. */
-type Entry = {
-  key: string;
-  plant: TodayPlant;
-  /** null: a detected watering confirmed without an amount */
-  ml: number | null;
-  /** identifies it on the server; for a detected watering this is when it happened */
-  ts: string;
-  /** when it was tapped */
-  at: number;
-  state: "done" | "queued" | "undone";
-  batch: number;
-  /** state of the data when the server had confirmed it; anything newer already contains it */
-  seen?: string;
-};
-
-type Item = { plant: TodayPlant; ml: number | null; runoff?: boolean; detected?: string };
-
-/** A plant can be in the round and have a detected watering to confirm: two separate entries. */
-const detectedKey = (id: string) => `${id}:detected`;
 
 type Row = { plant: TodayPlant; entry?: Entry; open: boolean };
 
@@ -63,114 +37,15 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
   const m = useMessages();
   const t = m.today;
   const locale = useLocale();
-  const saveAll = useSaveWaterings();
-  const router = useRouter();
   const now = Date.parse(asOf);
-  const [entries, setEntries] = useState<Record<string, Entry>>({});
   const [taken, setTaken] = useState<string[]>([]);
   const [sheet, setSheet] = useState<{ plant: TodayPlant; planned: number | null; ts?: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // When a tap moves something, whatever lands under the finger ignores taps for a moment.
-  const [resting, setResting] = useState<"undo" | "all" | null>(null);
   // signed picture links change with every refresh and stop for plants that are done: keep the first
   const [pics, setPics] = useState(pictures);
   if (Object.keys(pictures).some((id) => !(id in pics))) setPics({ ...pictures, ...pics });
-  const latest = useRef(asOf);
-  const batch = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(() => {
-    latest.current = asOf;
-  }, [asOf]);
-
-  const rest = (what: "undo" | "all") => {
-    setResting(what);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setResting(null), REST_TAP_MS);
-  };
-
-  // the tapped button is gone: hand the focus on, or keyboard and screen reader start at the top again
-  const focusNext = useRef<string | null>(null);
-  useEffect(() => {
-    const el = focusNext.current && document.getElementById(focusNext.current);
-    if (!el) return;
-    focusNext.current = null;
-    el.focus({ preventScroll: true });
-  });
-
-  // Entries that still wait on this device, from before a reload or from another tab. Without them the
-  // plant would look dry and get logged twice.
-  const adopt = useEffectEvent(() => {
-    const waiting = readOutbox(localStorage);
-    const all = rooms.flatMap((r) => r.plants);
-    setEntries((old) => {
-      const next = { ...old };
-      for (const w of waiting) {
-        const plant = all.find((p) => p.id === w.plantId);
-        const key = w.source === "detected" ? detectedKey(w.plantId) : w.plantId;
-        const e = next[key];
-        if (w.undo) {
-          for (const k of [w.plantId, detectedKey(w.plantId)]) if (next[k]?.ts === w.ts && next[k].state !== "undone") next[k] = { ...next[k], state: "undone", seen: undefined };
-        } else if (plant && (!e || (e.state === "undone" && e.ts !== w.ts))) {
-          next[key] = { key, plant, ml: w.amountMl, ts: w.ts, at: w.source === "detected" ? Date.now() : Date.parse(w.ts), state: "queued", batch: 0 };
-        }
-      }
-      // no longer waiting: another tab has sent it or taken it back; the refreshed data says which
-      for (const e of Object.values(next)) {
-        if ((e.state === "queued" || (e.state === "undone" && !e.seen)) && !waiting.some((w) => w.plantId === e.plant.id && w.ts === e.ts)) {
-          next[e.key] = { ...e, state: e.state === "queued" ? "done" : "undone", seen: latest.current };
-        }
-      }
-      return next;
-    });
-  });
-
-  useEffect(() => {
-    // an entry that waited has arrived, or was refused and discarded: then the plant is due again
-    const onSettled = (e: Event) => {
-      const state = e.type === SENT_EVENT ? "done" : "undone";
-      const { plantId, ts } = (e as CustomEvent<{ plantId: string; ts: string }>).detail;
-      setEntries((all) => {
-        const hit = [all[plantId], all[detectedKey(plantId)]].find((x) => x?.ts === ts && x.state === "queued");
-        return hit ? { ...all, [hit.key]: { ...hit, state, seen: latest.current } } : all;
-      });
-    };
-    // fires only in the other tabs
-    const onStorage = () => {
-      adopt();
-      router.refresh();
-    };
-    adopt();
-    window.addEventListener(SENT_EVENT, onSettled);
-    window.addEventListener(DROPPED_EVENT, onSettled);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(SENT_EVENT, onSettled);
-      window.removeEventListener(DROPPED_EVENT, onSettled);
-      window.removeEventListener("storage", onStorage);
-      clearTimeout(timer.current);
-    };
-  }, [router]);
-
   const plants = rooms.flatMap((r) => r.plants);
+  const { entryOf, logged, resting, rest, tap, log, undo, reject, error, focusOn } = useEntries(plants, asOf);
   const down = gatewayDown(plants);
-  // an entry only bridges the time until the server knows: a page left open for a day, or an entry changed
-  // on the plant's page, must not hide a thirsty plant or call a watered one dry
-  const entryOf = (key: string) => {
-    const e = entries[key];
-    if (!e || now - e.at >= REST_MS) return undefined;
-    if (e.seen === undefined || e.seen === asOf) return e;
-    if (e.state === "undone") return undefined;
-    const current = plants.find((p) => p.id === e.plant.id);
-    if (!current) return e;
-    const stillOpen = key === current.id ? ["water", "check"].includes(kindOf(current)) : current.pending_waterings.some((w) => w.ts === e.ts);
-    return stillOpen ? undefined : e;
-  };
-  const logged = (id: string) => {
-    const e = entryOf(id);
-    return e && e.state !== "undone" ? e : undefined;
-  };
-
   const inRound = (p: TodayPlant) => kindOf(p) === "water" || (kindOf(p) === "soon" && taken.includes(p.id));
   const rounds = rooms
     .map((room) => {
@@ -201,47 +76,6 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
   const other = down ? null : otherSilent; // the headline says it already
   const air = roomAlerts(alerts, rooms);
 
-  async function log(items: Item[], from: "tick" | "moved" = "tick") {
-    setError(null);
-    rest(from === "tick" ? "undo" : "all");
-    const mine = ++batch.current;
-    // shown as logged at once; one timestamp each, so undo and resend find exactly this entry
-    const at = nowMs();
-    const list: Entry[] = items.map((x, i) => ({
-      key: x.detected ? detectedKey(x.plant.id) : x.plant.id,
-      plant: x.plant, ml: x.ml, ts: x.detected ?? new Date(at + i).toISOString(), at, state: "done", batch: mine,
-    }));
-    setEntries((all) => ({ ...all, ...Object.fromEntries(list.map((e) => [e.key, e])) }));
-    const failed: string[] = [];
-    await saveAll(
-      items.map((x, i) => ({ plantId: x.plant.id, amountMl: x.ml, ts: list[i].ts, runoff: x.runoff, ...(x.detected && { source: "detected" as const }) })),
-      (i, r) => {
-        if (!r.ok) {
-          failed.push(items[i].plant.name);
-          setError(fmt(t.failed, { names: failed.join(", ") }));
-        }
-        setEntries((all) => {
-          const e = all[list[i].key];
-          if (e?.ts !== list[i].ts || e.state === "undone") return all;
-          return { ...all, [e.key]: { ...e, state: !r.ok ? "undone" : r.queued ? "queued" : "done", seen: r.ok && r.queued ? undefined : latest.current } };
-        });
-      },
-    );
-  }
-
-  async function undo(list: Entry[], focus: string) {
-    if (resting) return;
-    rest("all");
-    focusNext.current = focus;
-    setEntries((all) => ({ ...all, ...Object.fromEntries(list.map((e) => [e.key, { ...e, state: "undone" as const, seen: undefined }])) }));
-    await Promise.all(list.map((e) => takeBack({ plantId: e.plant.id, ts: e.ts })));
-    setEntries((all) => ({ ...all, ...Object.fromEntries(list.filter((e) => all[e.key]?.ts === e.ts).map((e) => [e.key, { ...all[e.key], seen: latest.current }])) }));
-  }
-
-  /** Runs a tap that logs something, unless it is the second half of a double tap. */
-  const tap = (run: () => void) => {
-    if (resting !== "all") run();
-  };
   const openSheet = (x: NonNullable<typeof sheet>) => tap(() => setSheet(x));
 
   const lastBatch = Math.max(0, ...done.map((e) => e.batch));
@@ -309,7 +143,7 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
                         aria-label={fmt(t.takeAria, { name: p.name })}
                         onClick={() => tap(() => {
                           rest("all"); // the check button appears right here
-                          focusNext.current = `tick-${p.id}`;
+                          focusOn(`tick-${p.id}`);
                           setTaken((x) => [...x, p.id]);
                         })}
                       >
@@ -330,7 +164,7 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
                       onUndo={() => void undo([entry!], `tick-${p.id}`)}
                       onLeave={() => tap(() => {
                         rest("all");
-                        focusNext.current = `take-${p.id}`;
+                        focusOn(`take-${p.id}`);
                         setTaken((x) => x.filter((id) => id !== p.id));
                       })}
                     />
@@ -349,7 +183,7 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
                 id="dock"
                 className="btn pc-main-btn"
                 onClick={() => tap(() => {
-                  focusNext.current = "dock-done";
+                  focusOn("dock-done");
                   void log(planned.map((p) => ({ plant: p, ml: p.recommended_ml })));
                 })}
               >
@@ -385,8 +219,12 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
                     onLogged={() => openSheet({ plant: p, planned: null })}
                     onOther={(ts) => openSheet({ plant: p, planned: detectedMl(p), ts })}
                     onConfirm={(ts, ml) => tap(() => {
-                      focusNext.current = `undo-${p.id}`;
+                      focusOn(`undo-${p.id}`);
                       void log([{ plant: p, ml, detected: ts }], "moved");
+                    })}
+                    onReject={(ts) => tap(() => {
+                      focusOn(`undo-${p.id}`);
+                      void reject(p, ts);
                     })}
                     onUndo={() => void undo([entry!], `look-${p.id}`)}
                   />
@@ -434,11 +272,13 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
             rest("all"); // whatever was under the sheet
             setSheet(null);
           }}
-          onSave={(ml, runoff) => {
-            const { plant, ts } = sheet;
+          // when a detected watering happened is known
+          time={sheet.ts ? undefined : ""}
+          onSave={(ml, runoff, ts) => {
+            const { plant } = sheet;
             setSheet(null);
-            focusNext.current = document.getElementById(`tick-${plant.id}`) ? `tick-${plant.id}` : `undo-${plant.id}`;
-            void log([{ plant, ml, runoff, detected: ts }], "moved");
+            focusOn(document.getElementById(`tick-${plant.id}`) ? `tick-${plant.id}` : `undo-${plant.id}`);
+            void log([{ plant, ml, runoff, detected: sheet.ts, ts }], "moved");
           }}
         />
       )}
@@ -548,7 +388,7 @@ function RoundRow({ plant: p, entry, soon, armed, picture, text, onTick, onAmoun
   );
 }
 
-function LookRow({ plant: p, entry, armed, now, picture, onLogged, onOther, onConfirm, onUndo }: {
+function LookRow({ plant: p, entry, armed, now, picture, onLogged, onOther, onConfirm, onReject, onUndo }: {
   plant: TodayPlant;
   entry?: Entry;
   armed: boolean;
@@ -557,6 +397,7 @@ function LookRow({ plant: p, entry, armed, now, picture, onLogged, onOther, onCo
   onLogged: () => void;
   onOther: (ts: string) => void;
   onConfirm: (ts: string, ml: number | null) => void;
+  onReject: (ts: string) => void;
   onUndo: () => void;
 }) {
   const m = useMessages();
@@ -569,20 +410,6 @@ function LookRow({ plant: p, entry, armed, now, picture, onLogged, onOther, onCo
     : kind === "check" ? t.barely
     : hint ? (hint.code.endsWith("cold") ? t.cold : t.hot)
     : t.detected;
-  const detected = p.pending_waterings[0];
-  const ml = detectedMl(p);
-  // the answers keep their space when answered, so the next question does not slide under the finger
-  const answers = (buttons: React.ReactNode, answered: boolean) => (
-    <div className="pc-answers">
-      <div className={answered ? "invisible" : undefined}>{buttons}</div>
-      {answered && (
-        <div>
-          <span role="status">{entry!.state === "queued" ? t.waiting : t.logged}{entry!.ml !== null && ` · ${num(entry!.ml, 0, locale)} ml`}</span>
-          <button type="button" id={`undo-${p.id}`} className="pc-quiet" disabled={!armed} aria-label={fmt(t.undoAria, { name: p.name })} onClick={onUndo}>{m.water.undo}</button>
-        </div>
-      )}
-    </div>
-  );
   return (
     <li className="pc-look">
       <Picture src={picture} />
@@ -593,23 +420,12 @@ function LookRow({ plant: p, entry, armed, now, picture, onLogged, onOther, onCo
         {kind === "silent" && <p>{fmt(t.silentText, { when: relTime(p.last_reading_at ?? null, now, locale) })}</p>}
         {kind === "check" && <p>{t.barelyText}</p>}
         {hint && hint.code !== "no_recovery" && <p>{hintText(hint, locale)}</p>}
-        {kind === "check" && answers(<button type="button" className="btn-ghost" onClick={onLogged}>{t.barelyLog}</button>, entry?.key === p.id)}
-        {detected && (
-          <>
-            <p>
-              {fmt(t.detectedText, { day: weekday(Date.parse(detected.ts), locale, true), before: num(detected.before, 0, locale), peak: num(detected.peak, 0, locale) })}
-              {ml && ` ${fmt(t.detectedMl, { ml: num(ml, 0, locale) })}`}
-            </p>
-            {answers(
-              <>
-                {ml && <button type="button" className="btn-ghost" onClick={() => onConfirm(detected.ts, ml)}>{t.yes}</button>}
-                <button type="button" className="btn-ghost" onClick={() => onOther(detected.ts)}>{ml ? t.other : t.amountAsk}</button>
-                <button type="button" className="pc-quiet" onClick={() => onConfirm(detected.ts, null)}>{t.unknown}</button>
-              </>,
-              entry !== undefined && entry.key !== p.id,
-            )}
-          </>
+        {kind === "check" && (
+          <Answers plant={p} entry={entry?.key === p.id ? entry : undefined} armed={armed} onUndo={onUndo}>
+            <button type="button" className="btn-ghost" onClick={onLogged}>{t.barelyLog}</button>
+          </Answers>
         )}
+        <Detected plant={p} entry={entry?.key === p.id ? undefined : entry} armed={armed} onOther={onOther} onConfirm={onConfirm} onReject={onReject} onUndo={onUndo} />
       </div>
     </li>
   );

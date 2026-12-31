@@ -30,7 +30,7 @@ function flush() {
 }
 
 /** Next signals "go to the login page" by throwing; that one must reach Next. */
-const isRedirect = (e: unknown) => String((e as { digest?: unknown } | null)?.digest ?? "").startsWith("NEXT_REDIRECT");
+export const isRedirect = (e: unknown) => String((e as { digest?: unknown } | null)?.digest ?? "").startsWith("NEXT_REDIRECT");
 
 type Input = Omit<OutboxEntry, "ts"> & { ts?: string };
 

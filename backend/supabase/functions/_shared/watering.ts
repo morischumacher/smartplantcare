@@ -42,6 +42,8 @@ export interface PlantInput {
   previous: PotPeriod | null;
   latest_moisture: { value: number; ts: number } | null;
   last_photo_at: number | null;
+  /** detected rises the user has rejected ("that was no watering") */
+  dismissed?: number[];
   now: number;
 }
 
@@ -495,11 +497,11 @@ export function summarize(input: PlantInput): PlantSummary {
   }
 
   // Ran out of the bottom although the soil was dry: it repels water, soaking from below helps.
-  const dryRunoff = current.waterings.some((w) => {
-    if (!w.runoff || now - w.ts > 14 * DAY) return false;
-    const m = measureWatering(current.series, w.ts);
+  // Only the last watering counts: once she was soaked, it is dealt with.
+  const dryRunoff = last !== null && !!last.runoff && now - last.ts <= 14 * DAY && (() => {
+    const m = measureWatering(current.series, last.ts);
     return m !== null && m.before < min;
-  });
+  })();
   if (dryRunoff) {
     hints.push({
       code: "dry_soil_runoff",
@@ -510,7 +512,10 @@ export function summarize(input: PlantInput): PlantSummary {
 
   // Waterings seen in the data but not logged (last 7 days): the user should confirm the amount.
   const pending = detectRises(current.series).filter(
-    (r) => now - r.ts <= 7 * DAY && !current.waterings.some((w) => Math.abs(w.ts - r.ts) <= MATCH_WINDOW),
+    (r) =>
+      now - r.ts <= 7 * DAY &&
+      !current.waterings.some((w) => Math.abs(w.ts - r.ts) <= MATCH_WINDOW) &&
+      !input.dismissed?.some((ts) => Math.abs(ts - r.ts) <= MATCH_WINDOW),
   );
   if (pending.length > 0) {
     hints.push({

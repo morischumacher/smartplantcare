@@ -29,7 +29,7 @@ test("signUp mit dem anon-Key scheitert", async () => {
   assert.ok(res.status >= 400 && res.status < 500, `unerwarteter Status ${res.status}`);
 });
 
-for (const table of ["plants", "rooms", "readings", "waterings", "species", "notify_settings", "internal_secrets"]) {
+for (const table of ["plants", "rooms", "readings", "waterings", "species", "notify_settings", "internal_secrets", "sensor_assignments", "dismissed_waterings"]) {
   test(`ohne Anmeldung keine Zeilen aus ${table}`, async () => {
     const res = await fetch(`${url}/rest/v1/${table}?select=*&limit=1`, { headers });
     if (res.ok) assert.deepEqual(await res.json(), [], `${table} liefert Zeilen ohne Anmeldung`);

@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { archivePlant } from "@/app/actions";
-import { DeletePlantButton, PlantForm, RepotForm } from "@/components/plant-forms";
+import { DeletePlantButton, PlantForm } from "@/components/plant-forms";
 import { Loader } from "@/components/loader";
 import { getPlant, getRooms, getSensors, getSpeciesList } from "@/lib/data";
-import { date, isUuid, num } from "@/lib/format";
+import { isUuid } from "@/lib/format";
 import { sensorOptions } from "@/lib/sensors";
 import { NAV_BACK, PageTransition } from "@/components/page-transition";
 import { fmt } from "@/lib/i18n/locale";
-import { getLocale, getMessages } from "@/lib/i18n/server";
+import { getMessages } from "@/lib/i18n/server";
 
 export async function generateMetadata({ params }: PageProps<"/plants/[id]/settings">): Promise<Metadata> {
   const { id } = await params;
@@ -32,7 +32,7 @@ export default function PlantSettingsPage({ params }: PageProps<"/plants/[id]/se
 }
 
 async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "params">) {
-  const [M, locale] = await Promise.all([getMessages(), getLocale()]);
+  const M = await getMessages();
   const t = M.plantSettings;
   const { id } = await params;
   if (!isUuid(id)) notFound();
@@ -52,26 +52,6 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
           sensors={await sensorOptions(sensors, id)}
           species={species}
         />
-      </section>
-
-      <section className="card py-5">
-        <h2 className="mb-1 m-heading">{t.repotted}</h2>
-        <p className="mb-4 text-sm text-ink-2">
-          {t.repotText}
-        </p>
-        <RepotForm plantId={id} />
-        {plant.pots.length > 0 && (
-          <ul className="mt-5 space-y-1 border-t border-band pt-3 text-sm">
-            {plant.pots.map((p: { id: string; started_at: string; volume_l: number | null; diameter_cm: number | null; soil_type: string }, i: number) => (
-              <li key={p.id} className="flex justify-between gap-3">
-                <span className="text-ink-2">{fmt(M.plant.since, { date: date(p.started_at, locale) })}{i === 0 && t.current}</span>
-                <span>
-                  {[p.volume_l && `${num(p.volume_l, 1, locale)} l`, p.diameter_cm && `Ø ${num(p.diameter_cm, 0, locale)} cm`, M.soil[p.soil_type as keyof typeof M.soil]].filter(Boolean).join(" · ")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
       <section className="card py-5">

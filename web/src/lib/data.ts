@@ -1,6 +1,7 @@
 import "server-only";
 import { callFunction, createClient } from "@/lib/supabase/server";
 import type { Candidate, HourPoint, Species, Summary } from "@/lib/types";
+import { BUCKET_HOURS, type StripPoint, YEAR } from "@/lib/strip";
 import type { UsageRow } from "@/lib/ai-cost";
 
 // Server-side reads. All run as the signed-in user, so they belong inside <Suspense> boundaries.
@@ -29,7 +30,16 @@ export async function getHourly(plantId: string, days: number): Promise<HourPoin
   return (data ?? []) as HourPoint[];
 }
 
-export async function getWaterings(plantId: string, limit = 20) {
+/** Moisture over the last year. Empty while the database does not know the function yet (deploy order). */
+export async function getHistory(plantId: string): Promise<StripPoint[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("plant_history", { p_plant_id: plantId, p_since: new Date(Date.now() - YEAR).toISOString(), p_hours: BUCKET_HOURS });
+  if (error?.code === "PGRST202") return [];
+  if (error) throw error;
+  return ((data ?? []) as [number, number][]).map(([s, v]) => [s * 1000, v]);
+}
+
+export async function getWaterings(plantId: string, limit = 400) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("waterings")
@@ -67,7 +77,7 @@ export async function getPhotos(plantId: string): Promise<Photo[]> {
     .select("id, taken_at, reason, storage_path, analysis")
     .eq("plant_id", plantId)
     .order("taken_at", { ascending: false })
-    .limit(24);
+    .limit(60);
   if (error) throw error;
   const urls = await signedUrls(data.map((p) => p.storage_path));
   return data.map((p) => ({
