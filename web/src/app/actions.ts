@@ -118,6 +118,14 @@ export async function updateWatering(input: { id: string; amountMl: number | nul
   if (ts && !(ts.getTime() <= Date.now() + 60_000)) return { ok: false, error: M.act.future };
   try {
     const supabase = await createClient();
+    if (ts) {
+      // moved away from the rise it answered: the app must not ask about that rise again
+      const { data: old } = await supabase.from("waterings").select("plant_id, ts, source").eq("id", input.id).maybeSingle();
+      if (old?.source === "detected") {
+        const { error } = await supabase.from("dismissed_waterings").upsert({ plant_id: old.plant_id, ts: old.ts });
+        if (error) throw error;
+      }
+    }
     const { error } = await supabase
       .from("waterings")
       .update({

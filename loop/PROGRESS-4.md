@@ -10,6 +10,14 @@
 | 2026-12-29 | CI, erster Lauf | 1 von 257 rot: am Laptop rückte die Liste, als die Überschrift zweizeilig wurde → feste Höhe |
 | 2026-12-29 | Unabhängige Prüfung | 6 Blocker, 9 Sollte: Doppeltipp durch das Blatt hindurch, Sensor 3–6 Std. still = Pflanze weg, Einträge nach Neuladen vergessen, „Alle“ und App zu, Rückgängig beim Senden, „Stimmt“ ohne Rückgängig → behoben, seine Testfälle grün. Nachprüfung: kein Blocker, 2 Sollte (abgelehnter Eintrag nach „Verwerfen“ und nach Neuladen) → behoben |
 
+## Etappe 2: Pflanze
+
+| Datum | Was | Ergebnis |
+|---|---|---|
+| 2026-12-31 | Migration `plant_history`: `sensor_assignments`, `dismissed_waterings`, `plant_history()` | in Postgres 16 mit Fake-Daten geprüft; nur Neues, keine Messwerte berührt |
+| 2026-12-31 | Diagnose (`_shared/diagnosis.ts`), Pflanzenseite (`plant-view.tsx`, `strip.tsx`), gemeinsamer Kern mit Heute (`entries.ts`, `detected.tsx`) | ersetzt `watering.tsx`, 7/30-Tage-Umschalter, alte Fotoliste |
+| 2026-12-31 | Unabhängige Prüfung | 1 Blocker (Tauchbad bei feuchter Erde), 2 Sollte (Ändern ohne Netz, Schädlinge hinter „zu dunkel“), 7 Kann → behoben bis auf: das Zeitfeld nutzt die Zeit des Geräts, die Liste Wien |
+
 ## Entscheidungen
 
 - Ein Eintrag im Browser überbrückt nur die Zeit, bis der Server ihn kennt (`seen`). Danach gilt der Server, sonst

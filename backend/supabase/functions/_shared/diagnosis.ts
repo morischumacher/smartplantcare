@@ -34,13 +34,20 @@ export interface DiagnosisInput {
   photo: Diagnosis["photo"];
   /** the photo shows what a dry plant looks like (see looksDry) */
   looks_dry?: boolean;
+  /** the photo shows something that gets worse by waiting (see isUrgent) */
+  urgent?: boolean;
   now: number;
 }
+
+const URGENT = ["pests", "mold", "root_rot_signs"];
+
+/** Pests, mould or rot: comes before cold, dark and the like. */
+export const isUrgent = (a: { issues?: { type: string }[] }): boolean => (a.issues ?? []).some((i) => URGENT.includes(i.type));
 
 /** Drooping or brown tips, and nothing in the photo that speaks for another cause: pests are no thirst. */
 export function looksDry(a: { watering_assessment?: string; issues?: { type: string }[] }): boolean {
   const types = (a.issues ?? []).map((i) => i.type);
-  if (a.watering_assessment === "too_wet" || types.some((t) => ["pests", "mold", "root_rot_signs", "sunburn"].includes(t))) return false;
+  if (a.watering_assessment === "too_wet" || isUrgent(a) || types.includes("sunburn")) return false;
   return a.watering_assessment === "too_dry" || types.includes("drooping") || types.includes("brown_tips");
 }
 
@@ -50,24 +57,32 @@ function daysToDry(p: DiagnosisInput): number {
   return Math.min(7, Math.max(2, Math.ceil((p.moisture - p.max) / p.dry_rate_per_day)));
 }
 
+/**
+ * The next day of a fixed grid, at least a day ahead: counted from "now" the day would move along with every
+ * look and never come.
+ */
+const gridDays = (now: number, every: number): number => (Math.ceil((now + DAY) / (every * DAY)) * every * DAY - now) / DAY;
+
 export function diagnose(p: DiagnosisInput): Diagnosis | null {
   const has = (...codes: string[]) => p.hints.some((h) => codes.includes(h.code));
   const found = (cause: Cause, days: number): Diagnosis => ({ cause, look_again_at: p.now + days * DAY, photo: p.photo });
+  // a week after the photo, so the day stays the same however often one looks
+  const byPhoto = () => found("photo", Math.max(0, 7 - (p.now - p.photo!.taken_at) / DAY));
   const cold = has("too_cold", "room_cold");
   if (has("stays_wet")) return found(cold ? "wet_cold" : "wet", daysToDry(p));
   // while a watering is less than a day old the sensor may still catch up
   if (!p.resting) {
     if (has("no_recovery")) return found("not_arrived", 1);
+    if (p.photo && p.urgent) return byPhoto();
+    // only while the soil is dry again: soaking a moist plant would drown her
+    if (has("dry_soil_runoff") && p.status === "water_now") return found("repels", 1);
     if (p.photo && p.looks_dry && p.status === "water_now") return found("thirst", 2);
   }
-  if (has("dry_soil_runoff")) return found("repels", 1);
-  if (cold) return found("cold", 2);
-  if (has("too_hot", "room_hot")) return found("hot", 2);
-  if (p.photo && !has("too_dark", "dries_fast")) {
-    // a week after the photo, so the day stays the same however often one looks
-    return found("photo", Math.max(0, 7 - (p.now - p.photo.taken_at) / DAY));
-  }
-  if (has("dries_fast")) return found("dries_fast", 14);
-  if (has("too_dark")) return found("dark", 14);
+  if (p.photo && p.urgent) return byPhoto();
+  if (cold) return found("cold", gridDays(p.now, 2));
+  if (has("too_hot", "room_hot")) return found("hot", gridDays(p.now, 2));
+  if (p.photo && !has("too_dark", "dries_fast")) return byPhoto();
+  if (has("dries_fast")) return found("dries_fast", gridDays(p.now, 14));
+  if (has("too_dark")) return found("dark", gridDays(p.now, 14));
   return null;
 }

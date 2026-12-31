@@ -23,13 +23,14 @@ revoke all on sensor_assignments from anon, authenticated;
 grant select on sensor_assignments to authenticated;
 grant all on sensor_assignments to service_role;
 
--- Existing links: when each one began was never stored. The day the plant was added is the earliest
--- time that is certain to be about this plant.
+-- Existing links: when each one began was never stored. The day the plant was added is the best
+-- start there is: before it nothing can be hers. A sensor that moved earlier keeps its old readings here.
 insert into sensor_assignments (plant_id, sensor_id, started_at)
 select ps.plant_id, ps.sensor_id, p.created_at
 from plant_sensors ps join plants p on p.id = ps.plant_id;
 
--- plant_sensors stays the list of what is plugged in now; every way to change it writes the history.
+-- plant_sensors stays the list of what is plugged in now; adding and removing a link (all the app does)
+-- writes the history.
 create function private.sensor_assigned() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare again uuid;

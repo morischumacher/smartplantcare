@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diagnose, looksDry, type DiagnosisInput } from "./diagnosis.ts";
+import { diagnose, isUrgent, looksDry, type DiagnosisInput } from "./diagnosis.ts";
 
 const NOW = Date.parse("2026-12-29T12:00:00Z");
 const DAY = 86_400_000;
@@ -52,4 +52,27 @@ test("dry soil does not turn pests into thirst", () => {
   assert.equal(looksDry({ watering_assessment: "ok", issues: issue("leggy_growth") }), false);
   assert.equal(looksDry({}), false);
   assert.equal(diagnose({ ...base, status: "water_now", moisture: 12, photo, looks_dry: false })?.cause, "photo");
+});
+
+test("soaking only while the soil is dry again, never when moist or just watered", () => {
+  const repels = { ...base, hints: hints("dry_soil_runoff") };
+  assert.equal(diagnose({ ...repels, status: "water_now", moisture: 12 })?.cause, "repels");
+  assert.equal(diagnose({ ...repels, moisture: 38 }), null);
+  assert.equal(diagnose({ ...repels, status: "water_now", moisture: 12, resting: true }), null);
+});
+
+test("pests, mould and rot in the photo come before cold, heat, dark and a small pot", () => {
+  assert.equal(isUrgent({ issues: [{ type: "pests" }] }), true);
+  assert.equal(isUrgent({ issues: [{ type: "brown_tips" }] }), false);
+  for (const h of ["too_cold", "too_hot", "dries_fast", "too_dark"]) assert.equal(diagnose({ ...base, photo, urgent: true, hints: hints(h) })?.cause, "photo", h);
+  assert.equal(diagnose({ ...base, moisture: 55, photo, urgent: true, hints: hints("stays_wet") })?.cause, "wet");
+});
+
+test("the day to look again stays put when one looks every day", () => {
+  for (const h of ["too_cold", "too_dark"]) {
+    const at = (day: number) => diagnose({ ...base, now: NOW + day * DAY, hints: hints(h) })!.look_again_at;
+    const seen = new Set(Array.from({ length: 28 }, (_, d) => at(d)));
+    assert.ok(seen.size <= (h === "too_dark" ? 3 : 15), `${h}: ${seen.size}`);
+    for (let d = 0; d < 28; d++) assert.ok(at(d) >= NOW + (d + 1) * DAY);
+  }
 });

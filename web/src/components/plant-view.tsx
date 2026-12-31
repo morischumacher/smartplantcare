@@ -9,6 +9,7 @@ import { Detected } from "@/components/detected";
 import { detectedKey, type Entry, useEntries } from "@/components/entries";
 import { CheckIcon, DropIcon, LeafIcon, NoDropIcon } from "@/components/icons";
 import { NAV_FORWARD } from "@/components/page-transition";
+import { isRedirect } from "@/components/outbox";
 import { PhotoGrid, PhotoSheet, PhotoUpload } from "@/components/photos";
 import { HistoryStrip } from "@/components/strip";
 import type { Photo } from "@/lib/data";
@@ -50,6 +51,9 @@ type Props = {
   /** the folded details */
   more: React.ReactNode;
 };
+
+/** logged for an earlier day: says nothing about today */
+const late = (e: Entry) => e.at - Date.parse(e.ts) > DAY;
 
 /** One plant: what to do, how she is, how she got here. */
 export function PlantView({ plant: p, asOf, subtitle, picture, credit, hasSensor, waterings, photos: newest, points, pots, like, more }: Props) {
@@ -98,7 +102,7 @@ export function PlantView({ plant: p, asOf, subtitle, picture, credit, hasSensor
           </div>
 
           <section className="pc-act" aria-label={m.plant.watering}>
-            <Action plant={seen} entry={entry} hasSensor={hasSensor} now={now} t={t} m={m} locale={locale} />
+            <Action plant={seen} soak={p.diagnosis?.cause === "repels"} entry={entry} hasSensor={hasSensor} now={now} t={t} m={m} locale={locale} />
             <div className="pc-act__under">
               {entry ? (
                 <button type="button" id="act-undo" className="pc-quiet" disabled={resting !== null} onClick={() => void undo([entry], give ? "act" : "act-log")}>{m.water.undo}</button>
@@ -154,7 +158,7 @@ export function PlantView({ plant: p, asOf, subtitle, picture, credit, hasSensor
             </section>
           )}
 
-          <Soil plant={p} target={p.target} fresh={!!entry && kind !== "wet"} t={t} locale={locale} />
+          <Soil plant={p} target={p.target} fresh={!!entry && !late(entry) && kind !== "wet"} t={t} locale={locale} />
 
           {p.diagnosis && !(entry && p.diagnosis.cause === "thirst") && <Wrong d={p.diagnosis} now={now} t={t} locale={locale} />}
         </div>
@@ -244,7 +248,7 @@ export function PlantView({ plant: p, asOf, subtitle, picture, credit, hasSensor
 type Texts = { t: Messages["plantPage"]; locale: Locale };
 
 /** The first statement: always something to do or not to do, never a number. */
-function Action({ plant: p, entry, hasSensor, now, t, m, locale }: { plant: TodayPlant; entry?: Entry; hasSensor: boolean; now: number; m: Messages } & Texts) {
+function Action({ plant: p, soak, entry, hasSensor, now, t, m, locale }: { plant: TodayPlant; /** from below this time */ soak: boolean; entry?: Entry; hasSensor: boolean; now: number; m: Messages } & Texts) {
   const kind = kindOf(p);
   const ml = p.recommended_ml ? num(p.recommended_ml, 0, locale) : null;
   const state = (cls: string, icon: React.ReactNode, text: string) => <span className={`pc-state ${cls}`}>{icon}{text}</span>;
@@ -253,7 +257,7 @@ function Action({ plant: p, entry, hasSensor, now, t, m, locale }: { plant: Toda
       <>
         {state("", <CheckIcon className="size-4" />, t.logged)}
         <h2>{entry.ml === null ? t.logged : fmt(t.done, { ml: num(entry.ml, 0, locale) })}</h2>
-        <p>{entry.state === "queued" ? t.waitingText : kind === "wet" ? t.loggedWet : t.loggedText}</p>
+        <p>{entry.state === "queued" ? t.waitingText : late(entry) ? fmt(t.loggedLater, { date: day(entry.ts, now, locale) }) : kind === "wet" ? t.loggedWet : t.loggedText}</p>
       </>
     );
   if (kind === "water")
@@ -261,7 +265,7 @@ function Action({ plant: p, entry, hasSensor, now, t, m, locale }: { plant: Toda
       <>
         {state("pc-state--now", <DropIcon className="size-4" />, t.labelNow)}
         <h2>{ml ? fmt(t.waterMl, { ml }) : t.waterEven}</h2>
-        <p>{ml ? t.dry : t.dryNoMl}</p>
+        <p>{soak ? t.drySoak : ml ? t.dry : t.dryNoMl}</p>
       </>
     );
   const left = daysLeft(p, now);
@@ -361,7 +365,10 @@ function EditSheet({ name, row, onClose, onChanged }: { name: string; row: Water
   const [pending, start] = useTransition();
   const run = (action: () => Promise<{ ok: true } | { ok: false; error: string }>) =>
     start(async () => {
-      const r = await action();
+      const r = await action().catch((e): { ok: false; error: string } => {
+        if (isRedirect(e)) throw e; // signed out
+        return { ok: false, error: m.water.offlineFailed };
+      });
       if (!r.ok) return setError(r.error);
       onChanged();
       onClose();

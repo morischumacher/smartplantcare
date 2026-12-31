@@ -497,11 +497,11 @@ export function summarize(input: PlantInput): PlantSummary {
   }
 
   // Ran out of the bottom although the soil was dry: it repels water, soaking from below helps.
-  const dryRunoff = current.waterings.some((w) => {
-    if (!w.runoff || now - w.ts > 14 * DAY) return false;
-    const m = measureWatering(current.series, w.ts);
+  // Only the last watering counts: once she was soaked, it is dealt with.
+  const dryRunoff = last !== null && !!last.runoff && now - last.ts <= 14 * DAY && (() => {
+    const m = measureWatering(current.series, last.ts);
     return m !== null && m.before < min;
-  });
+  })();
   if (dryRunoff) {
     hints.push({
       code: "dry_soil_runoff",

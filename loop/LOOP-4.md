@@ -36,7 +36,7 @@ Danach eigene Schleife: Widget und Uhr neu. Bis dahin müssen die heutigen Clien
 - [x] P4 Verlauf seit Oktober oder April und über ein Jahr, mit Fotos und Gießgängen; Textfassung je Woche.
 - [x] P5 Jeder Eintrag lässt sich ändern (Menge, Zeitpunkt, lief raus) und löschen. „War kein Gießen“ fragt nicht wieder und ist zurücknehmbar.
 - [x] P6 Mehrfach-Tipp trägt nichts doppelt ein, nichts rutscht.
-- [x] P7 Alles andere liegt zugeklappt unter „Mehr über sie“; keine Funktion ist verloren.
+- [x] P7 Alles andere liegt zugeklappt unter „Mehr über sie“; keine Funktion ist verloren (bewusst weg: 30-Tage-Ansicht für Temperatur und Licht, ersetzt durch den langen Verlauf der Feuchte).
 - [ ] P8 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
 - [ ] P9 Unabhängige Prüfung ohne offene Blocker. Widget und Uhr bekommen dieselben Felder wie bisher.
 
