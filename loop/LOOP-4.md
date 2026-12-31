@@ -50,7 +50,7 @@ Danach eigene Schleife: Widget und Uhr neu. Bis dahin müssen die heutigen Clien
 - [x] Z6 Mehr: Abreise, Sensoren, Meine Kanne oben, Seltenes darunter, jede Zeile mit ihrem Stand. Sensoren: stumme zuerst.
 - [x] Z7 Kanne freiwillig: ohne Größe überall nur ml, mit Größe zusätzlich Anteile der Kanne auf Heute. Migration nur eine neue, leere Spalte; die App läuft auch, solange die Spalte fehlt.
 - [x] Z8 Alte Adressen leiten um, keine Funktion ist verloren (bewusst weg: Spartipps bei den KI-Kosten).
-- [ ] Z9 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
+- [x] Z9 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
 - [x] Z10 Unabhängige Prüfung ohne offene Blocker. Widget und Uhr bekommen dieselben Felder wie bisher.
 
 ## Grenzen
