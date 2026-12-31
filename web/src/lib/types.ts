@@ -49,6 +49,16 @@ export interface PlantSummary {
   pending_waterings: { ts: string; before: number; peak: number }[];
   hints: Hint[];
   photo_request: { reason: string; message: string } | null;
+  /** how many days one planned watering lasts at the moment; missing from older backends, like diagnosis */
+  fill_lasts_days?: number | null;
+  /** what is most likely wrong, null when nothing is */
+  diagnosis?: Diagnosis | null;
+}
+
+export interface Diagnosis {
+  cause: "wet_cold" | "wet" | "not_arrived" | "repels" | "thirst" | "cold" | "hot" | "dries_fast" | "dark" | "photo";
+  look_again_at: string;
+  photo: { taken_at: string; summary: string; step: string | null } | null;
 }
 
 export interface FloorPlan {

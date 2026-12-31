@@ -7,19 +7,16 @@ import { useLocale, useMessages } from "@/lib/i18n/client";
 import type { Locale } from "@/lib/i18n/locale";
 
 // Verlauf der Messwerte nach Skill momacher-design §5/§6b: Linien im SVG (viewBox 0–100, non-scaling-stroke),
-// jede Beschriftung als HTML – die Schrift bleibt bei jeder Breite gleich. Eine Reihe in Tinte, Zielbereich als
-// Band, Gießen gestrichelt. Jeder Graph hat eine Textfassung (Tabelle je Tag, M16 F6).
+// jede Beschriftung als HTML – die Schrift bleibt bei jeder Breite gleich. Eine Reihe in Tinte. Jeder Graph hat eine Textfassung (Tabelle je Tag, M16 F6).
 
 type Props = {
   data: HourPoint[];
-  target: { min: number; max: number };
-  waterings: { ts: string; amount_ml: number | null }[];
   days: number;
   /** Serverzeit der Daten = rechter Rand des Graphen. */
   now: number;
 };
 
-type Key = "moisture" | "temperature" | "light";
+type Key = "temperature" | "light";
 type Pt = { t: number; v: number };
 
 const DAY = 86_400_000;
@@ -40,10 +37,9 @@ function path(points: Pt[], x: (t: number) => number, y: (v: number) => number):
 }
 
 /** Runde Achsen-Grenzen: drei Marken (unten, Mitte, oben). */
-function scale(key: Key, values: number[], target?: { min: number; max: number }): [number, number] {
+function scale(key: Key, values: number[]): [number, number] {
   const lo = Math.min(...values);
   const hi = Math.max(...values);
-  if (key === "moisture") return [0, Math.max(60, Math.ceil(Math.max(hi, target?.max ?? 0) / 10) * 10)];
   if (key === "temperature") return [Math.floor((lo - 2) / 2) * 2, Math.ceil((hi + 2) / 2) * 2];
   return [0, Math.max(100, Math.ceil(hi / 100) * 100)];
 }
@@ -56,7 +52,7 @@ function useFormat(key: Key) {
   };
 }
 
-const UNIT: Record<Key, string> = { moisture: "%", temperature: "°C", light: "lx" };
+const UNIT: Record<Key, string> = { temperature: "°C", light: "lx" };
 
 function Chart({
   name,
@@ -64,16 +60,12 @@ function Chart({
   data,
   domain,
   days,
-  target,
-  waterings = [],
 }: {
   name: string;
   k: Key;
   data: HourPoint[];
   domain: [number, number];
   days: number;
-  target?: { min: number; max: number };
-  waterings?: { ts: string; amount_ml: number | null }[];
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -82,7 +74,7 @@ function Chart({
     .filter((p) => p[k] !== null)
     .map((p) => ({ t: new Date(p.hour).getTime(), v: p[k] as number }))
     .filter((p) => p.t >= domain[0] && p.t <= domain[1]);
-  const [lo, hi] = scale(k, points.length ? points.map((p) => p.v) : [0], target);
+  const [lo, hi] = scale(k, points.length ? points.map((p) => p.v) : [0]);
   const x = (t: number) => ((t - domain[0]) / (domain[1] - domain[0])) * 100;
   const y = (v: number) => 100 - ((v - lo) / (hi - lo || 1)) * 100;
   const last = points.at(-1);
@@ -96,7 +88,7 @@ function Chart({
   const rows = dayRanges(points, domain[0], domain[1]);
 
   return (
-    <figure className="m-chart pc-target">
+    <figure className="m-chart">
       <figcaption className="m-label">
         <span>
           {name} ({UNIT[k]})
@@ -119,18 +111,9 @@ function Chart({
           </span>
         ))}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          {target && (
-            <rect className="m-chart__zone" x="0" width="100" y={y(Math.min(hi, target.max))} height={Math.max(0, y(target.min) - y(Math.min(hi, target.max)))} />
-          )}
           {ticks.map((v) => (
             <line key={v} className="m-chart__grid" x1="0" x2="100" y1={y(v)} y2={y(v)} strokeWidth="1" />
           ))}
-          {waterings
-            .map((w) => x(new Date(w.ts).getTime()))
-            .filter((wx) => wx >= 0 && wx <= 100)
-            .map((wx, i) => (
-              <line key={i} className="m-chart__compare" x1={wx} x2={wx} y1="0" y2="100" strokeWidth="1" strokeDasharray="3 3" />
-            ))}
           {points.length > 0 && <path className="m-chart__line" d={path(points, x, y)} strokeWidth="2" />}
         </svg>
         {last && (
@@ -144,26 +127,6 @@ function Chart({
         ))}
         </div>
       </div>
-      {k === "moisture" && (
-        <p className="m-legend">
-          <span>
-            <span className="m-legend__key pc-key-line" aria-hidden="true" />
-            {m.charts.moistureShort}
-          </span>
-          {target && (
-            <span>
-              <span className="m-legend__key pc-key-zone" aria-hidden="true" />
-              {m.charts.target} {target.min}–{target.max} %
-            </span>
-          )}
-          {waterings.length > 0 && (
-            <span>
-              <span className="m-legend__key pc-key-dash" aria-hidden="true" />
-              {m.charts.watered}
-            </span>
-          )}
-        </p>
-      )}
       <table className="m-sr">
         <caption>{name}</caption>
         <thead>
@@ -191,17 +154,15 @@ function Chart({
   );
 }
 
-export function SensorCharts({ data, target, waterings, days, now }: Props) {
+/** Temperature and light of the last days. The moisture has its own strip (strip.tsx). */
+export function SensorCharts({ data, days, now }: Props) {
   const m = useMessages();
   if (data.length === 0) return <p className="m-empty">{m.charts.empty}</p>;
   const domain: [number, number] = [now - days * DAY, now];
   return (
-    <div className="flex flex-col gap-10">
-      <Chart name={m.charts.moisture} k="moisture" data={data} domain={domain} days={days} target={target} waterings={waterings} />
-      <div className="grid gap-10 sm:grid-cols-2">
-        <Chart name={m.charts.temperature} k="temperature" data={data} domain={domain} days={days} />
-        <Chart name={m.charts.light} k="light" data={data} domain={domain} days={days} />
-      </div>
+    <div className="grid gap-8">
+      <Chart name={m.charts.temperature} k="temperature" data={data} domain={domain} days={days} />
+      <Chart name={m.charts.light} k="light" data={data} domain={domain} days={days} />
     </div>
   );
 }

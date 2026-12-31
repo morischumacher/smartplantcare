@@ -8,16 +8,37 @@ import { fmt } from "@/lib/i18n/locale";
 const QUICK = [100, 250, 500, 1000];
 const MAX_ML = 10_000;
 
+/** ISO → value of a datetime-local field, in the time of this device. */
+const localInput = (iso: string) => {
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+
 /** Bottom sheet to pick an amount. A native modal dialog: focus stays inside, Escape closes it. */
-export function AmountSheet({ name, planned, onSave, onClose }: { name: string; planned: number | null; onSave: (ml: number, runoff: boolean) => void; onClose: () => void }) {
+export function AmountSheet({ name, planned, time, ran = false, title, saveLabel, onSave, onClose, children }: {
+  name: string;
+  planned: number | null;
+  /** offers another time: "" = now, else the time of the entry (ISO). Left out: the time is fixed. */
+  time?: string;
+  ran?: boolean;
+  title?: string;
+  saveLabel?: string;
+  /** ts only when another time was picked; ml 0 = amount left empty (only with saveLabel) */
+  onSave: (ml: number, runoff: boolean, ts?: string) => void;
+  onClose: () => void;
+  children?: React.ReactNode;
+}) {
   const m = useMessages();
   const t = m.today;
   const locale = useLocale();
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(planned ? String(planned) : "");
-  const [runoff, setRunoff] = useState(false);
+  const [runoff, setRunoff] = useState(ran);
+  const initial = time ? localInput(time) : "";
+  const [when, setWhen] = useState(initial);
   const ml = Math.min(MAX_ML, Number(text) || 0);
   const step = (by: number) => setText(String(Math.max(10, Math.min(MAX_ML, ml + by * (ml + (by < 0 ? -1 : 0) >= 150 ? 50 : 10)))));
+  const [openMax] = useState(() => localInput(new Date().toISOString()));
   const openedAt = useRef(0);
   useEffect(() => {
     openedAt.current = performance.now();
@@ -46,12 +67,12 @@ export function AmountSheet({ name, planned, onSave, onClose }: { name: string; 
         className="pc-sheet__body"
         onSubmit={(e) => {
           e.preventDefault();
-          if (ml > 0) onSave(ml, runoff);
+          if (ml > 0 || saveLabel) onSave(ml, runoff, when && when !== initial ? new Date(when).toISOString() : undefined);
         }}
       >
         <div>
           <p className="m-label">{name}</p>
-          <h2 id="sheet-title" className="h2">{t.sheetTitle}</h2>
+          <h2 id="sheet-title" className="h2">{title ?? t.sheetTitle}</h2>
         </div>
         <div className="pc-stepper">
           <button type="button" className="btn-ghost" aria-label={t.less} onClick={() => step(-1)}>−</button>
@@ -71,7 +92,7 @@ export function AmountSheet({ name, planned, onSave, onClose }: { name: string; 
         <div className="flex flex-wrap gap-2">
           {[...new Set([...(planned ? [planned] : []), ...QUICK])].map((v) => (
             <button key={v} type="button" className="pc-chip" aria-pressed={ml === v} onClick={() => setText(String(v))}>
-              {num(v, 0, locale)} ml{v === planned && ` · ${t.planned}`}
+              {num(v, 0, locale)} ml{v === planned && !saveLabel && ` · ${t.planned}`}
             </button>
           ))}
         </div>
@@ -79,7 +100,14 @@ export function AmountSheet({ name, planned, onSave, onClose }: { name: string; 
           <input type="checkbox" className="size-6 shrink-0 accent-ink" checked={runoff} onChange={(e) => setRunoff(e.target.checked)} />
           <span>{m.water.runoff}</span>
         </label>
-        <button className="btn pc-main-btn" disabled={ml === 0}>{fmt(t.save, { ml: num(ml, 0, locale) })}</button>
+        {time !== undefined && (
+          <details open={time !== ""}>
+            <summary className="pc-quiet">{m.water.otherTime}</summary>
+            <input type="datetime-local" className="input" aria-label={m.water.otherTime} max={openMax} value={when} onChange={(e) => setWhen(e.target.value)} />
+          </details>
+        )}
+        <button className="btn pc-main-btn" disabled={ml === 0 && !saveLabel}>{saveLabel ?? fmt(t.save, { ml: num(ml, 0, locale) })}</button>
+        {children}
         <button type="button" className="btn-ghost" onClick={() => ref.current?.close()}>{t.close}</button>
       </form>
     </dialog>

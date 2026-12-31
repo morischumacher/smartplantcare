@@ -80,6 +80,8 @@ export async function logWatering(input: {
     return { ok: false, error: (await getMessages()).act.amount };
   }
   const ts = input.ts ? new Date(input.ts) : new Date();
+  // tolerant: a phone's clock may run ahead a little
+  if (!(ts.getTime() <= Date.now() + 600_000)) return { ok: false, error: (await getMessages()).act.future };
   try {
     const supabase = await createClient();
     let known = false;
@@ -107,11 +109,45 @@ export async function logWatering(input: {
   return { ok: true, message: input.amountMl === null ? (await getMessages()).act.wateredLogged : fmt((await getMessages()).act.mlLogged, { ml: Math.round(input.amountMl) }) };
 }
 
-/** Marks a logged watering as "ran out of the bottom" (or not), also afterwards. */
-export async function setWateringRunoff(id: string, runoff: boolean): Promise<ActionResult> {
+/** Corrects a logged watering: amount, runoff and, when given, its time. */
+export async function updateWatering(input: { id: string; amountMl: number | null; runoff: boolean; ts?: string }): Promise<ActionResult> {
+  await requireUser();
+  const M = await getMessages();
+  if (input.amountMl !== null && (!Number.isFinite(input.amountMl) || input.amountMl <= 0 || input.amountMl > 20000)) return { ok: false, error: M.act.amount };
+  const ts = input.ts ? new Date(input.ts) : null;
+  if (ts && !(ts.getTime() <= Date.now() + 60_000)) return { ok: false, error: M.act.future };
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("waterings")
+      .update({
+        amount_ml: input.amountMl === null ? null : Math.round(input.amountMl),
+        runoff: input.runoff,
+        ...(ts && { ts: ts.toISOString(), during_vacation: await duringVacation(ts) }),
+      })
+      .eq("id", input.id);
+    if (error) throw error;
+  } catch (e) {
+    return fail(e);
+  }
+  refresh();
+  return { ok: true, message: M.act.saved };
+}
+
+/** "That was no watering": remembers the rejected rise, so the app stops asking about it. */
+export async function dismissWatering(input: { plantId: string; ts: string }): Promise<ActionResult> {
   await requireUser();
   const supabase = await createClient();
-  const { error } = await supabase.from("waterings").update({ runoff }).eq("id", id);
+  const { error } = await supabase.from("dismissed_waterings").upsert({ plant_id: input.plantId, ts: input.ts });
+  if (error) return fail(error);
+  refresh();
+  return { ok: true };
+}
+
+export async function undismissWatering(input: { plantId: string; ts: string }): Promise<ActionResult> {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.from("dismissed_waterings").delete().eq("plant_id", input.plantId).eq("ts", input.ts);
   if (error) return fail(error);
   refresh();
   return { ok: true };
@@ -190,15 +226,21 @@ export async function savePlant(_prev: ActionResult | null, fd: FormData): Promi
     }
     // photo used to identify the species becomes the first diary photo
     if (photoPath) await supabase.from("plant_photos").insert({ plant_id: plantId, storage_path: photoPath, reason: "manual" });
-    const { error: delError } = await supabase.from("plant_sensors").delete().eq("plant_id", plantId!);
-    if (delError) throw delError;
-    if (sensorIds.length > 0) {
+    // only the links that really change: each change is written into the plant's history
+    const { data: links, error: linksError } = await supabase.from("plant_sensors").select("plant_id, sensor_id");
+    if (linksError) throw linksError;
+    const mine = links.filter((l) => l.plant_id === plantId).map((l) => l.sensor_id as string);
+    const gone = mine.filter((s) => !sensorIds.includes(s));
+    const added = sensorIds.filter((s) => !mine.includes(s));
+    if (gone.length > 0) {
+      const { error } = await supabase.from("plant_sensors").delete().eq("plant_id", plantId!).in("sensor_id", gone);
+      if (error) throw error;
+    }
+    if (added.length > 0) {
       // a sensor sits in one pot: assigning it here takes it away from any other plant
-      const { error: moveError } = await supabase.from("plant_sensors").delete().in("sensor_id", sensorIds);
+      const { error: moveError } = await supabase.from("plant_sensors").delete().in("sensor_id", added);
       if (moveError) throw moveError;
-      const { error: linkError } = await supabase
-        .from("plant_sensors")
-        .insert(sensorIds.map((sensor_id) => ({ plant_id: plantId, sensor_id })));
+      const { error: linkError } = await supabase.from("plant_sensors").insert(added.map((sensor_id) => ({ plant_id: plantId, sensor_id })));
       if (linkError) throw linkError;
     }
   } catch (e) {

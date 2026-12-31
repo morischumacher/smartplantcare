@@ -95,3 +95,9 @@ export const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 export function weekday(t: number, locale: Locale, date = false): string {
   return new Date(t).toLocaleDateString(TAG[locale], date ? { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Vienna" } : { weekday: "long", timeZone: "Europe/Vienna" });
 }
+
+/** "18. Dez.", with the year only when it is not the current one. */
+export function day(iso: string, now: number, locale: Locale): string {
+  const year = (t: string | number) => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" }).slice(0, 4);
+  return year(iso) === year(now) ? new Date(iso).toLocaleDateString(TAG[locale], { day: "numeric", month: "short", timeZone: "Europe/Vienna" }) : date(iso, locale);
+}
