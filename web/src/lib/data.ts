@@ -79,6 +79,30 @@ export async function getPhotos(plantId: string): Promise<Photo[]> {
   }));
 }
 
+/** One picture per plant: the newest own photo, else the picture of its species. */
+export async function getPictures(plantIds: string[]): Promise<Record<string, string>> {
+  if (plantIds.length === 0) return {};
+  const supabase = await createClient();
+  const [photos, plants] = await Promise.all([
+    supabase.from("plant_photos").select("plant_id, storage_path").in("plant_id", plantIds).order("taken_at", { ascending: false }).limit(500),
+    supabase.from("plants").select("id, species_id").in("id", plantIds),
+  ]);
+  const newest = new Map<string, string>();
+  for (const p of photos.data ?? []) if (!newest.has(p.plant_id)) newest.set(p.plant_id, p.storage_path);
+  const missing = (plants.data ?? []).filter((p) => !newest.has(p.id) && p.species_id);
+  const [urls, species] = await Promise.all([
+    signedUrls([...newest.values()]),
+    missing.length > 0 ? supabase.from("species").select("id, image_url").in("id", missing.map((p) => p.species_id)) : null,
+  ]);
+  const out: Record<string, string> = {};
+  for (const [id, path] of newest) if (urls.has(path)) out[id] = urls.get(path)!;
+  for (const p of missing) {
+    const url = species?.data?.find((x) => x.id === p.species_id)?.image_url;
+    if (url) out[p.id] = url;
+  }
+  return out;
+}
+
 export async function signedUrls(paths: string[]): Promise<Map<string, string>> {
   if (paths.length === 0) return new Map();
   const supabase = await createClient();

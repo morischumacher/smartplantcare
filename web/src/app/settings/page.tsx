@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions";
-import { ArchiveIcon, BellIcon, DropIcon, DoorIcon, SensorIcon, SparkIcon, SuitcaseIcon } from "@/components/icons";
+import { ArchiveIcon, BellIcon, BookIcon, DropIcon, DoorIcon, SensorIcon, SparkIcon, SuitcaseIcon } from "@/components/icons";
 import { SettingsRow } from "@/components/settings-ui";
 import { Loader } from "@/components/loader";
 import { summarize, usd } from "@/lib/ai-cost";
@@ -9,6 +9,7 @@ import { getAiUsage, getArchivedPlants, getCareSettings, getNotifySettings, getR
 import { date } from "@/lib/format";
 import { silentSensors } from "@/lib/sensors";
 import { PageTransition } from "@/components/page-transition";
+import { LanguageSwitch } from "@/components/nav";
 import { PasskeySetup } from "@/components/passkey";
 import { fmt } from "@/lib/i18n/locale";
 import { getLocale, getMessages } from "@/lib/i18n/server";
@@ -27,6 +28,10 @@ export default async function SettingsPage() {
           <Menu />
         </Suspense>
         <PasskeySetup />
+        <p className="flex items-center gap-3">
+          <span className="text-ink-2">{m.nav.language}</span>
+          <LanguageSwitch full />
+        </p>
         <form action={signOut} className="m-wide-hide">
           <button className="btn-ghost w-full">{m.nav.signOut}</button>
         </form>
@@ -100,6 +105,7 @@ async function Menu() {
           title={t.vacation}
           detail={v ? `${v.starts_on <= today ? t.running : t.planned}: ${date(v.starts_on, locale)} – ${date(v.ends_on, locale)}` : t.nothingPlanned}
         />
+        <SettingsRow href="/species" icon={<BookIcon className="size-5" />} title={M.pages.species} detail={t.speciesDetail} />
         <SettingsRow
           href="/settings/ai"
           icon={<SparkIcon className="size-5" />}

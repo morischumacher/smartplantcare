@@ -632,3 +632,415 @@ a.m-btn,
 .pc-table .m-num {
   white-space: nowrap;
 }
+
+/* ---------- Bereiche unten am Telefon (components/nav.tsx) ---------- */
+:root {
+  --pc-tabs: 4rem;
+  --pc-dock: 5.25rem;
+}
+@media not all and (min-width: 64rem) {
+  .pc-tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    background: var(--m-paper);
+    border-top: var(--m-hair) solid var(--m-rule);
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pc-tabs a {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--m-s1);
+    height: var(--pc-tabs);
+    padding: 0;
+    font: var(--m-t-small);
+    border-bottom: 0;
+    border-top: var(--m-line) solid transparent;
+  }
+  .pc-tabs a[aria-current="page"] {
+    border-top-color: var(--m-orange);
+  }
+  .pc-main {
+    padding-bottom: calc(var(--pc-tabs) + var(--m-s5) + env(safe-area-inset-bottom));
+  }
+  .pc-main:has(.pc-dock) {
+    /* + --m-target: nach dem Eintragen steht „Rückgängig“ als zweite Zeile darin */
+    padding-bottom: calc(var(--pc-tabs) + var(--pc-dock) + var(--m-target) + var(--m-s5) + env(safe-area-inset-bottom));
+  }
+  /* mit der Tastatur Erreichtes liegt nie hinter der Leiste */
+  html {
+    scroll-padding-bottom: calc(var(--pc-tabs) + var(--m-s3));
+  }
+  html:has(.pc-dock) {
+    scroll-padding-bottom: calc(var(--pc-tabs) + var(--pc-dock) + var(--m-target) + var(--m-s3));
+  }
+}
+@media (min-width: 64rem) {
+  .pc-tabs a {
+    gap: var(--m-s3);
+  }
+}
+
+/* ---------- Heute (components/today.tsx) ---------- */
+.pc-asof {
+  text-transform: none;
+  min-height: 1.3em;
+}
+.pc-say {
+  padding: var(--m-s2) 0 var(--m-s5);
+}
+.pc-say h1 {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  min-height: 2lh; /* zwei Zeilen: wechselt der Satz nach einem Tipp, rutscht die Liste nicht */
+  text-wrap: balance;
+}
+.pc-say p {
+  color: var(--m-ink-2);
+  margin-top: var(--m-s2);
+  min-height: 2lh;
+}
+.pc-block {
+  margin-top: var(--m-s6);
+}
+.pc-block > h2 {
+  font: var(--m-t-head);
+  padding-bottom: var(--m-s2);
+  border-bottom: var(--m-hair) solid var(--m-rule-strong);
+}
+.pc-note {
+  font: var(--m-t-small);
+  color: var(--m-ink-2);
+  padding: var(--m-s3) 0;
+}
+.pc-note.m-field__error {
+  color: var(--m-danger);
+}
+.pc-pic {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 4.5rem;
+  background: var(--m-band);
+  color: var(--pc-leaf);
+  overflow: hidden;
+}
+.pc-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pc-warn,
+.pc-row {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  gap: clamp(var(--m-s2), 4vw, var(--m-s4));
+  align-items: center;
+  padding: var(--m-s3) 0;
+}
+.pc-warn {
+  color: var(--m-ink);
+  text-decoration: none;
+  border: solid var(--m-rule-strong);
+  border-width: var(--m-line) 0;
+}
+.pc-warn + .pc-warn {
+  border-top: 0;
+}
+.pc-row {
+  border-bottom: var(--m-hair) solid var(--m-rule);
+}
+.pc-row a,
+.pc-next-day {
+  color: var(--m-ink);
+  text-decoration: none;
+}
+.pc-row a {
+  display: block;
+}
+.pc-row--soon {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pc-row__name {
+  display: block;
+  font: var(--m-t-head);
+}
+.pc-row__text {
+  display: block;
+  font: var(--m-t-small);
+  color: var(--m-ink-2);
+}
+.pc-row__under {
+  display: flex;
+  align-items: flex-start; /* Text direkt unter dem Namen; die Höhe ist die des Knopfs, der hier erscheint */
+  min-height: var(--m-target);
+}
+.pc-state {
+  display: flex;
+  align-items: center;
+  gap: var(--m-s1);
+  min-height: var(--m-s5); /* mit und ohne Zeichen gleich hoch */
+  font: var(--m-t-label);
+  letter-spacing: var(--m-track-label);
+  text-transform: uppercase;
+  color: var(--m-ink-2);
+}
+.pc-state--now {
+  color: var(--m-orange-text);
+}
+.pc-state--no {
+  color: var(--m-danger);
+}
+.pc-quiet {
+  min-height: var(--m-target);
+  font: var(--m-t-callout);
+  color: var(--m-ink);
+  text-decoration: underline;
+  text-underline-offset: var(--m-s1);
+}
+.pc-quiet:disabled {
+  color: var(--m-ink-2);
+}
+.pc-give {
+  display: flex;
+  align-items: center;
+  gap: min(2vw, var(--m-s2));
+}
+.pc-ml {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 3.5rem;
+  min-width: 4.75rem;
+  font: var(--m-t-head);
+  white-space: nowrap;
+}
+.pc-ml--change {
+  text-decoration: underline;
+  text-decoration-color: var(--m-control);
+  text-decoration-thickness: var(--m-hair);
+  text-underline-offset: var(--m-s1);
+}
+.pc-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--m-control);
+  background: var(--m-surface);
+  border: var(--m-line) solid var(--m-ink);
+  border-radius: var(--m-r-control);
+}
+.pc-tick[aria-disabled="true"] {
+  background: var(--m-ink);
+  color: var(--m-paper);
+  cursor: default;
+}
+.pc-main-btn {
+  width: 100%;
+  min-height: 3.5rem;
+  font: var(--m-t-body);
+  font-weight: 600;
+}
+/* der eine Hauptknopf klebt über den Bereichen */
+.pc-dock {
+  position: fixed;
+  inset: auto 0 calc(var(--pc-tabs) + env(safe-area-inset-bottom));
+  z-index: 19;
+  min-height: var(--pc-dock);
+  padding: var(--m-s3) var(--m-gutter);
+  background: var(--m-paper);
+  border-top: var(--m-hair) solid var(--m-rule);
+}
+.pc-dock > * {
+  max-width: var(--m-max);
+  margin-inline: auto;
+}
+.pc-dock > .pc-quiet {
+  display: block;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.pc-dock__done {
+  display: flex;
+  align-items: center;
+  gap: var(--m-s2);
+  outline: none;
+  min-height: 3.5rem;
+  font: var(--m-t-callout);
+  font-weight: 600;
+}
+.pc-look {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: var(--m-s4);
+  padding: var(--m-s4) 0;
+  border-bottom: var(--m-hair) solid var(--m-rule);
+  font: var(--m-t-callout);
+}
+.pc-look > :only-child {
+  grid-column: 1 / -1;
+}
+.pc-look p {
+  color: var(--m-ink-2);
+}
+.pc-look__name {
+  display: flex;
+  align-items: center;
+  gap: var(--m-s2);
+  min-height: var(--m-target);
+  font: var(--m-t-head);
+  color: var(--m-ink);
+  text-decoration: none;
+}
+.pc-look__name::after {
+  content: "›";
+}
+.pc-answers {
+  display: grid;
+  margin-top: var(--m-s3);
+}
+.pc-answers > div {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: var(--m-s2) var(--m-s3);
+}
+.pc-answers [role="status"] {
+  display: flex;
+  align-items: center;
+  min-height: var(--m-target);
+}
+.pc-next-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-s4);
+  padding: var(--m-s3) 0;
+  border-bottom: var(--m-hair) solid var(--m-rule);
+}
+/* Reichweite je Pflanze, wie eine Tankuhr: links heute, der Balken reicht bis 28 Tage */
+.pc-gauge a {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--m-s3);
+  min-height: var(--m-target);
+  color: var(--m-ink);
+  text-decoration: none;
+  font: var(--m-t-callout);
+  border-bottom: var(--m-hair) solid var(--m-rule);
+}
+.pc-gauge__name {
+  overflow-wrap: anywhere;
+  padding: var(--m-s1) 0;
+}
+.pc-gauge__bar {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  border-left: var(--m-line) solid var(--m-orange);
+  font: var(--m-t-small);
+  color: var(--m-ink-2);
+}
+.pc-gauge__bar i {
+  flex: none;
+  height: var(--m-line);
+  background: var(--m-ink);
+  position: relative;
+}
+.pc-gauge__bar i::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: var(--m-dot);
+  height: var(--m-dot);
+  translate: 0 -50%;
+  background: var(--m-ink);
+}
+.pc-gauge__bar span {
+  padding-left: var(--m-s2);
+}
+@media (min-width: 64rem) {
+  .pc-say p {
+    min-height: 1lh;
+  }
+  .pc-two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 var(--m-s8);
+    align-items: start;
+  }
+  .pc-two > :last-child > .pc-block:first-child {
+    margin-top: 0;
+  }
+  .pc-dock {
+    position: sticky;
+    bottom: 0;
+    padding-inline: 0;
+    border-top: 0;
+  }
+}
+
+/* wenig Höhe (Querformat, sehr große Schrift): nichts klebt über dem Inhalt */
+@media not all and (min-height: 32rem) {
+  .pc-dock {
+    position: static;
+    padding-inline: 0;
+  }
+}
+
+/* Menge wählen: Blatt von unten, am Laptop in der Mitte (components/amount-sheet.tsx) */
+.pc-sheet {
+  width: min(100%, 32rem);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  background: var(--m-paper);
+  color: var(--m-ink);
+}
+.pc-sheet::backdrop {
+  background: var(--pc-scrim);
+  opacity: 0.45;
+}
+.pc-sheet__body {
+  display: grid;
+  gap: var(--m-s4);
+  padding: var(--m-s5) var(--m-gutter) calc(var(--m-s5) + env(safe-area-inset-bottom));
+}
+.pc-stepper {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) 4rem;
+  gap: var(--m-s3);
+  align-items: stretch;
+}
+.pc-stepper .btn-ghost {
+  padding: 0;
+  font: var(--m-t-title);
+}
+.pc-stepper__value {
+  display: flex;
+  align-items: center;
+  gap: var(--m-s2);
+}
+.pc-stepper__value .input {
+  font: var(--m-t-title);
+  min-height: 4rem;
+  text-align: right;
+}
+@media (min-width: 64rem) {
+  .pc-sheet {
+    margin: auto;
+  }
+}

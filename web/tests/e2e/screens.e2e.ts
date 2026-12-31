@@ -6,12 +6,13 @@ import { readFileSync } from "node:fs";
 const ids = JSON.parse(readFileSync("tests/e2e/.auth/ids.json", "utf8")) as { plant: string; room: string; species: string | null };
 
 const PAGES: [string, string][] = [
-  ["uebersicht", "/"],
+  ["heute", "/"],
+  ["zuhause", "/rooms"],
   ["pflanze", `/plants/${ids.plant}`],
   ["pflanze-bearbeiten", `/plants/${ids.plant}/settings`],
   ["neue-pflanze", "/plants/new"],
   ["raum", `/rooms/${ids.room}`],
-  ["einstellungen", "/settings"],
+  ["mehr", "/settings"],
   ["ki-kosten", "/settings/ai"],
   ["archiv", "/settings/archive"],
   ["benachrichtigungen", "/settings/notifications"],

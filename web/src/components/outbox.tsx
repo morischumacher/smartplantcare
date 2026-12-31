@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { logWatering, undoWatering, type ActionResult } from "@/app/actions";
 import { useMessages } from "@/lib/i18n/client";
 import { fmt } from "@/lib/i18n/locale";
-import { flushOutbox, OUTBOX_EVENT, type OutboxEntry, putInOutbox, readOutbox, removeFromOutbox, sendEntry, SENT_EVENT } from "@/lib/outbox";
+import type { Messages } from "@/lib/i18n/messages";
+import { DROPPED_EVENT, flushOutbox, OUTBOX_EVENT, type OutboxEntry, putInOutbox, readOutbox, removeFromOutbox, sendEntry, sendStored, SENT_EVENT } from "@/lib/outbox";
 
 type SaveResult = ActionResult & { queued?: boolean; ts: string };
 
@@ -31,32 +32,50 @@ function flush() {
 /** Next signals "go to the login page" by throwing; that one must reach Next. */
 const isRedirect = (e: unknown) => String((e as { digest?: unknown } | null)?.digest ?? "").startsWith("NEXT_REDIRECT");
 
+type Input = Omit<OutboxEntry, "ts"> & { ts?: string };
+
 /** Logs a watering: written down on this device first, then sent. If that fails it waits and is sent later. */
 export function useSaveWatering() {
-  const m = useMessages();
-  return async (input: Omit<OutboxEntry, "ts"> & { ts?: string }): Promise<SaveResult> => {
-    const entry = { ...input, ts: input.ts ?? new Date().toISOString() };
-    let kept = true;
-    try {
-      putInOutbox(localStorage, entry);
-    } catch {
-      kept = false; // storage full or blocked: then only the direct way is left
-    }
-    try {
-      const r = await exclusive(() => sendEntry(localStorage, entry, SERVER));
-      if (r?.ok) return { ...(r as ActionResult), ts: entry.ts };
-      // refused: the form shows why, so nothing has to wait
-      if (r) {
-        if (kept) removeFromOutbox(localStorage, entry);
-        return { ...r, ts: entry.ts };
-      }
-    } catch (e) {
-      if (isRedirect(e)) throw e;
-      if (!kept) return { ok: false, error: m.water.offlineFailed, ts: entry.ts };
-    }
-    changed();
-    return { ok: true, message: m.water.queued, queued: true, ts: entry.ts };
+  const saveAll = useSaveWaterings();
+  return async (input: Input): Promise<SaveResult> => {
+    let result: SaveResult | undefined;
+    await saveAll([input], (_, r) => (result = r));
+    return result!;
   };
+}
+
+/** Several at once: all are written down before the first is sent, so closing the app loses none. */
+export function useSaveWaterings() {
+  const m = useMessages();
+  return async (inputs: Input[], onResult: (i: number, r: SaveResult) => void) => {
+    const entries = inputs.map((x) => ({ ...x, ts: x.ts ?? new Date().toISOString() }));
+    const kept = entries.map((entry) => {
+      try {
+        putInOutbox(localStorage, entry);
+        return true;
+      } catch {
+        return false; // storage full or blocked: then only the direct way is left
+      }
+    });
+    for (const [i, entry] of entries.entries()) onResult(i, await deliver(entry, kept[i], m));
+  };
+}
+
+async function deliver(entry: OutboxEntry, kept: boolean, m: Messages): Promise<SaveResult> {
+  try {
+    const r = await exclusive(() => (kept ? sendStored(localStorage, entry, SERVER) : sendEntry(localStorage, entry, SERVER)));
+    if (r?.ok) return { ...(r as ActionResult), ts: entry.ts };
+    // refused: the form shows why, so nothing has to wait
+    if (r) {
+      if (kept) removeFromOutbox(localStorage, entry);
+      return { ...r, ts: entry.ts };
+    }
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    if (!kept) return { ok: false, error: m.water.offlineFailed, ts: entry.ts };
+  }
+  changed();
+  return { ok: true, message: m.water.queued, queued: true, ts: entry.ts };
 }
 
 /** Takes a watering back, whether it still waits, is on its way or has arrived. Works offline too. */
@@ -106,7 +125,10 @@ function Waiting() {
           type="button"
           className="btn-ghost"
           onClick={() => {
-            for (const e of refused) removeFromOutbox(localStorage, e);
+            for (const e of refused) {
+              removeFromOutbox(localStorage, e);
+              window.dispatchEvent(new CustomEvent(DROPPED_EVENT, { detail: { plantId: e.plantId, ts: e.ts } }));
+            }
             changed();
           }}
         >

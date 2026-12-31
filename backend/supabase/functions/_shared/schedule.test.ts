@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyRoutine, planPlant, sameDay, wateringDays } from "./schedule.ts";
+import { applyRoutine, planPlant, sameDay, wateringDays, pourable } from "./schedule.ts";
 
 const DAY = 86_400_000;
 // Monday 2026-11-23, 09:00 Berlin
@@ -91,4 +91,9 @@ test("watered on the watering day, does not last a week: no 'water in between' b
     applyRoutine({ ...onSunday, moisture, resting, next_watering_at: now + ((moisture - 15) / 5) * DAY }, wateringDays([SUN], now), now);
   assert.ok(!r(sunday, 44, true).hints.some((h) => h.code === "extra_watering"));
   assert.ok(r(sunday + 4 * DAY, 22, false).hints.some((h) => h.code === "extra_watering"));
+});
+
+test("amounts are measurable: 50 ml steps, small pots 10 ml", () => {
+  assert.deepEqual([230, 740, 1110, 150, 149, 63, 4, null].map((x) => pourable(x)), [250, 750, 1100, 150, 150, 60, 10, null]);
+  assert.deepEqual([pourable(180, 180), pourable(180, 400), pourable(18, 18)], [150, 200, 10], "the limit stays a limit");
 });

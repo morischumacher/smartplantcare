@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flushOutbox, putInOutbox, readOutbox, removeFromOutbox, sendEntry } from "./outbox.ts";
+import { flushOutbox, putInOutbox, readOutbox, removeFromOutbox, sendEntry, sendStored } from "./outbox.ts";
 
 const store = () => {
   const m = new Map<string, string>();
@@ -61,4 +61,18 @@ test("lehnt der Server ab, bleibt der Eintrag mit Grund und blockiert die andere
 
 test("kaputter Speicher wirft nicht", () => {
   assert.deepEqual(readOutbox({ getItem: () => "{kaputt", setItem() {} }), []);
+});
+
+test("zurückgenommen, bevor er dran war: wird nicht mehr gesendet", async () => {
+  const s = store();
+  const srv = server();
+  let logs = 0;
+  const count = { ...srv, log: async (e: { plantId: string }) => (logs++, srv.log(e)) };
+  putInOutbox(s, a);
+  putInOutbox(s, b);
+  await sendStored(s, a, count);
+  putInOutbox(s, { ...b, undo: true });
+  await sendStored(s, b, count);
+  await sendStored(s, b, count); // schon erledigt: nichts zu tun
+  assert.deepEqual([[...srv.db], logs, readOutbox(s)], [["a"], 1, []]);
 });

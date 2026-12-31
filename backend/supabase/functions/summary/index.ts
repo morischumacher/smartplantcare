@@ -17,7 +17,7 @@ import { compactSummary } from "../_shared/compact.ts";
 import { plantDetail, roomDetail } from "../_shared/detail.ts";
 import { plantProblem } from "../_shared/problem.ts";
 import { lightHint, seasonTargets, winterNote } from "../_shared/season.ts";
-import { applyRoutine, wateringDays } from "../_shared/schedule.ts";
+import { applyRoutine, wateringDays, pourable } from "../_shared/schedule.ts";
 import { type HourPoint, type PlantInput, type PlantSummary, type Pot, type PotPeriod, fillTarget, potVolumeL, summarize } from "../_shared/watering.ts";
 import { logError } from "../_shared/log.ts";
 import { secretKey } from "../_shared/keys.ts";
@@ -182,7 +182,7 @@ async function buildSummary(now: number, history: History = new Map()) {
     }, days, now);
     s.status = routine.status as PlantSummary["status"];
     s.next_watering_at = routine.next_watering_at;
-    s.recommended_ml = routine.recommended_ml;
+    s.recommended_ml = pourable(routine.recommended_ml, s.learning.max_ml);
     s.hints = routine.hints;
     const dark = lightHint(lightPeak, season);
     if (dark) s.hints.push(dark);
@@ -232,7 +232,7 @@ async function buildSummary(now: number, history: History = new Map()) {
       },
       winter_note: winterNote(season.winter),
       // on a watering day ("day") or in between ("extra"), null without routine or data
-      routine: routine.routine ? { kind: routine.routine.kind, at: iso(routine.routine.at), ml: routine.routine.ml, too_fast: routine.routine.too_fast } : null,
+      routine: routine.routine ? { kind: routine.routine.kind, at: iso(routine.routine.at), ml: pourable(routine.routine.ml, s.learning.max_ml), too_fast: routine.routine.too_fast } : null,
       status: s.status,
       // what is wrong although `status` is not "water": "too_wet" or "silent" (sensor), else null
       problem: plantProblem({ moisture: s.moisture, last_reading_at: lastReading, hints: s.hints }, now),

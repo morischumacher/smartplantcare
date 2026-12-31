@@ -90,3 +90,8 @@ export type PhotoReasonKey = keyof (typeof MESSAGES)["de"]["photoReason"];
 
 /** Route ids are UUIDs; anything else would make the database query fail instead of showing "not found". */
 export const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
+/** "Donnerstag", with `date` "Sa., 26. Dez." – calendar day in Vienna. */
+export function weekday(t: number, locale: Locale, date = false): string {
+  return new Date(t).toLocaleDateString(TAG[locale], date ? { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/Vienna" } : { weekday: "long", timeZone: "Europe/Vienna" });
+}

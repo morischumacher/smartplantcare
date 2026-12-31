@@ -23,7 +23,7 @@ export async function SettingsHeader({ title, children }: { title: string; child
   return (
     <div className="space-y-2">
       <p className="hidden text-sm text-ink-2 sm:block">
-        <Link href="/settings" transitionTypes={NAV_BACK} className="hover:underline">{m.nav.settings}</Link>
+        <Link href="/settings" transitionTypes={NAV_BACK} className="hover:underline">{m.nav.more}</Link>
       </p>
       <h1>{title}</h1>
       {children && <p className="m-sub">{children}</p>}
