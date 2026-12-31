@@ -28,6 +28,18 @@ Danach eigene Schleife: Widget und Uhr neu. Bis dahin müssen die heutigen Clien
 - [x] E9 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px ohne Überlauf, axe 0 Verstöße, `make check` und CI grün.
 - [x] E10 Unabhängige Prüfung ohne offene Blocker.
 
+## Definition of Done, Etappe 2
+
+- [x] P1 Der Verlauf gehört zur Pflanze: Zieht ein Sensor um, behält jede Pflanze ihre Zeit. Die Migration legt nur Neues an.
+- [x] P2 Oben steht, was zu tun ist (gießen mit Menge, nicht gießen, nichts, erst prüfen, weiß ich nicht). Die Feuchte ist ein Wort mit Lage in ihrem Bereich, die Zahl steht klein daneben.
+- [x] P3 „Was hat sie?“ nennt höchstens eine Ursache, einen Schritt und einen Tag, und nur, wenn etwas ist.
+- [x] P4 Verlauf seit Oktober oder April und über ein Jahr, mit Fotos und Gießgängen; Textfassung je Woche.
+- [x] P5 Jeder Eintrag lässt sich ändern (Menge, Zeitpunkt, lief raus) und löschen. „War kein Gießen“ fragt nicht wieder und ist zurücknehmbar.
+- [x] P6 Mehrfach-Tipp trägt nichts doppelt ein, nichts rutscht.
+- [x] P7 Alles andere liegt zugeklappt unter „Mehr über sie“; keine Funktion ist verloren.
+- [ ] P8 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
+- [ ] P9 Unabhängige Prüfung ohne offene Blocker. Widget und Uhr bekommen dieselben Felder wie bisher.
+
 ## Grenzen
 
 Keine Migration in Etappe 1. Feste Gießtage bleiben. Aussehen nur aus `--m-…`. Nur erfundene Daten.

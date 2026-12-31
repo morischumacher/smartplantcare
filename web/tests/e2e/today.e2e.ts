@@ -52,6 +52,55 @@ test("trockene Pflanze: eintragen und rückgängig, auch mit Mehrfach-Tipp", asy
   }
 });
 
+test("Pflanze: eintragen, ändern, löschen und rückgängig, ohne dass etwas rutscht", async ({ page }) => {
+  test.skip(!ids.sensor, "kein Demo-Sensor");
+  const ts = new Date().toISOString();
+  const res = await admin("readings", { method: "POST", body: JSON.stringify({ sensor_id: ids.sensor, ts, moisture: 8, temperature: 21, light: 500, conductivity: 350 }) });
+  expect(res.status).toBeLessThan(300);
+  try {
+    await page.goto(`/plants/${ids.plant}`, { waitUntil: "networkidle" });
+    const main = page.locator(".pc-dock .pc-main-btn");
+    await expect(main).toBeVisible();
+    await expect(page.locator(".pc-strip__plot path")).toHaveAttribute("d", /^M/);
+    const soil = () => page.locator(".pc-soil").evaluate((e) => Math.round(e.getBoundingClientRect().top + window.scrollY));
+    const before = await soil();
+
+    await tripleTap(page, ".pc-dock .pc-main-btn");
+    await expect.poll(async () => (await waterings(ts)).length).toBe(1);
+    expect(await soil(), "nichts rutscht").toBe(before);
+
+    // the entry is in the list; change it
+    await expect(page.locator(".pc-log li")).not.toHaveCount(0);
+    await page.waitForTimeout(1_000);
+    await page.locator(".pc-log button").first().click();
+    const sheet = page.locator("dialog");
+    await expect(sheet.locator(".pc-main-btn")).toBeEnabled();
+    await sheet.locator(".input").first().fill("430");
+    await sheet.locator(".pc-main-btn").click();
+    await expect.poll(async () => (await waterings(ts))[0]?.amount_ml).toBe(430);
+    await expect(sheet).toHaveCount(0);
+
+    await page.waitForTimeout(1_000);
+    await page.locator(".pc-log button").first().click();
+    await sheet.getByRole("button", { name: "Löschen", exact: true }).click();
+    await sheet.getByRole("button", { name: "Ja, löschen" }).click();
+    await expect.poll(async () => (await waterings(ts)).length).toBe(0);
+    await expect(main, "nach dem Löschen wieder fällig").toBeVisible();
+
+    await page.waitForTimeout(1_000);
+    await main.click();
+    await expect.poll(async () => (await waterings(ts)).length).toBe(1);
+    await expect(page.locator("#act-undo")).toBeEnabled();
+    await tripleTap(page, "#act-undo");
+    await expect.poll(async () => (await waterings(ts)).length).toBe(0);
+    await page.waitForTimeout(1_000);
+    expect(await waterings(ts), "kein Tipp trägt wieder ein").toEqual([]);
+  } finally {
+    await admin(`readings?sensor_id=eq.${ids.sensor}&ts=eq.${ts}`, { method: "DELETE" });
+    await admin(`waterings?plant_id=eq.${ids.plant}&ts=gte.${ts}`, { method: "DELETE" });
+  }
+});
+
 test("Bereiche: jede Seite gehört zu genau einem", async ({ page }) => {
   for (const [path, name] of [["/", "Heute"], ["/rooms", "Zuhause"], [`/plants/${ids.plant}`, "Zuhause"], ["/settings/sensors", "Mehr"], ["/species", "Mehr"]]) {
     await page.goto(path);
