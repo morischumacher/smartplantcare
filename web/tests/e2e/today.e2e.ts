@@ -18,6 +18,7 @@ const tops = (page: Page) => page.locator(".pc-row").evaluateAll((rows) => rows.
 
 /** Drei schnelle Tipps auf dieselbe Stelle. */
 async function tripleTap(page: Page, selector: string) {
+  await page.locator(selector).scrollIntoViewIfNeeded();
   const box = (await page.locator(selector).boundingBox())!;
   for (let i = 0; i < 3; i++) await page.mouse.click(box.x + box.width - 40, box.y + box.height / 2, { delay: 20 });
 }
@@ -61,7 +62,7 @@ test("Pflanze: eintragen, ändern, löschen und rückgängig, ohne dass etwas ru
     await page.goto(`/plants/${ids.plant}`, { waitUntil: "networkidle" });
     const main = page.locator(".pc-dock .pc-main-btn");
     await expect(main).toBeVisible();
-    await expect(page.locator(".pc-strip__plot path")).toHaveAttribute("d", /^M/);
+    await expect(page.locator(".pc-strip__plot .m-chart__line")).toHaveAttribute("d", /^M/);
     const soil = () => page.locator(".pc-soil").evaluate((e) => Math.round(e.getBoundingClientRect().top + window.scrollY));
     const before = await soil();
 
@@ -74,7 +75,7 @@ test("Pflanze: eintragen, ändern, löschen und rückgängig, ohne dass etwas ru
     await page.waitForTimeout(1_000);
     await page.locator(".pc-log button").first().click();
     const sheet = page.locator("dialog");
-    await expect(sheet.locator(".pc-main-btn")).toBeEnabled();
+    await page.waitForTimeout(600); // the sheet ignores the second half of a double tap
     await sheet.locator(".input").first().fill("430");
     await sheet.locator(".pc-main-btn").click();
     await expect.poll(async () => (await waterings(ts))[0]?.amount_ml).toBe(430);
@@ -82,6 +83,7 @@ test("Pflanze: eintragen, ändern, löschen und rückgängig, ohne dass etwas ru
 
     await page.waitForTimeout(1_000);
     await page.locator(".pc-log button").first().click();
+    await page.waitForTimeout(600);
     await sheet.getByRole("button", { name: "Löschen", exact: true }).click();
     await sheet.getByRole("button", { name: "Ja, löschen" }).click();
     await expect.poll(async () => (await waterings(ts)).length).toBe(0);
