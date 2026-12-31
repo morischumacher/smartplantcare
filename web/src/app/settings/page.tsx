@@ -9,7 +9,7 @@ import { getAiUsage, getCareSettings, getNotifySettings, getSensors, getSpeciesL
 import { date, litres } from "@/lib/format";
 import { fmt } from "@/lib/i18n/locale";
 import { getLocale, getMessages } from "@/lib/i18n/server";
-import { silentSensors } from "@/lib/sensors";
+import { isSending, silentSensors } from "@/lib/sensors";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getMessages()).settings.title };
@@ -45,6 +45,7 @@ async function Menu() {
   const days = care?.watering_days ?? [];
   const calls = summarize(usage).calls;
   const silent = silentSensors(sensors).length;
+  const sending = sensors.filter((s) => isSending(s)).length;
   const can = care?.can_ml;
   const v = vacations[0];
   return (
@@ -54,7 +55,7 @@ async function Menu() {
         <StateRow
           href="/settings/sensors"
           title={m.sensorsPage.title}
-          state={sensors.length === 0 ? t.noSensors : silent > 0 ? fmt(t.silent, { n: silent, rest: sensors.length - silent }) : fmt(t.allSend, { n: sensors.length })}
+          state={sensors.length === 0 ? t.noSensors : silent > 0 ? fmt(t.silent, { n: silent, rest: sending }) : fmt(t.send, { n: sending })}
           warn={silent > 0}
         />
         <StateRow href="/settings/can" title={m.canPage.title} state={can ? fmt(t.can, { l: litres(can, locale) }) : t.noCan} />

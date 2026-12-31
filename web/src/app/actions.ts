@@ -259,34 +259,26 @@ export async function savePlant(_prev: ActionResult | null, fd: FormData): Promi
   redirect(`/plants/${plantId}`);
 }
 
-/** Hides a plant but keeps its history; its sensor becomes free for another plant. */
-export async function archivePlant(id: string) {
+/** Hides a plant but keeps its history; its sensor becomes free for another plant. Returns the sensors for "undo". */
+export async function archivePlant(id: string): Promise<{ ok: true; sensors: string[] } | { ok: false; error: string }> {
   await requireUser();
   const supabase = await createClient();
+  const { data: links } = await supabase.from("plant_sensors").select("sensor_id").eq("plant_id", id);
   const { error } = await supabase.from("plants").update({ archived_at: new Date().toISOString() }).eq("id", id);
-  if (error) throw error;
+  if (error) return { ok: false, error: error.message };
   await supabase.from("plant_sensors").delete().eq("plant_id", id);
-  redirect(`/rooms?archived=${id}`);
+  return { ok: true, sensors: (links ?? []).map((l) => l.sensor_id as string) };
 }
 
-/** How long after archiving "undo" also puts the sensor back; later it may stick in another pot. */
-const UNDO_MS = 60 * 60_000;
-
-export async function restorePlant(id: string): Promise<ActionResult> {
+/** `sensorIds`: put back right after archiving ("undo"), unless they have a new place by now. */
+export async function restorePlant(id: string, sensorIds: string[] = []): Promise<ActionResult> {
   await requireUser();
   const supabase = await createClient();
-  const { data: plant } = await supabase.from("plants").select("archived_at").eq("id", id).maybeSingle();
   const { error } = await supabase.from("plants").update({ archived_at: null }).eq("id", id);
   if (error) return fail(error);
-  const archived = plant?.archived_at ? Date.parse(plant.archived_at) : 0;
-  if (Date.now() - archived < UNDO_MS) {
-    // the links that ended with the archiving (a minute for two clocks), unless the sensor has a new place
-    const [{ data: past }, { data: links }] = await Promise.all([
-      supabase.from("sensor_assignments").select("sensor_id").eq("plant_id", id).gte("ended_at", new Date(archived - 60_000).toISOString()),
-      supabase.from("plant_sensors").select("sensor_id"),
-    ]);
-    const taken = new Set((links ?? []).map((l) => l.sensor_id));
-    const back = [...new Set((past ?? []).map((a) => a.sensor_id as string))].filter((x) => !taken.has(x));
+  if (sensorIds.length > 0) {
+    const { data: links } = await supabase.from("plant_sensors").select("sensor_id");
+    const back = sensorIds.filter((s) => !links?.some((l) => l.sensor_id === s));
     if (back.length > 0) {
       const { error: linkError } = await supabase.from("plant_sensors").insert(back.map((sensor_id) => ({ plant_id: id, sensor_id })));
       if (linkError) return fail(linkError);

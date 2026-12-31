@@ -7,7 +7,7 @@ import { Empty } from "@/components/ui";
 import { Loader } from "@/components/loader";
 import { getIgnoredSensors, getRooms, getSensors } from "@/lib/data";
 import { relTime } from "@/lib/format";
-import { silentSensors } from "@/lib/sensors";
+import { isSending, silentSensors } from "@/lib/sensors";
 import { NAV_FORWARD, PageTransition } from "@/components/page-transition";
 import { fmt } from "@/lib/i18n/locale";
 import { getLocale, getMessages } from "@/lib/i18n/server";
@@ -40,6 +40,7 @@ async function Sensors() {
   const t = M.sensorsPage;
   if (sensors.length === 0) return <Empty>{t.empty}</Empty>;
   const silent = new Set(silentSensors(sensors).map((s) => s.id));
+  const sending = new Set(sensors.filter((s) => isSending(s)).map((s) => s.id));
   const unused = (s: (typeof sensors)[number]) => s.type !== "hygrometer" && s.plant_sensors.length === 0;
   // what needs a hand first: silent, then new, then plants and rooms by name
   const rank = (s: (typeof sensors)[number]) => (silent.has(s.id) ? 0 : unused(s) ? 1 : s.type === "hygrometer" ? 3 : 2);
@@ -49,7 +50,7 @@ async function Sensors() {
   const list = [...sensors].sort((a, b) => rank(a) - rank(b) || title(a).localeCompare(title(b), locale));
   return (
     <>
-      <p className="m-sub">{silent.size === 0 ? fmt(t.allSend, { n: sensors.length }) : silent.size === 1 ? t.oneSilent : fmt(t.manySilent, { n: silent.size })}</p>
+      <p className="m-sub">{silent.size === 0 ? fmt(t.send, { n: sending.size }) : silent.size === 1 ? t.oneSilent : fmt(t.manySilent, { n: silent.size })}</p>
       <div className="pc-more">
         {list.map((s) => {
           const plant = s.plant_sensors[0];
@@ -60,7 +61,7 @@ async function Sensors() {
                   <span className="break-words">{title(s)}</span>
                   <small className={silent.has(s.id) ? "pc-line__state--warn" : ""}>
                     {[
-                      silent.has(s.id) ? fmt(t.silentSince, { when: relTime(s.last_seen_at, undefined, locale) }) : s.last_seen_at ? (unused(s) ? t.sendsFree : fmt(t.sends, { when: relTime(s.last_seen_at, undefined, locale) })) : t.never,
+                      silent.has(s.id) ? fmt(t.silentSince, { when: relTime(s.last_seen_at, undefined, locale) }) : s.last_seen_at ? (unused(s) ? (sending.has(s.id) ? t.sendsFree : fmt(t.freeOld, { when: relTime(s.last_seen_at, undefined, locale) })) : fmt(t.sends, { when: relTime(s.last_seen_at, undefined, locale) })) : t.never,
                       s.last_battery !== null && fmt(t.battery, { value: s.last_battery }),
                     ].filter(Boolean).join(", ")}
                   </small>

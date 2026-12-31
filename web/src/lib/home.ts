@@ -20,6 +20,9 @@ const LINE_CHARS = 13;
 const MAX_SHIFT = 60;
 const MARK = 26;
 
+/** Rough width in average letters. */
+const textWidth = (s: string) => [...s].reduce((n, c) => n + (/[MWmw]/.test(c) ? 1.6 : /\p{Lu}/u.test(c) ? 1.25 : 1), 0);
+
 export interface Pin {
   id: string;
   /** centre of picture or number, share of the map in % */
@@ -80,7 +83,7 @@ export function layoutPins(plan: Pick<FloorPlan, "width_m" | "depth_m">, plants:
     });
   const pins = (boxes: Box[], pic: number): Pin[] => boxes.map((b) => ({ id: b.id, left: ((b.x + b.w / 2) / w) * 100, top: ((b.y + pic / 2) / h) * 100 }));
 
-  const named = build(PIN_W, PIC, (p) => LINE * ((p.name.length > LINE_CHARS ? 2 : 1) + (p.state ? 1 : 0)) + 4);
+  const named = build(PIN_W, PIC, (p) => LINE * ((textWidth(p.name) > LINE_CHARS ? 2 : 1) + (p.state ? 1 : 0)) + 4);
   const fits = separate(named, w, h) && named.every((b) => Math.hypot(b.x + b.w / 2 - b.ox, b.y + PIC / 2 - b.oy) <= MAX_SHIFT);
   if (fits) return { named: true, pins: pins(named, PIC) };
   const marks = build(MARK, MARK, () => 0);
@@ -122,15 +125,25 @@ const nearest = (p: Pos, plan: FloorPlan, kind: FloorPlan["features"][number]["k
 /** This close to a window counts as "at the window". */
 const AT_WINDOW = 1.3;
 
+/** Can one carry it there in a straight line, or is a wall in between? */
+function inSight(a: Pos, b: Pos, outline: [number, number][]) {
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.05);
+  // the plant itself may stand right at a wall, so the first steps do not count
+  for (let i = 4; i < n; i++) if (!inside({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n }, outline)) return false;
+  return true;
+}
+
 /**
  * The free spot near a window that is closest to the plant: never at a heater, a door, on furniture
- * or on another plant. null when there is none or the plant already stands at the window.
+ * or on another plant. null when there is none or the plant already stands at the window, "hidden" when
+ * it lies around a corner.
  */
-export function brighterSpot(from: Pos, others: Pos[], plan: FloorPlan): Pos | null {
+export function brighterSpot(from: Pos, others: Pos[], plan: FloorPlan): Pos | "hidden" | null {
   const now = nearest(from, plan, "window");
   if (now === Infinity || now <= AT_WINDOW) return null;
   const outline: [number, number][] = plan.outline.length >= 3 ? plan.outline : [[0, 0], [plan.width_m, 0], [plan.width_m, plan.depth_m], [0, plan.depth_m]];
   let best: Pos | null = null;
+  let hidden = false;
   for (let x = 0.25; x < plan.width_m; x += 0.25) {
     for (let y = 0.25; y < plan.depth_m; y += 0.25) {
       const p = { x, y };
@@ -144,10 +157,14 @@ export function brighterSpot(from: Pos, others: Pos[], plan: FloorPlan): Pos | n
         plan.furniture.some((f) => x > f.x - 0.1 && x < f.x + f.w + 0.1 && y > f.y - 0.1 && y < f.y + f.h + 0.1) ||
         !others.every(far(0.6))
       ) continue;
+      if (!inSight(from, p, outline)) {
+        hidden = true;
+        continue;
+      }
       if (!best || Math.hypot(x - from.x, y - from.y) < Math.hypot(best.x - from.x, best.y - from.y)) best = p;
     }
   }
-  return best;
+  return best ?? (hidden ? "hidden" : null);
 }
 
 // ---------- One piece of advice per room
@@ -158,15 +175,19 @@ export type Advice =
   /** where: the arrow's end; "window" = no plan to point on; "lamp" = no better spot here */
   | { kind: "dark"; id: string; plant: string; where: Pos | "window" | "lamp"; heater: boolean };
 
+/** No room to send a plant to, whatever its own limit says. */
+const HOT_ROOM = 28;
+
 const has = (p: PlantSummary, codes: string[]) => p.hints.find((h) => codes.includes(h.code));
 
 export function roomAdvice(room: RoomSummary, rooms: RoomSummary[]): Advice | null {
   const cold = room.plants.filter((p) => has(p, ["too_cold", "room_cold"]));
   if (cold.length > 0) {
     const limit = Math.max(...cold.map((p) => has(p, ["too_cold", "room_cold"])!.params?.limit ?? 0));
+    // the mildest room that is warm enough with a degree to spare, never one that is too hot itself
     const better = rooms
-      .filter((r) => r.id !== room.id && r.climate?.temperature != null && r.climate.temperature >= limit)
-      .sort((a, b) => b.climate!.temperature! - a.climate!.temperature!)[0];
+      .filter((r) => r.id !== room.id && r.climate?.temperature != null && r.climate.temperature >= limit + 1 && r.climate.temperature <= HOT_ROOM && !r.plants.some((p) => has(p, ["too_hot", "room_hot"])))
+      .sort((a, b) => a.climate!.temperature! - b.climate!.temperature!)[0];
     return { kind: "cold", plants: cold.map((p) => p.name), limit, better: better ? { room: better.name, temperature: better.climate!.temperature! } : null };
   }
   const hot = room.plants.filter((p) => has(p, ["too_hot", "room_hot"]));
@@ -183,5 +204,6 @@ export function roomAdvice(room: RoomSummary, rooms: RoomSummary[]): Advice | nu
   const base = { kind: "dark" as const, id: dark.id, plant: dark.name, heater: plan?.features.some((f) => f.kind === "heater") ?? true };
   if (!plan || !dark.map || !plan.features.some((f) => f.kind === "window")) return { ...base, where: "window" };
   const others = room.plants.filter((p) => p.id !== dark.id && p.map).map((p) => p.map!);
-  return { ...base, where: brighterSpot(dark.map, others, plan) ?? "lamp" };
+  const spot = brighterSpot(dark.map, others, plan);
+  return { ...base, where: spot === "hidden" ? "window" : (spot ?? "lamp") };
 }

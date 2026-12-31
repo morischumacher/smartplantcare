@@ -33,7 +33,7 @@ export default function HomePage({ searchParams }: PageProps<"/rooms">) {
 
 /** Every room with its plants, the climate and at most one piece of advice. */
 async function Rooms({ searchParams }: Pick<PageProps<"/rooms">, "searchParams">) {
-  const [{ archived: justArchived }, summary, sensors, archived, m, locale] = await Promise.all([searchParams, getSummary(), getSensors(), getArchivedPlants(), getMessages(), getLocale()]);
+  const [{ archived: justArchived, sensor }, summary, sensors, archived, m, locale] = await Promise.all([searchParams, getSummary(), getSensors(), getArchivedPlants(), getMessages(), getLocale()]);
   const t = m.rooms;
   const plants = summary.rooms.flatMap((r) => r.plants);
   const rooms = summary.rooms.filter((r) => r.plants.length > 0 || r.id);
@@ -43,7 +43,7 @@ async function Rooms({ searchParams }: Pick<PageProps<"/rooms">, "searchParams">
   const undo = typeof justArchived === "string" && isUuid(justArchived) ? archived.find((p) => p.id === justArchived && Date.parse(summary.generated_at) - Date.parse(p.archived_at!) < 60 * 60_000) : undefined;
   return (
     <div className="pc-page">
-      {undo && <UndoArchive id={undo.id} name={undo.name} />}
+      {undo && <UndoArchive id={undo.id} name={undo.name} sensors={[sensor ?? []].flat().filter(isUuid)} />}
       <header>
         <h1>{m.home.title}</h1>
         <p className="m-sub">{fmt(t.count, { plants: plants.length === 1 ? m.home.countOne : fmt(m.home.countMany, { n: plants.length }), rooms: n === 1 ? t.roomOne : fmt(t.roomMany, { n }) })}</p>

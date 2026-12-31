@@ -26,9 +26,12 @@ export function silentSensors(sensors: Sensors, now = Date.now()) {
   );
 }
 
+/** Heard within the last hour. */
+export const isSending = (s: Sensors[number], now = Date.now()) => s.last_seen_at !== null && now - new Date(s.last_seen_at).getTime() <= SILENT_AFTER_MS;
+
 /** Soil sensors that send but sit in no plant yet, for the next new plant. */
 export function freeSensors(sensors: Sensors, now = Date.now()) {
-  return sensors.filter((s) => s.type === "flower_care" && s.plant_sensors.length === 0 && s.last_seen_at && now - new Date(s.last_seen_at).getTime() <= SILENT_AFTER_MS);
+  return sensors.filter((s) => s.type === "flower_care" && s.plant_sensors.length === 0 && isSending(s, now));
 }
 
 export const hygrometerOptions = (sensors: Sensors) => sensors.filter((s) => s.type === "hygrometer").map((s) => ({ id: s.id, name: s.name ?? s.mac }));
