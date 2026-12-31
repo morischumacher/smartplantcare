@@ -15,6 +15,7 @@ import { secretsMatch } from "../ingest/validate.ts";
 import { climateAlerts, plantTemperatureHint } from "../_shared/climate.ts";
 import { compactSummary } from "../_shared/compact.ts";
 import { plantDetail, roomDetail } from "../_shared/detail.ts";
+import { diagnose } from "../_shared/diagnosis.ts";
 import { plantProblem } from "../_shared/problem.ts";
 import { lightHint, seasonTargets, winterNote } from "../_shared/season.ts";
 import { applyRoutine, wateringDays, pourable } from "../_shared/schedule.ts";
@@ -82,7 +83,7 @@ function climateStatus(humidity: number | null, min: number, max: number) {
 type History = Map<string, { series: HourPoint[]; waterings: { ts: number }[] }>;
 
 async function buildSummary(now: number, history: History = new Map()) {
-  const [rooms, plants, pots, links, latest, photos, species, care] = await Promise.all([
+  const [rooms, plants, pots, links, latest, photos, species, care, dismissed] = await Promise.all([
     query(supabase.from("rooms").select("id, name, humidity_min, humidity_max, floor_plan").order("name")),
     query(supabase.from("plants").select("id, name, species, species_id, room_id, moisture_min, moisture_max, temp_min_c, temp_max_c, light_min_lux, light_max_lux, conductivity_min, conductivity_max, photo_interval_days, created_at, map_x, map_y, map_height_m").is("archived_at", null).order("name")),
     query(supabase.from("pots").select("plant_id, started_at, volume_l, diameter_cm, soil_type").order("started_at", { ascending: false })),
@@ -91,6 +92,7 @@ async function buildSummary(now: number, history: History = new Map()) {
     query(supabase.from("plant_photos").select("plant_id, taken_at, analysis").order("taken_at", { ascending: false })),
     query(supabase.from("species").select("id, winter_rest, winter_moisture_min")),
     query(supabase.from("care_settings").select("watering_days").maybeSingle()),
+    query(supabase.from("dismissed_waterings").select("plant_id, ts").gte("ts", new Date(now - 8 * DAY).toISOString())),
   ]);
   // watering routine: the coming watering days (noon Berlin), empty = every plant on its own day
   const weekdays: number[] = (care as { watering_days: number[] } | null)?.watering_days ?? [];
@@ -98,6 +100,10 @@ async function buildSummary(now: number, history: History = new Map()) {
   const speciesById = new Map(species.map((s) => [s.id, s]));
 
   const latestBySensor = new Map(latest.map((r) => [r.sensor_id, r]));
+
+  // for the diagnosis below, which needs the temperature hints of the rooms
+  const findings = new Map<string, NonNullable<Parameters<typeof diagnose>[0]["photo"]>>();
+  const resting = new Set<string>();
 
   const plantSummaries = await Promise.all(plants.map(async (plant) => {
     const plantPots = pots.filter((p) => p.plant_id === plant.id);
@@ -163,9 +169,12 @@ async function buildSummary(now: number, history: History = new Map()) {
       previous: previousPot ? { pot: previousPot, ...slice(from, currentPot.started_at) } : null,
       latest_moisture: moisture === null ? null : { value: moisture, ts: Math.max(...sensorRows.map((r) => ms(r!.ts))) },
       last_photo_at: lastPhoto ? ms(lastPhoto.taken_at) : null,
+      dismissed: dismissed.filter((d) => d.plant_id === plant.id).map((d) => ms(d.ts)),
       now,
     };
     const s: PlantSummary = summarize(input);
+    if (s.resting) resting.add(plant.id);
+    const fillTo = fillTarget(input.moisture_min, input.moisture_max, s.learning.saturation);
     const routine = applyRoutine({
       status: s.status,
       moisture: s.moisture,
@@ -176,7 +185,7 @@ async function buildSummary(now: number, history: History = new Map()) {
       dry_rate_per_day: s.learning.dry_rate_per_day,
       ml_per_point: s.learning.ml_per_point,
       max_ml: s.learning.max_ml,
-      fill_to: fillTarget(input.moisture_min, input.moisture_max, s.learning.saturation),
+      fill_to: fillTo,
       resting: s.resting,
       hints: s.hints,
     }, days, now);
@@ -195,8 +204,9 @@ async function buildSummary(now: number, history: History = new Map()) {
     }
 
     // Findings of the AI photo check, while the photo is recent.
-    const analysis = lastPhoto?.analysis as { health?: string; summary?: string } | null;
+    const analysis = lastPhoto?.analysis as { health?: string; summary?: string; recommendations?: string[] } | null;
     if (analysis?.summary && analysis.health !== "good" && now - ms(lastPhoto!.taken_at) <= PHOTO_FINDINGS_DAYS * DAY) {
+      findings.set(plant.id, { taken_at: ms(lastPhoto!.taken_at), summary: analysis.summary, step: analysis.recommendations?.[0] ?? null });
       s.hints.push({
         code: "photo_findings",
         severity: analysis.health === "poor" ? "warning" : "info",
@@ -240,6 +250,8 @@ async function buildSummary(now: number, history: History = new Map()) {
       recommended_ml: s.recommended_ml,
       next_watering_at: iso(s.next_watering_at),
       last_watering: lastWatering ? { ts: iso(lastWatering.ts)!, amount_ml: lastWatering.amount_ml } : null,
+      // how long one planned watering lasts her at the moment (days)
+      fill_lasts_days: s.learning.dry_rate_per_day ? Math.round((fillTo - input.moisture_min) / s.learning.dry_rate_per_day) : null,
       learning: { ...s.learning, pot_since: iso(s.learning.pot_since) },
       pending_waterings: s.pending_waterings.map((r) => ({ ...r, ts: iso(r.ts) })),
       hints: s.hints,
@@ -307,6 +319,14 @@ async function buildSummary(now: number, history: History = new Map()) {
     }
   }
 
+  const diagnosed = (p: (typeof plantSummaries)[number]) => {
+    const d = diagnose({
+      status: p.status, moisture: p.moisture, max: p.target.max, dry_rate_per_day: p.learning.dry_rate_per_day,
+      resting: resting.has(p.id), hints: p.hints, photo: findings.get(p.id) ?? null, now,
+    });
+    return d && { ...d, look_again_at: iso(d.look_again_at), photo: d.photo && { ...d.photo, taken_at: iso(d.photo.taken_at) } };
+  };
+
   // the next watering day and who gets water on it
   const nextDay = days[0] ?? null;
   const onNextDay = nextDay === null ? [] : plantSummaries.filter((p) => p.routine?.kind === "day" && p.routine.at === iso(nextDay));
@@ -319,7 +339,7 @@ async function buildSummary(now: number, history: History = new Map()) {
     },
     alerts,
     attention: plantSummaries.filter((p) => p.status === "water_now" || p.status === "water_soon").length,
-    rooms: roomEntries,
+    rooms: roomEntries.map((r) => ({ ...r, plants: r.plants.map((p) => ({ ...p, diagnosis: diagnosed(p) })) })),
   };
 }
 

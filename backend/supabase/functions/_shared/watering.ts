@@ -42,6 +42,8 @@ export interface PlantInput {
   previous: PotPeriod | null;
   latest_moisture: { value: number; ts: number } | null;
   last_photo_at: number | null;
+  /** detected rises the user has rejected ("that was no watering") */
+  dismissed?: number[];
   now: number;
 }
 
@@ -510,7 +512,10 @@ export function summarize(input: PlantInput): PlantSummary {
 
   // Waterings seen in the data but not logged (last 7 days): the user should confirm the amount.
   const pending = detectRises(current.series).filter(
-    (r) => now - r.ts <= 7 * DAY && !current.waterings.some((w) => Math.abs(w.ts - r.ts) <= MATCH_WINDOW),
+    (r) =>
+      now - r.ts <= 7 * DAY &&
+      !current.waterings.some((w) => Math.abs(w.ts - r.ts) <= MATCH_WINDOW) &&
+      !input.dismissed?.some((ts) => Math.abs(ts - r.ts) <= MATCH_WINDOW),
   );
   if (pending.length > 0) {
     hints.push({

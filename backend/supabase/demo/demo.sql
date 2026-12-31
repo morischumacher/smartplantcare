@@ -43,3 +43,7 @@ with room as (
 insert into readings (sensor_id, ts, temperature, humidity, battery)
 select s.id, t, round((20.5 + sin(2 * pi() * day))::numeric, 1), 37, 90
 from ticks, sensors_ins s where s.type = 'hygrometer';
+
+-- the sensor has been in this pot all along (a new link starts now, see sensor_assignments)
+update sensor_assignments set started_at = now() - interval '30 days'
+where plant_id in (select id from plants where name = 'Demo-Monstera');
