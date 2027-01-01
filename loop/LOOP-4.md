@@ -53,6 +53,16 @@ Danach eigene Schleife: Widget und Uhr neu. Bis dahin müssen die heutigen Clien
 - [x] Z9 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
 - [x] Z10 Unabhängige Prüfung ohne offene Blocker. Widget und Uhr bekommen dieselben Felder wie bisher.
 
+## Definition of Done, Etappe 4
+
+- [ ] A1 Abreise zeigt für 1, 2, 3 Wochen oder eigene Daten sofort, ob und wie oft jemand kommen muss. Je Besuch Datum, Raum, Pflanze, Menge.
+- [ ] A2 Mengen nach denselben Regeln wie auf Heute (drei Viertel des Bereichs, Obergrenze des Topfs); kein „alle 30 Tage“. Nachgerechnet gegen die Tabelle in der Prüfung des Zielbilds.
+- [ ] A3 Was heute trocken ist, steht mit voller Menge in „Heute zuerst die Runde“ oder, bei Abreise heute oder morgen, unter „Bevor du fährst“. Nie unter „nicht gießen“.
+- [ ] A4 „Diese nicht gießen“ nennt jede Pflanze, die an keinem Besuch dran ist. Ohne Sensorwert: geschätzt und erst fühlen. Wer so lange nicht durchhält, wird genannt.
+- [ ] A5 Liste teilen oder kopieren, Abreise eintragen, ändern, löschen mit Rückgängig. Mehrfach-Tipp und fehlendes Netz richten nichts an.
+- [ ] A6 Keine Migration, Backend unverändert. Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
+- [ ] A7 Unabhängige Prüfung ohne offene Blocker.
+
 ## Grenzen
 
 Keine Migration in Etappe 1. Feste Gießtage bleiben. Aussehen nur aus `--m-…`. Nur erfundene Daten.

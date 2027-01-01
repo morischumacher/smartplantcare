@@ -45,7 +45,12 @@ export interface PlantSummary {
     samples: number;
     confidence: "estimate" | "low" | "medium" | "high";
     pot_since: string;
+    /** most one watering may be; null or missing when unknown */
+    max_ml?: number | null;
+    /** moisture at which water runs out of the bottom */
+    saturation?: number | null;
   };
+  last_watering?: { ts: string; amount_ml: number | null } | null;
   pending_waterings: { ts: string; before: number; peak: number }[];
   hints: Hint[];
   photo_request: { reason: string; message: string } | null;

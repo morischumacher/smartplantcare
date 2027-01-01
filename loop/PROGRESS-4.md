@@ -29,7 +29,19 @@
 | 2026-12-31 | Unabhängige Prüfung (`db5f287`): 1 Blocker, 3 Sollte, 8 Kann | behoben: Kannen-Anteil nur, wenn er höchstens 15 % neben den ml liegt (Test über alle Größen); kein Pfeil durch Wände; „Besser“ nennt den mildesten passenden Raum, nie einen über 28 °C; freie stumme Sensoren gelten nicht als sendend; Archivieren ohne Netz meldet sich; Rückgängig auch direkt nach dem Einstecken |
 | 2026-12-31 | Offen gelassen (Kann) | sehr volle kleine Räume (Nummern berühren sich selten), Schrift ab 24 px im Plan, kein Hinweis, wenn der Sensor beim Rückgängig schon woanders steckt |
 
+## Etappe 4: Abreise
+
+| Datum | Was | Ergebnis |
+|---|---|---|
+| 2027-01-01 | Rechnung `web/src/lib/trip.ts` (ersetzt `sitter.ts`) | Besuchstage, Mengen, „nicht gießen“; stimmt mit der von Hand gerechneten Tabelle überein; 1.500 Zufalls-Haushalte durchgespielt |
+| 2027-01-01 | Seite `settings/vacation`, `trip-planner.tsx`, Text `trip-text.ts` | Plan ohne Speichern; eintragen, ändern, löschen mit Rückgängig; Liste teilen oder kopieren; Hinweis auf Heute ab drei Tage vorher |
+| 2027-01-01 | Bewusst weg | das Notizfeld der Abreise (vorhandene Notizen bleiben gespeichert) |
+
 ## Entscheidungen
+
+- Besuche höchstens eine Woche auseinander; ein oder zwei Besuche gleichmäßig verteilt, ab drei immer derselbe Wochentag.
+  Trocknet eine Pflanze schneller (Sommer), kürzer. Pflanzen, die keine drei Tage schaffen, bestimmen den Takt nicht.
+- Vor der Abreise werden alle aufgefüllt, wenn das einen Besuch spart.
 
 - 25 % Luftfeuchte und mehr beim Heizen (Oktober bis April) ist kein Alarm in der App. Widget und Uhr behalten ihre
   Meldung, bis sie neu gebaut werden.

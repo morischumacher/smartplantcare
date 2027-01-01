@@ -1,5 +1,7 @@
 "use server";
 
+import { MAX_DAYS } from "@/lib/trip";
+import { daysBetween, isDate } from "@/lib/trip-text";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { withAiCopies } from "@/lib/ai-copy";
@@ -612,19 +614,25 @@ export async function unignoreSensor(id: string): Promise<ActionResult> {
   return { ok: true };
 }
 
-export async function addVacation(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+/** Adds or changes a trip: away from `starts`, back on `ends`. Saving the same trip twice keeps one. */
+export async function saveTrip(input: { id?: string; starts: string; ends: string; notes?: string | null }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   await requireUser();
-  const starts = str(fd, "starts_on");
-  const ends = str(fd, "ends_on");
-  if (!starts || !ends || ends < starts) return { ok: false, error: (await getMessages()).act.period };
+  const { starts, ends } = input;
+  const days = isDate(starts) && isDate(ends) ? daysBetween(starts, ends) : 0;
+  if (days < 1 || days > MAX_DAYS) return { ok: false, error: (await getMessages()).trip.invalid };
   const supabase = await createClient();
-  const { error } = await supabase.from("vacations").insert({ starts_on: starts, ends_on: ends, notes: str(fd, "notes") });
-  if (error) return fail(error);
+  const dates = { starts_on: starts, ends_on: ends };
+  const { data: same } = await supabase.from("vacations").select("id").eq("starts_on", starts).eq("ends_on", ends).limit(1);
+  if (same?.[0]) return { ok: true, id: same[0].id as string };
+  const { data, error } = input.id
+    ? await supabase.from("vacations").update(dates).eq("id", input.id).select("id").maybeSingle()
+    : await supabase.from("vacations").insert({ ...dates, notes: input.notes ?? null }).select("id").maybeSingle();
+  if (error || !data) return { ok: false, error: error?.message ?? (await getMessages()).rooms.offline };
   refresh();
-  return { ok: true, message: (await getMessages()).act.vacationAdded };
+  return { ok: true, id: data.id as string };
 }
 
-export async function deleteVacation(id: string): Promise<ActionResult> {
+export async function deleteTrip(id: string): Promise<ActionResult> {
   await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.from("vacations").delete().eq("id", id);

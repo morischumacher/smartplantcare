@@ -1510,3 +1510,84 @@ a.m-btn,
     bottom: 0;
   }
 }
+
+/* ---------- Abreise (components/trip-planner.tsx) ---------- */
+.pc-say--short :is(h1, p) {
+  min-height: 0;
+}
+.pc-trip-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); /* sehr schmal: untereinander, sonst fehlt das Jahr */
+  gap: var(--m-s4) var(--m-s3);
+  max-width: 34rem;
+}
+.pc-trip-dates .input {
+  min-width: 0;
+  width: 100%;
+}
+.pc-trip-len {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--m-s2);
+}
+.pc-trip-len .pc-chip {
+  padding: 0 var(--m-s1);
+}
+@media (min-width: 64rem) {
+  .pc-trip {
+    margin-top: var(--m-s6);
+  }
+  .pc-trip > :first-child > .pc-block:first-child {
+    margin-top: 0;
+  }
+}
+.pc-trip-ml {
+  max-width: 8rem;
+  text-align: right;
+}
+.pc-trip-ml b {
+  display: block;
+  font: var(--m-t-head);
+}
+.pc-trip-ml small {
+  display: block;
+  font: var(--m-t-small);
+  color: var(--m-ink-2);
+}
+.pc-never {
+  margin-top: var(--m-s6);
+  padding: var(--m-s3) 0;
+  border: solid var(--m-rule-strong);
+  border-width: var(--m-line) 0;
+}
+.pc-never h2 {
+  font: var(--m-t-head);
+}
+.pc-never p {
+  margin-top: var(--m-s1);
+}
+.pc-trip-share {
+  margin-top: var(--m-s5);
+}
+.pc-trip-text {
+  white-space: pre-line;
+  font: var(--m-t-small);
+}
+.pc-trip-saved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-s3);
+  min-height: 3.5rem;
+}
+.pc-trip-saved p {
+  display: flex;
+  align-items: center;
+  gap: var(--m-s2);
+  font: var(--m-t-callout);
+  font-weight: 600;
+}
+.pc-trip-saved svg {
+  flex: none;
+}

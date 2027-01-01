@@ -2,8 +2,8 @@
 
 import { ConfirmButton } from "@/components/confirm-button";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
-import { addVacation, deleteRoom, saveWateringDays, deleteSensor, deleteVacation, ignoreSensor, restorePlant, unignoreSensor, saveNotifySettings, saveRoom, saveSensor, sendTestPush, type ActionResult } from "@/app/actions";
+import { useState, useTransition } from "react";
+import { deleteRoom, saveWateringDays, deleteSensor, ignoreSensor, restorePlant, unignoreSensor, saveNotifySettings, saveRoom, saveSensor, sendTestPush, type ActionResult } from "@/app/actions";
 import { FormStatus, useFormAction } from "@/components/form-status";
 import { useMessages } from "@/lib/i18n/client";
 import { fmt } from "@/lib/i18n/locale";
@@ -107,30 +107,6 @@ export function SensorForm({ sensor, rooms }: { sensor: { id: string; name: stri
       </ConfirmButton>
       <FormStatus state={state} />
     </form>
-  );
-}
-
-export function VacationForm() {
-  const [state, onSubmit, pending] = useFormAction(addVacation);
-  const t = useMessages().forms;
-  return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
-      <label><span className="label">{t.from}</span><input className="input" type="date" name="starts_on" required /></label>
-      <label><span className="label">{t.to}</span><input className="input" type="date" name="ends_on" required /></label>
-      <label className="min-w-40 flex-1"><span className="label">{t.note}</span><input className="input" name="notes" placeholder={t.notePlaceholder} /></label>
-      <button className="btn" disabled={pending}>{t.add}</button>
-      <FormStatus state={state} />
-    </form>
-  );
-}
-
-export function DeleteVacation({ id }: { id: string }) {
-  const t = useMessages().forms;
-  const [pending, start] = useTransition();
-  return (
-    <button className="tap text-sm text-ink-2 underline underline-offset-4 hover:text-danger" disabled={pending} onClick={() => start(async () => void (await deleteVacation(id)))}>
-      {t.delete}
-    </button>
   );
 }
 
@@ -248,33 +224,5 @@ export function RestorePlant({ id }: { id: string }) {
     <button className="btn-ghost shrink-0" disabled={pending} onClick={() => start(async () => void (await restorePlant(id)))}>
       {pending ? "…" : t.restore}
     </button>
-  );
-}
-
-const noSubscribe = () => () => {};
-
-/** The watering list for a plant sitter: preview, then share (iOS share sheet) or copy. */
-export function SitterList({ text }: { text: string }) {
-  // server render: no share button; the client adds it where the browser has a share sheet
-  const t = useMessages().forms;
-  const canShare = useSyncExternalStore(noSubscribe, () => "share" in navigator, () => false);
-  return (
-    <details className="group border-t border-rule-strong">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between py-3 font-semibold [&::-webkit-details-marker]:hidden">
-        {t.sitter}
-        <span className="text-xs font-normal text-ink-2 group-open:hidden">{t.show}</span>
-      </summary>
-      <div className="space-y-3 py-3">
-        <pre className="font-sans text-sm whitespace-pre-wrap text-ink">{text}</pre>
-        <div className="flex gap-2">
-          {canShare && (
-            <button type="button" className="btn" onClick={() => navigator.share({ text }).catch(() => {})}>
-              {t.share}
-            </button>
-          )}
-          <CopyButton text={text} />
-        </div>
-      </div>
-    </details>
   );
 }
