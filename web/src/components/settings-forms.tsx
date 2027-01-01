@@ -1,6 +1,7 @@
 "use client";
 
 import { ConfirmButton } from "@/components/confirm-button";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { addVacation, deleteRoom, saveWateringDays, deleteSensor, deleteVacation, ignoreSensor, restorePlant, unignoreSensor, saveNotifySettings, saveRoom, saveSensor, sendTestPush, type ActionResult } from "@/app/actions";
 import { FormStatus, useFormAction } from "@/components/form-status";
@@ -20,7 +21,9 @@ export function RoomForm({
 }) {
   const [state, onSubmit, pending] = useFormAction(saveRoom);
   const t = useMessages().forms;
+  const router = useRouter();
   const [deleting, start] = useTransition();
+  const [failed, setFailed] = useState<ActionResult | null>(null);
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_2fr_auto]">
       {room && <input type="hidden" name="id" value={room.id} />}
@@ -44,33 +47,23 @@ export function RoomForm({
         </select>
       </label>
       <div className="col-span-2 flex gap-2 sm:col-span-1">
-        <button className={room ? "btn" : "btn-ghost"} disabled={pending}>{room ? t.save : t.create}</button>
+        <button className="btn" disabled={pending}>{room ? t.save : t.create}</button>
         {room && (
           <ConfirmButton
             disabled={deleting}
             question={fmt(t.deleteRoom, { name: room.name })}
-            onConfirm={() => start(async () => void (await deleteRoom(room.id)))}
+            onConfirm={() => start(async () => {
+              const res = await deleteRoom(room.id);
+              if (res.ok) router.push("/rooms");
+              else setFailed(res);
+            })}
           >
             {t.delete}
           </ConfirmButton>
         )}
       </div>
-      <div className="col-span-2 sm:col-span-5"><FormStatus state={state} /></div>
+      <div className="col-span-2 sm:col-span-5"><FormStatus state={failed ?? state} /></div>
     </form>
-  );
-}
-
-/**
- * Closed once the sensor has a name; a new one starts open so it can be named right away. The start value is kept:
- * naming it must not close the form and hide "saved" with it.
- */
-export function SensorDetails({ startOpen, label, children }: { startOpen: boolean; label: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(startOpen);
-  return (
-    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="tap cursor-pointer text-sm underline underline-offset-4">{label}</summary>
-      <div className="pt-2 pb-1">{children}</div>
-    </details>
   );
 }
 

@@ -6,11 +6,12 @@ Next.js 16 (App Router, Cache Components, Turbopack) als PWA. Läuft auf Vercel 
 
 | Pfad | Inhalt |
 | --- | --- |
-| `/` | Übersicht nach Räumen: Raumklima, Mini-Karte, Pflanzenkarten mit Feuchte, Status und To-dos |
+| `/` | Heute: die Gießrunde nach Räumen, „Kurz ansehen“, wie lange das Wasser reicht |
+| `/rooms` | Zuhause: je Raum Grundriss mit Pflanzen, Klima und höchstens ein Rat; neue Pflanze, neuer Raum, Archiv (`/rooms/archive`) |
 | `/plants/[id]` | Verlauf (Feuchte mit Zielbereich, Temperatur, Licht; 7 oder 30 Tage), Gießen eintragen, erkanntes Gießen bestätigen, Hinweise, Gelerntes, Foto-Tagebuch mit KI-Check, Gießprotokoll |
 | `/plants/new`, `/plants/[id]/settings` | Pflanze anlegen/bearbeiten, Sensoren zuordnen, Umtopfen, Archivieren |
-| `/rooms/[id]` | Raumkarte: Raumfotos hochladen → KI-Grundriss (`plan-room`) → anpassen und speichern. Pins in Statusfarbe, Lichthof nach Helligkeit, Tooltip mit To-dos und Abstand zu Fenster/Heizung |
-| `/settings` | Räume mit Hygrometer, Sensoren, Urlaub |
+| `/rooms/[id]` | Plan ändern, dazu Name und Hygrometer des Raums. Grundriss: Raumfotos hochladen → KI-Grundriss (`plan-room`) → anpassen und speichern. Pins in Statusfarbe, Lichthof nach Helligkeit, Tooltip mit To-dos und Abstand zu Fenster/Heizung |
+| `/settings` | Mehr: Abreise, Sensoren, Gießkanne; seltener Gießtage, Nachrichten, Foto-Check, Arten, Sprache, Konto |
 | `/login` | Anmelden (E-Mail + Passwort, Nutzer im Supabase-Dashboard anlegen) |
 
 ## Aufbau

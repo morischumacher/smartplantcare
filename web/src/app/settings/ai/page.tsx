@@ -3,11 +3,9 @@ import { Suspense } from "react";
 import { SettingsHeader } from "@/components/settings-ui";
 import { Loader } from "@/components/loader";
 import { summarize, usd } from "@/lib/ai-cost";
-import { AI_COPY_BUDGET } from "@/lib/ai-copy";
 import { getAiUsage } from "@/lib/data";
 import { fmt, type Locale } from "@/lib/i18n/locale";
 import { getLocale, getMessages } from "@/lib/i18n/server";
-import type { Messages } from "@/lib/i18n/messages";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getMessages()).aiPage.title };
@@ -71,52 +69,6 @@ async function Usage() {
           </div>
         </>
       )}
-
-      <h2 className="m-heading pt-2">{t.savingTitle}</h2>
-      <div className="card divide-y divide-band">
-        <Measure
-          t={t}
-          status="active"
-          title={t.smallTitle}
-          source={{ label: t.smallSource, href: "https://platform.claude.com/docs/en/build-with-claude/vision" }}
-        >
-          {fmt(t.smallText, { budget: n(AI_COPY_BUDGET) })}{" "}
-          {s.images ? (
-            <strong className="font-medium text-ink">
-              {fmt(t.smallSaved, { days: DAYS, tokens: n(s.images.savedTokens), share: Math.round(s.images.savedShare * 100), usd: usd(s.images.savedUsd) })}
-            </strong>
-          ) : (
-            t.smallNext
-          )}
-        </Measure>
-        <Measure t={t} status="active" title={t.schemaTitle}>
-          {t.schemaText}
-        </Measure>
-        <Measure
-          t={t}
-          status="active"
-          title={t.effortTitle}
-          source={{ label: "Han et al.: Token-Budget-Aware LLM Reasoning", href: "https://arxiv.org/abs/2412.18547" }}
-        >
-          {t.effortText}
-        </Measure>
-        <Measure
-          t={t}
-          status="no"
-          title={t.cacheTitle}
-          source={{ label: "Anthropic: Prompt Caching", href: "https://platform.claude.com/docs/en/build-with-claude/prompt-caching" }}
-        >
-          {t.cacheText}
-        </Measure>
-        <Measure
-          t={t}
-          status="idea"
-          title={t.cascadeTitle}
-          source={{ label: "Chen et al.: FrugalGPT", href: "https://arxiv.org/abs/2305.05176" }}
-        >
-          {t.cascadeText}
-        </Measure>
-      </div>
     </div>
   );
 }
@@ -127,30 +79,6 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
       <p className="text-xs text-ink-2">{label}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
       {hint && <p className="mt-1 text-xs text-ink-2">{hint}</p>}
-    </div>
-  );
-}
-
-const STATUS = {
-  active: { cls: "pc-tag--ok" },
-  no: { cls: "" },
-  idea: { cls: "" },
-};
-
-function Measure({ t, status, title, source, children }: { t: Messages["aiPage"]; status: keyof typeof STATUS; title: string; source?: { label: string; href: string }; children: React.ReactNode }) {
-  const st = STATUS[status];
-  return (
-    <div className="space-y-1.5 py-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="font-semibold">{title}</h3>
-        <span className={`pc-tag ${st.cls}`}>{t[status]}</span>
-      </div>
-      <p className="text-sm text-ink-2">{children}</p>
-      {source && (
-        <a href={source.href} target="_blank" rel="noreferrer" className="text-xs text-ink hover:underline">
-          {source.label} ↗
-        </a>
-      )}
     </div>
   );
 }

@@ -18,7 +18,21 @@
 | 2026-12-31 | Diagnose (`_shared/diagnosis.ts`), Pflanzenseite (`plant-view.tsx`, `strip.tsx`), gemeinsamer Kern mit Heute (`entries.ts`, `detected.tsx`) | ersetzt `watering.tsx`, 7/30-Tage-Umschalter, alte Fotoliste |
 | 2026-12-31 | Unabhängige Prüfung | 1 Blocker (Tauchbad bei feuchter Erde), 2 Sollte (Ändern ohne Netz, Schädlinge hinter „zu dunkel“), 7 Kann → behoben bis auf: das Zeitfeld nutzt die Zeit des Geräts, die Liste Wien |
 
+## Etappe 3: Zuhause und Mehr
+
+| Datum | Was | Ergebnis |
+|---|---|---|
+| 2026-12-31 | Zuhause (`app/rooms`, `room-plan.tsx`, Logik `lib/home.ts`) | Plan mit Bildern und Namen, Klima, ein Rat je Raum; ersetzt `plant-card.tsx`, `room-plants.tsx`, „Einstellungen, Räume“ |
+| 2026-12-31 | Migration `can_size`: Spalte `care_settings.can_ml` | leer, in Postgres 16 geprüft; `lib/can.ts` rechnet die Anteile |
+| 2026-12-31 | Mehr, Sensoren, Konto, Neue Pflanze | Zeilen mit Stand; stumme zuerst; Foto, Name, Topf, Raum, Sensor, Rest zugeklappt |
+| 2026-12-31 | Eigene Prüfung | Der Grundriss lag über der Leiste unten (der Name für den Seitenübergang bildet eine eigene Ebene) → Rang gesetzt, E2E-Test tastet die Leiste beim Scrollen ab |
+| 2026-12-31 | Unabhängige Prüfung (`db5f287`): 1 Blocker, 3 Sollte, 8 Kann | behoben: Kannen-Anteil nur, wenn er höchstens 15 % neben den ml liegt (Test über alle Größen); kein Pfeil durch Wände; „Besser“ nennt den mildesten passenden Raum, nie einen über 28 °C; freie stumme Sensoren gelten nicht als sendend; Archivieren ohne Netz meldet sich; Rückgängig auch direkt nach dem Einstecken |
+| 2026-12-31 | Offen gelassen (Kann) | sehr volle kleine Räume (Nummern berühren sich selten), Schrift ab 24 px im Plan, kein Hinweis, wenn der Sensor beim Rückgängig schon woanders steckt |
+
 ## Entscheidungen
+
+- 25 % Luftfeuchte und mehr beim Heizen (Oktober bis April) ist kein Alarm in der App. Widget und Uhr behalten ihre
+  Meldung, bis sie neu gebaut werden.
 
 - Ein Eintrag im Browser überbrückt nur die Zeit, bis der Server ihn kennt (`seen`). Danach gilt der Server, sonst
   bliebe eine Pflanze nach dem Löschen auf ihrer Seite als „eingetragen“ stehen.

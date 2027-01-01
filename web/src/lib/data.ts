@@ -187,8 +187,9 @@ export async function getNotifySettings() {
 
 export async function getCareSettings() {
   const supabase = await createClient();
-  const { data } = await supabase.from("care_settings").select("watering_days").maybeSingle();
-  return data as { watering_days: number[] } | null;
+  // every column: can_ml is missing until its migration ran (deploy order), and asking for it by name would fail
+  const { data } = await supabase.from("care_settings").select("*").maybeSingle();
+  return data as { watering_days: number[]; can_ml?: number | null } | null;
 }
 
 export async function getVacations() {

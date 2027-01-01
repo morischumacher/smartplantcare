@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byDaysLeft, daysLeft, detectedMl, gatewayDown, kindOf, needsLook, roomAlerts, type TodayPlant } from "./today.ts";
+import { byDaysLeft, daysLeft, detectedMl, gatewayDown, heatingAir, kindOf, needsLook, roomAlerts, type TodayPlant } from "./today.ts";
 
 const hint = (code: string) => ({ code, severity: "warning" as const, message: "" });
 const NOW = Date.parse("2026-12-29T22:30:00Z"); // 23:30 in Wien
+const JULY = Date.parse("2026-07-10T10:00:00Z");
 const p = (o: Partial<TodayPlant> = {}): TodayPlant => ({
   id: "x", name: "X", moisture: 30, status: "ok", problem: null, last_reading_at: null, recommended_ml: null, next_watering_at: null, hints: [], pending_waterings: [], ml_per_point: 10, ...o,
 });
@@ -49,9 +50,19 @@ test("Gateway aus: einmal sagen; Pflanzen ohne Sensor sind kein Ausfall", () => 
 test("Raum-Alarm nur, wenn ihn keine Pflanze schon sagt", () => {
   const cold = { kind: "temperature" as const, direction: "low" as const, severity: "warning" as const, room: "Bad", value: 14, message: "" };
   const dry = { ...cold, kind: "humidity" as const };
-  assert.deepEqual(roomAlerts([cold, dry], [{ name: "Bad", plants: [p({ hints: [hint("room_cold")] })] }]), [dry]);
-  assert.deepEqual(roomAlerts([cold], [{ name: "Bad", plants: [p()] }]), [cold]);
-  assert.deepEqual(roomAlerts(undefined, []), []);
+  assert.deepEqual(roomAlerts([cold, dry], [{ name: "Bad", plants: [p({ hints: [hint("room_cold")] })] }], JULY), [dry]);
+  assert.deepEqual(roomAlerts([cold], [{ name: "Bad", plants: [p()] }], JULY), [cold]);
+  assert.deepEqual(roomAlerts(undefined, [], JULY), []);
+});
+
+test("trockene Luft beim Heizen ist kein Alarm, sehr trockene und feuchte schon", () => {
+  assert.equal(heatingAir(31, NOW), true);
+  assert.equal(heatingAir(24, NOW), false);
+  assert.equal(heatingAir(31, JULY), false);
+  assert.equal(heatingAir(null, NOW), false);
+  const air = (value: number, direction: "low" | "high") => ({ kind: "humidity" as const, direction, severity: "warning" as const, room: "Bad", value, message: "" });
+  assert.deepEqual(roomAlerts([air(31, "low")], [], NOW), []);
+  assert.equal(roomAlerts([air(20, "low"), air(75, "high")], [], NOW).length, 2);
 });
 
 test("erkannte Menge wird geschätzt, ohne Lernwert nicht erfunden", () => {

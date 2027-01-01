@@ -16,6 +16,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Seit Loop 4 liegen Räume und Archiv unter Zuhause.
+  async redirects() {
+    return [
+      { source: "/settings/rooms", destination: "/rooms", permanent: true },
+      { source: "/settings/archive", destination: "/rooms/archive", permanent: true },
+    ];
+  },
   // Kein Teil-Vorrendern (cacheComponents/PPR): verträgt sich nicht mit der Nonce-CSP (Entscheidung Moritz, 2026-12-10).
   turbopack: {
     rules: {

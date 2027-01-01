@@ -43,10 +43,10 @@ export const needsLook = (p: TodayPlant): boolean => {
 export const gatewayDown = (plants: TodayPlant[]) =>
   plants.some((p) => p.status === "no_data" && p.last_reading_at) && plants.every((p) => p.status === "no_data");
 
-/** Room alerts that no plant already tells: humidity always, temperature only without such a plant. */
-export function roomAlerts(alerts: Summary["alerts"], rooms: { name: string; plants: TodayPlant[] }[]) {
+/** Room alerts that no plant already tells: humidity unless it is just the heating, temperature only without such a plant. */
+export function roomAlerts(alerts: Summary["alerts"], rooms: { name: string; plants: TodayPlant[] }[], now: number) {
   return (alerts ?? []).filter(
-    (a) => a.kind === "humidity" || !rooms.find((r) => r.name === a.room)?.plants.some((p) => p.hints.some((h) => ["too_cold", "room_cold", "too_hot", "room_hot"].includes(h.code))),
+    (a) => a.kind === "humidity" ? a.direction === "high" || !heatingAir(a.value, now) : !rooms.find((r) => r.name === a.room)?.plants.some((p) => p.hints.some((h) => ["too_cold", "room_cold", "too_hot", "room_hot"].includes(h.code))),
   );
 }
 
@@ -72,4 +72,10 @@ export function byDaysLeft(plants: TodayPlant[], now: number) {
 export function detectedMl(p: TodayPlant): number | null {
   const d = p.pending_waterings[0];
   return d && p.ml_per_point ? Math.round(((d.peak - d.before) * p.ml_per_point) / 10) * 10 || null : null;
+}
+
+/** Dry air while the heating is on: 25 % and more is normal then and nothing one can fix today. */
+export function heatingAir(humidity: number | null, now: number): boolean {
+  const month = Number(new Date(now).toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" }).slice(5, 7));
+  return humidity !== null && humidity >= 25 && (month >= 10 || month <= 4);
 }

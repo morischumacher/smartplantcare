@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { archivePlant } from "@/app/actions";
 import { DeletePlantButton, PlantForm } from "@/components/plant-forms";
+import { ArchiveButton } from "@/components/undo-archive";
 import { Loader } from "@/components/loader";
 import { getPlant, getRooms, getSensors, getSpeciesList } from "@/lib/data";
 import { isUuid } from "@/lib/format";
@@ -49,7 +49,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
         <PlantForm
           plant={{ ...plant, sensor_ids: plant.plant_sensors.map((s: { sensor_id: string }) => s.sensor_id) }}
           rooms={rooms}
-          sensors={await sensorOptions(sensors, id)}
+          sensors={await sensorOptions(sensors, M.sensorsPage.newSensor, id)}
           species={species}
         />
       </section>
@@ -59,9 +59,7 @@ async function Settings({ params }: Pick<PageProps<"/plants/[id]/settings">, "pa
         <p className="mb-3 text-sm text-ink-2">
           {t.archiveText}
         </p>
-        <form action={archivePlant.bind(null, id)}>
-          <button className="btn-ghost">{t.archiveButton}</button>
-        </form>
+        <ArchiveButton id={id} />
       </section>
 
       <section className="card py-5">

@@ -201,7 +201,6 @@ export function RoomMapEditor({
   const tools = (
     <>
       <RoomPhotos roomId={roomId} photos={photos} />
-      <RoomScan roomId={roomId} scan={scan} scanPlan={scanPlan} />
       <div className="card space-y-3 py-4 text-sm">
         <h2 className="m-heading">{t.createPlan}</h2>
         {photos.length === 0 && <p className="text-xs text-ink-2">{t.photosFirst}</p>}
@@ -222,6 +221,7 @@ export function RoomMapEditor({
         </p>
         {!plan && !editing && <ManualStart onStart={(w, d) => edit(rectangle(w, d))} />}
       </div>
+      <RoomScan roomId={roomId} scan={scan} scanPlan={scanPlan} />
     </>
   );
 
@@ -235,7 +235,7 @@ export function RoomMapEditor({
             </span>
             {unplaced.map((p) => (
               <button key={p.id} className="pc-chip" onClick={() => place(p)}>
-                + {p.name} platzieren
+                + {p.name}
               </button>
             ))}
           </div>
@@ -314,7 +314,7 @@ export function RoomMapEditor({
                   setPositions((cur) => ({ ...cur, [res.id]: pos }));
                   setAdding(false);
                   setSelected({ kind: "plant", id: res.id });
-                  setState({ ok: true, message: `${name} angelegt – auf der Karte an die richtige Stelle ziehen.` });
+                  setState({ ok: true, message: fmt(t.created, { name }) });
                   return null;
                 }}
               />

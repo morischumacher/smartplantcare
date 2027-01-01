@@ -37,8 +37,21 @@ Danach eigene Schleife: Widget und Uhr neu. Bis dahin müssen die heutigen Clien
 - [x] P5 Jeder Eintrag lässt sich ändern (Menge, Zeitpunkt, lief raus) und löschen. „War kein Gießen“ fragt nicht wieder und ist zurücknehmbar.
 - [x] P6 Mehrfach-Tipp trägt nichts doppelt ein, nichts rutscht.
 - [x] P7 Alles andere liegt zugeklappt unter „Mehr über sie“; keine Funktion ist verloren (bewusst weg: 30-Tage-Ansicht für Temperatur und Licht, ersetzt durch den langen Verlauf der Feuchte).
-- [ ] P8 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
-- [ ] P9 Unabhängige Prüfung ohne offene Blocker. Widget und Uhr bekommen dieselben Felder wie bisher.
+- [x] P8 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
+- [x] P9 Unabhängige Prüfung ohne offene Blocker. Widget und Uhr bekommen dieselben Felder wie bisher.
+
+## Definition of Done, Etappe 3
+
+- [x] Z1 Zuhause zeigt je Raum zuerst den Grundriss: Pflanzen mit Bild, Name und Zustand, Fenster und Heizung. Kein Name überdeckt einen anderen; passt es nicht, stehen Nummern im Plan und die Namen darunter.
+- [x] Z2 Je Raum das Klima und höchstens ein Rat. „Näher ans Fenster“ zeigt nie auf die Heizung. 31 % Luft beim Heizen ist kein Alarm, auf Heute nicht und auf Zuhause nicht.
+- [x] Z3 Raum ohne Plan: Pflanzen auf einem Brett, dazu „Grundriss anlegen“. Plan, Name, Hygrometer und Löschen liegen auf einer Seite je Raum; „Einstellungen, Räume“ entfällt.
+- [x] Z4 Neue Pflanze: Foto, Name, Durchmesser, Raum, freier Sensor; alles andere zugeklappt.
+- [x] Z5 Archivieren ist sofort zurücknehmbar, samt Sensor. Das Archiv steht am Ende von Zuhause.
+- [x] Z6 Mehr: Abreise, Sensoren, Meine Kanne oben, Seltenes darunter, jede Zeile mit ihrem Stand. Sensoren: stumme zuerst.
+- [x] Z7 Kanne freiwillig: ohne Größe überall nur ml, mit Größe zusätzlich Anteile der Kanne auf Heute. Migration nur eine neue, leere Spalte; die App läuft auch, solange die Spalte fehlt.
+- [x] Z8 Alte Adressen leiten um, keine Funktion ist verloren (bewusst weg: Spartipps bei den KI-Kosten).
+- [x] Z9 Deutsch und Englisch, hell und dunkel, 320 bis 1440 px, axe 0 Verstöße, `make check` und CI grün.
+- [x] Z10 Unabhängige Prüfung ohne offene Blocker. Widget und Uhr bekommen dieselben Felder wie bisher.
 
 ## Grenzen
 
