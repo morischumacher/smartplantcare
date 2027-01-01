@@ -28,7 +28,7 @@ async function TodayContent() {
   const [summary, vacations, sensors, care, m, locale] = await Promise.all([getSummary(), getVacations(), getSensors(), getCareSettings(), getMessages(), getLocale()]);
   const today = viennaDate(Date.parse(summary.generated_at));
   const trip = vacations.find((v) => v.starts_on <= addDays(today, 3));
-  const away = trip && trip.starts_on <= today;
+  const away = trip && trip.starts_on < today; // on the day itself: what to water before
   // when the data is from, rather than when the page was built: the gateway may have stopped sending
   const lastSeen = sensors.map((x) => x.last_seen_at).filter((t): t is string => !!t).sort().at(-1) ?? null;
   // only what the page shows, not floor plans and learning details

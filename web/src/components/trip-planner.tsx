@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { deleteTrip, saveTrip } from "@/app/actions";
 import { CheckIcon } from "@/components/icons";
 import { canText, Picture } from "@/components/today";
@@ -32,23 +32,36 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
   const [to, setTo] = useState(trips[0]?.ends_on ?? addDays(today, 18));
   const [removed, setRemoved] = useState<Saved | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState<"" | "ok" | "failed">("");
+  const [note, setNote] = useState(trips[0]?.notes ?? "");
+  const [copied, setCopied] = useState<{ text: string; ok: boolean } | null>(null);
+  // after saving or deleting, the button is gone: the focus goes to the line that says so
+  const line = useRef<HTMLParagraphElement>(null);
+  const moveFocus = useRef(false);
   const [pending, start] = useTransition();
   // server render: "copy"; the client offers the share sheet where there is one
   const canShare = useSyncExternalStore(noSubscribe, () => "share" in navigator, () => false);
 
   const saved = trips.find((x) => x.id === id) ?? null;
-  const same = saved !== null && saved.starts_on === from && saved.ends_on === to;
+  const same = saved !== null && saved.starts_on === from && saved.ends_on === to && (saved.notes ?? "") === note.trim();
   const length = isDate(from) && isDate(to) ? daysBetween(from, to) : 0;
   // a trip that has begun may keep its start
   const problem = length < 1 || length > MAX_DAYS ? t.invalid : from < today && saved?.starts_on !== from ? t.past : null;
   const trip = problem ? null : planTrip(plants, daysBetween(today, from), daysBetween(today, to), now);
   const begun = from < today;
   const inCans = (ml: number) => canText(ml, canMl, m.can, locale);
-  const text = trip && trip.visits.length > 0 ? sitterText(trip, today, from, to, locale, inCans) : null;
+  const text = trip && trip.visits.length > 0 ? sitterText(trip, today, from, to, locale) : null;
   const n = trip?.visits.length ?? 0;
 
+  const state = `${same}-${removed?.id}`;
+  useEffect(() => {
+    if (moveFocus.current && line.current) {
+      moveFocus.current = false;
+      line.current.focus();
+    }
+  }, [state]);
+
   const show = (x: Saved) => {
+    setNote(x.notes ?? "");
     setId(x.id);
     setFrom(x.starts_on);
     setTo(x.ends_on);
@@ -60,6 +73,7 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
       try {
         const res = await work();
         if (!res.ok) setError(res.error);
+        else moveFocus.current = true;
       } catch {
         setError(m.rooms.offline);
       }
@@ -77,9 +91,9 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text!);
-      setCopied("ok");
+      setCopied({ text: text!, ok: true });
     } catch {
-      setCopied("failed");
+      setCopied({ text: text!, ok: false });
     }
   };
   const share = async () => {
@@ -150,7 +164,7 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
           <div>
             {trip.today.length > 0 && (
               <section className="pc-block" aria-labelledby="trip-today">
-                <h2 id="trip-today">{begun ? t.dryTitle : t.todayTitle}</h2>
+                <h2 id="trip-today">{t.todayTitle}</h2>
                 {rows(trip.today)}
               </section>
             )}
@@ -171,16 +185,17 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
             ))}
             {trip.never.length > 0 && (
               <section className="pc-never" aria-labelledby="trip-never">
-                <h2 id="trip-never">{t.neverTitle}</h2>
+                <h2 id="trip-never">{n > 0 ? t.neverVisits : t.neverTitle}</h2>
                 <p>{fmt(t.never, { names: nameList(trip.never) })}</p>
               </section>
             )}
+            {trip.unsure.length > 0 && <p className="pc-note">{fmt(t.unsure, { names: nameList(trip.unsure) })}</p>}
             {trip.dryRest.length > 0 && <p className="pc-note">{fmt(t.dryRest, { names: nameList(trip.dryRest) })}</p>}
             {trip.fragile.map((f) => <p key={f.plant.id} className="pc-note">{fmt(t.fragileOne, { name: f.plant.name, n: f.days })}</p>)}
             {text && (
               <div className="pc-trip-share">
                 <button type="button" className="btn-ghost" onClick={() => void (canShare ? share() : copy())}>{canShare ? t.share : t.copy}</button>
-                <p role="status" className="pc-note">{copied === "ok" ? t.copied : copied === "failed" ? t.copyFailed : ""}</p>
+                <p role="status" className="pc-note">{copied?.text === text ? (copied?.ok ? t.copied : t.copyFailed) : ""}</p>
                 <div className="pc-more">
                   <details>
                     <summary>{t.preview}</summary>
@@ -214,6 +229,7 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
             onClick={() => {
               const last = trips.map((x) => x.ends_on).sort().at(-1)!;
               setId(null);
+              setNote("");
               setFrom(addDays(last, 7));
               setTo(addDays(last, 21));
             }}
@@ -222,18 +238,22 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
           </button>
         </p>
       )}
+      <label className="pc-trip-note">
+        <span className="label">{t.noteLabel}</span>
+        <input className="input" value={note} maxLength={200} placeholder={t.notePlaceholder} onChange={(e) => setNote(e.target.value)} />
+      </label>
       <p className="pc-note">{t.note}</p>
 
       <div className="pc-dock">
         {error && <p role="alert" className="m-field__error">{error}</p>}
         {removed && !saved ? (
           <div className="pc-trip-saved">
-            <p role="status">{t.removed}</p>
+            <p role="status" ref={line} tabIndex={-1}>{t.removed}</p>
             <button type="button" className="pc-quiet" disabled={pending} onClick={() => save({ starts: removed.starts_on, ends: removed.ends_on, notes: removed.notes })}>{m.water.undo}</button>
           </div>
         ) : same ? (
           <div className="pc-trip-saved">
-            <p role="status"><CheckIcon className="size-5" /> {fmt(t.saved, { from: longDay(from, locale, false), to: longDay(to, locale, false) })}</p>
+            <p role="status" ref={line} tabIndex={-1}><CheckIcon className="size-5" /> {fmt(t.saved, { from: longDay(from, locale, false), to: longDay(to, locale, false) })}</p>
             <button
               type="button"
               className="pc-quiet"
@@ -251,7 +271,7 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
             </button>
           </div>
         ) : (
-          <button type="button" className="btn pc-main-btn" disabled={pending || problem !== null} onClick={() => save({ id: saved?.id, starts: from, ends: to })}>{saved ? t.change : t.save}</button>
+          <button type="button" className="btn pc-main-btn" disabled={pending || problem !== null} onClick={() => save({ id: saved?.id, starts: from, ends: to, notes: note })}>{saved ? t.change : t.save}</button>
         )}
       </div>
     </>

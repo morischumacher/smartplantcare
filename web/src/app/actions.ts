@@ -1,7 +1,7 @@
 "use server";
 
 import { MAX_DAYS } from "@/lib/trip";
-import { daysBetween, isDate } from "@/lib/trip-text";
+import { daysBetween, isDate, viennaDate } from "@/lib/trip-text";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { withAiCopies } from "@/lib/ai-copy";
@@ -60,7 +60,7 @@ export async function signOut() {
 
 async function duringVacation(ts: Date): Promise<boolean> {
   const supabase = await createClient();
-  const day = ts.toISOString().slice(0, 10);
+  const day = viennaDate(ts.getTime());
   const { count } = await supabase
     .from("vacations")
     .select("id", { count: "exact", head: true })
@@ -621,12 +621,22 @@ export async function saveTrip(input: { id?: string; starts: string; ends: strin
   const days = isDate(starts) && isDate(ends) ? daysBetween(starts, ends) : 0;
   if (days < 1 || days > MAX_DAYS) return { ok: false, error: (await getMessages()).trip.invalid };
   const supabase = await createClient();
-  const dates = { starts_on: starts, ends_on: ends };
+  const row = { starts_on: starts, ends_on: ends, notes: input.notes?.trim().slice(0, 200) || null };
+  if (input.id) {
+    const { data, error } = await supabase.from("vacations").update(row).eq("id", input.id).select("id").maybeSingle();
+    if (error) return { ok: false, error: error.message };
+    if (data) {
+      refresh();
+      return { ok: true, id: data.id as string };
+    }
+    // deleted elsewhere meanwhile: add it again
+  }
   const { data: same } = await supabase.from("vacations").select("id").eq("starts_on", starts).eq("ends_on", ends).limit(1);
-  if (same?.[0]) return { ok: true, id: same[0].id as string };
-  const { data, error } = input.id
-    ? await supabase.from("vacations").update(dates).eq("id", input.id).select("id").maybeSingle()
-    : await supabase.from("vacations").insert({ ...dates, notes: input.notes ?? null }).select("id").maybeSingle();
+  if (same?.[0]) {
+    refresh();
+    return { ok: true, id: same[0].id as string };
+  }
+  const { data, error } = await supabase.from("vacations").insert(row).select("id").maybeSingle();
   if (error || !data) return { ok: false, error: error?.message ?? (await getMessages()).rooms.offline };
   refresh();
   return { ok: true, id: data.id as string };

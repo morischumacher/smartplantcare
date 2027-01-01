@@ -14,12 +14,14 @@ export type TripPlant = Pick<
 export type Give = { plant: TripPlant; ml: number | null; feel: boolean };
 
 export interface Trip {
-  /** dry now and there is still time: water these today */
+  /** dry now and there is still time before leaving: water these today */
   today: Give[];
   before: Give[];
   visits: { day: number; give: Give[] }[];
   /** never due while someone comes (or, without visits, not at all) */
   never: TripPlant[];
+  /** no current value and nobody comes: the app cannot say whether they manage */
+  unsure: TripPlant[];
   /** in winter rest and below their minimum for a while, which does no harm */
   dryRest: TripPlant[];
   /** cannot bridge the time between two waterings */
@@ -62,16 +64,26 @@ export function pourable(ml: number, max: number | null = null) {
 /** Points per day; not learned yet: what she lost since the last watering, null when even that is unknown. */
 export function rateOf(p: TripPlant, now: number): number | null {
   if (p.learning.dry_rate_per_day) return p.learning.dry_rate_per_day;
-  if (p.moisture === null || !p.last_watering) return null;
-  const since = (now - Date.parse(p.last_watering.ts)) / DAY;
+  const last = p.last_watering;
+  // only after a real watering: after a sip nobody knows where she started
+  if (p.moisture === null || !last?.amount_ml || !p.learning.ml_per_point || last.amount_ml / p.learning.ml_per_point < (fillTo(p) - p.target.min) / 2) return null;
+  const since = (now - Date.parse(last.ts)) / DAY;
   const lost = fillTo(p) - p.moisture;
   return since >= 0.5 && lost >= 2 ? lost / since : null;
 }
 
-/** Days a full watering lasts, null when the plant has not been watched long enough. */
+/** Points the largest allowed watering adds. */
+const mostPoints = ({ learning: { max_ml, ml_per_point } }: TripPlant) => (max_ml && ml_per_point ? pourable(max_ml, max_ml) / ml_per_point : Infinity);
+
+/** Days a plant may stand dry such that one watering still makes up for it: none where the pot takes too little. */
+export const slack = (p: TripPlant, rate: number, wanted: number) => Math.min(wanted, Math.max(0, mostPoints(p) - (fillTo(p) - p.target.min)) / rate);
+/** Moisture after one watering from the minimum. */
+export const reached = (p: TripPlant) => p.target.min + Math.min(fillTo(p) - p.target.min, mostPoints(p));
+
+/** Days one watering lasts (less when the pot takes less than a full one), null when the plant has not been watched long enough. */
 export function lasts(p: TripPlant, now: number) {
   const rate = rateOf(p, now);
-  return rate ? (fillTo(p) - p.target.min) / rate : null;
+  return rate ? (reached(p) - p.target.min) / rate : null;
 }
 
 /** Moisture now; without a current value what it should be since the last watering. */
@@ -106,24 +118,33 @@ export function planTrip(plants: TripPlant[], from: number, to: number, now: num
 
 function simulate(plants: TripPlant[], from: number, to: number, now: number, fillAll: boolean): Trip {
   const begun = from < 0;
-  const graceOf = (p: TripPlant) => (p.winter === "rest" ? REST_GRACE : GRACE);
+  const rate = (p: TripPlant) => rateOf(p, now) ?? 0;
+  /** days she may stand dry in winter rest */
+  const waits = (p: TripPlant) => (p.winter === "rest" ? slack(p, rate(p), REST_GRACE) : 0);
+  const graceOf = (p: TripPlant) => (p.winter === "rest" ? waits(p) : slack(p, rate(p), GRACE));
   const known = plants.filter((p) => rateOf(p, now));
-  const gapFor = (list: TripPlant[]) => Math.min(WEEK, ...list.map((p) => Math.floor(lasts(p, now)! + graceOf(p))));
+  const gapOf = (p: TripPlant) => Math.floor(lasts(p, now)! + graceOf(p));
+  const gapFor = (list: TripPlant[]) => Math.min(WEEK, ...list.map(gapOf));
   const sturdy = known.filter((p) => lasts(p, now)! >= FRAGILE);
   const days = visitDays(from, to, gapFor(sturdy)).filter((d) => d >= 0);
   const stretch = Math.max(...[from, ...days].map((d, i) => ([...days, to][i] ?? to) - d));
   const fragile = known.filter((p) => lasts(p, now)! < FRAGILE && lasts(p, now)! + graceOf(p) < stretch);
 
   const state = new Map(plants.map((p) => [p, { day: 0, value: moistureNow(p, now) }]));
-  const feel = (p: TripPlant) => p.moisture === null || kindOf(p) === "check";
+  // the last watering barely arrived: no amount until someone felt the soil, as on Today
+  const barely = (p: TripPlant) => p.hints.some((h) => h.code === "no_recovery") && kindOf(p) !== "rest";
+  const silent = (p: TripPlant) => p.moisture === null && kindOf(p) !== "wet";
   const dryNow = (p: TripPlant) => kindOf(p) === "water" || kindOf(p) === "check";
-  const rate = (p: TripPlant) => rateOf(p, now) ?? 0;
   /** soil dries ever slower below the minimum, so the shortfall stays limited */
   const valueAt = (p: TripPlant, day: number) => {
     const s = state.get(p)!;
     return Math.max(Math.min(s.value, p.target.min / 2), s.value - rate(p) * (day - s.day));
   };
-  const emptyAt = (p: TripPlant, day: number) => day + (valueAt(p, day) - p.target.min) / rate(p) + (p.winter === "rest" ? REST_GRACE : 0);
+  /** the day she must have water at the latest */
+  const emptyAt = (p: TripPlant) => {
+    const s = state.get(p)!;
+    return s.day + (s.value - p.target.min) / rate(p) + waits(p);
+  };
   const worth = (p: TripPlant, day: number) => fillTo(p) - valueAt(p, day) >= WORTH * (fillTo(p) - p.target.min);
 
   const given = new Set<TripPlant>();
@@ -139,21 +160,23 @@ function simulate(plants: TripPlant[], from: number, to: number, now: number, fi
     // dry today: exactly what Today says
     const ml = first && kindOf(p) === "water" && p.recommended_ml ? p.recommended_ml : need && pourable(need, max);
     state.set(p, { day, value: ml && perPoint ? value + ml / perPoint : fillTo(p) });
-    return { plant: p, ml: kindOf(p) === "check" && first ? null : ml, feel: feel(p) || blind };
+    return { plant: p, ml: barely(p) && first ? null : ml, feel: p.moisture === null || barely(p) || blind };
   };
   const giveAll = (list: TripPlant[], day: number) => list.map((p) => give(p, day));
 
   // leaving today or tomorrow: one round right before is enough
   const soon = from <= 1;
-  const early = (!soon || begun) && days[0] !== 0 ? giveAll(plants.filter(dryNow), 0) : [];
+  const early = !soon ? giveAll(plants.filter(dryNow), 0) : [];
+  // on the way already: what is dry now needs someone today
+  if (begun && days[0] !== 0 && plants.some(dryNow)) days.unshift(0);
 
   // everyday life until then: who would be dry for days before you leave is watered when due, as Today says
   for (const p of plants) {
     if (!rate(p)) continue;
-    let day = Math.max(1, Math.ceil(emptyAt(p, 0)));
-    while (day < from - LEAD) {
-      state.set(p, { day, value: fillTo(p) });
-      day = Math.max(day + 1, Math.ceil(emptyAt(p, day)));
+    let day = Math.max(1, Math.ceil(emptyAt(p) - waits(p)));
+    while (day < from - slack(p, rate(p), LEAD)) {
+      state.set(p, { day, value: reached(p) });
+      day = Math.max(day + 1, Math.ceil(emptyAt(p) - waits(p)));
     }
   }
 
@@ -161,37 +184,41 @@ function simulate(plants: TripPlant[], from: number, to: number, now: number, fi
   /** the day a plant has to reach when it is skipped on `day`; the last one may be dry for a day */
   const mustReach = (day: number) => Math.min(opportunities.find((d) => d > day) ?? to, to - GRACE);
 
-  const enough = new Set(plants.filter((p) => p.moisture === null && !(emptyAt(p, from) < mustReach(from) && worth(p, from))));
+  const enough = new Set(plants.filter((p) => p.moisture === null && !(emptyAt(p) < mustReach(from) && worth(p, from))));
   let before: Give[] = [];
   if (!begun) {
-    before = giveAll(
-      plants.filter((p) => {
+    before = plants
+      .filter((p) => {
         if (soon && dryNow(p)) return true;
         if (soon && kindOf(p) === "wet") return false;
         if (p.moisture === null) return true; // silent: always touch the soil before leaving
         if (!rate(p)) return worth(p, from);
-        return emptyAt(p, from) < (fillAll ? to - GRACE : mustReach(from)) && worth(p, from);
-      }),
-      from,
-    );
-    // estimated to have enough: only touch, no amount
-    before = before.map((g) => (enough.has(g.plant) ? { ...g, ml: null } : g));
+        return emptyAt(p) < (fillAll ? to - GRACE : mustReach(from)) && worth(p, from);
+      })
+      // estimated to have enough: only touch, no amount
+      .map((p) => (enough.has(p) ? { plant: p, ml: null, feel: true } : give(p, from)));
   }
 
   const visits: Trip["visits"] = [];
   for (const day of days) {
-    const due = plants.filter((p) => !fragile.includes(p) && (!rate(p) || (emptyAt(p, day) < mustReach(day) && worth(p, day))));
-    if (due.length > 0) visits.push({ day, give: giveAll(due, day) });
+    const due = new Set(plants.filter((p) => !rate(p) || (day === 0 && dryNow(p)) || (emptyAt(p) < mustReach(day) && worth(p, day))));
+    // who is lost anyway is no reason to come, but gets water when someone does
+    if (![...due].some((p) => !fragile.includes(p))) continue;
+    visits.push({
+      day,
+      give: plants.filter((p) => due.has(p) || silent(p)).map((p) => (due.has(p) ? give(p, day) : { plant: p, ml: null, feel: true })),
+    });
   }
 
-  const handed = visits.length > 0 ? [...visits.flatMap((v) => v.give), ...(begun ? early : [])] : [...early, ...before];
+  const handed = visits.length > 0 ? visits.flatMap((v) => v.give) : [...early, ...before];
   const touched = new Set(handed.map((g) => g.plant));
   return {
     today: early,
     before,
     visits,
-    never: plants.filter((p) => !touched.has(p) && !fragile.includes(p)),
-    dryRest: plants.filter((p) => p.winter === "rest" && rate(p) && emptyAt(p, to) - REST_GRACE < to),
+    never: plants.filter((p) => !touched.has(p) && !fragile.includes(p) && !silent(p)),
+    unsure: plants.filter((p) => !touched.has(p) && silent(p)),
+    dryRest: plants.filter((p) => p.winter === "rest" && rate(p) && emptyAt(p) - waits(p) < to),
     fragile: fragile.map((plant) => ({ plant, days: Math.max(1, Math.round(lasts(plant, now)!)) })),
   };
 }

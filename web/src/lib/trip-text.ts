@@ -26,11 +26,10 @@ export function byRoom(give: Give[]) {
   return [...rooms].map(([room, list]) => ({ room, list }));
 }
 
-export function sitterText(trip: Trip, today: string, from: string, to: string, locale: Locale, inCans: (ml: number) => string | null = () => null): string {
+export function sitterText(trip: Trip, today: string, from: string, to: string, locale: Locale): string {
   const t = MESSAGES[locale].trip;
   const line = (g: Give) => {
-    const can = g.ml === null ? null : inCans(g.ml);
-    const amount = g.ml === null ? t.sitterSome : `${g.ml} ml${can ? ` (${can})` : ""}`;
+    const amount = g.ml === null ? t.sitterSome : `${g.ml} ml`;
     return `• ${g.plant.name}: ${amount}${g.feel ? `, ${t.onlyDry}` : ""}`;
   };
   const visits = trip.visits.map((v) =>

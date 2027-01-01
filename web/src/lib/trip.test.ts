@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fillTarget } from "../../../backend/supabase/functions/_shared/watering.ts";
 import { pourable as backendPourable } from "../../../backend/supabase/functions/_shared/schedule.ts";
-import { fillTo, lasts, planTrip, pourable, type Give, type TripPlant, visitDays } from "./trip.ts";
+import { fillTo, lasts, planTrip, pourable, reached, slack, type Give, type TripPlant, visitDays } from "./trip.ts";
 
 const NOW = Date.parse("2026-12-29T10:00:00Z");
 const DAY = 86_400_000;
@@ -52,7 +52,8 @@ test("zwei Wochen: ein Besuch, Mengen wie von Hand gerechnet", () => {
   assert.deepEqual(amounts(t.today), { Einblatt: 250, "Große Monstera": 750 });
   like(t.before, BEFORE, ["Basilikum"]);
   assert.deepEqual(t.visits.map((v) => v.day), [11]);
-  like(t.visits[0].give, WEEK1);
+  like(t.visits[0].give, WEEK1, ["Basilikum"]);
+  assert.ok(amounts(t.visits[0].give).Basilikum! > 50, "hält nicht durch, bekommt aber Wasser, wenn jemand da ist");
   assert.deepEqual(names(t.never), ["Aloe", "Bogenhanf", "Geigenfeige", "Ufopflanze"]);
   assert.deepEqual(t.fragile.map((f) => f.plant.name), ["Basilikum"]);
 });
@@ -136,12 +137,50 @@ test("Besuchstage: höchstens eine Woche auseinander, ab drei Besuchen immer der
 test("läuft die Reise schon: nur was noch kommt, an denselben Tagen", () => {
   const t = planTrip(home, -3, 11, NOW);
   assert.deepEqual(t.before, []);
-  assert.deepEqual(t.visits.map((v) => v.day), [4]);
-  assert.deepEqual(amounts(t.today), { Einblatt: 250, "Große Monstera": 750 });
+  assert.deepEqual(t.today, []);
+  assert.deepEqual(t.visits.map((v) => v.day), [0, 4], "was jetzt trocken ist, braucht heute jemanden");
+  assert.equal(amounts(t.visits[0].give).Einblatt, 250);
+  assert.equal(amounts(t.visits[0].give)["Große Monstera"], 750);
+  const end = planTrip(home, -4, 3, NOW);
+  assert.deepEqual(end.visits.map((v) => v.day), [0]);
 });
 
 test("Abreise in einem Monat: niemand ist bis dahin verdurstet", () => {
   for (const g of planTrip(home, 30, 44, NOW).before) if (g.ml) assert.ok(g.ml <= { "Große Monstera": 750 }[g.plant.name as string]! || g.ml <= 600, g.plant.name);
+});
+
+test("der Topf fasst weniger als nötig: öfter kommen oder warnen, nicht verschweigen", () => {
+  const p = plant("Palme", "Flur", 21, [20, 50], 3.2, 23.5, 400);
+  assert.ok(lasts(p, NOW)! < 5.5);
+  const t = planTrip([p], 0, 28, NOW);
+  assert.ok(Math.max(...t.visits.map((v, i) => v.day - (t.visits[i - 1]?.day ?? 0))) <= 6);
+  const small = plant("Palme", "Flur", 21, [20, 50], 3.2, 23.5, 150);
+  assert.equal(planTrip([small], 0, 28, NOW).fragile.length, 1);
+});
+
+test("Winterruhe: bis zu zwei trockene Wochen sind gut, danach gibt es Wasser", () => {
+  const p = plant("Aloe", "Schlafzimmer", 12, [5, 25], 0.4, 6.3, 180, { winter: "rest" });
+  assert.equal(planTrip([p], 0, 28, NOW).visits.length, 0);
+  for (const weeks of [6, 12]) assert.ok(planTrip([p], 0, weeks * 7, NOW).visits.length + planTrip([p], 0, weeks * 7, NOW).before.length >= 1, `${weeks} Wochen`);
+});
+
+test("nur ein Schluck gestern sagt nichts über das Tempo", () => {
+  const p = plant("Neu", "Bad", 30, [20, 55], null, 9, 750, { wateredDaysAgo: 1 }); // 100 ml of 236
+  const t = planTrip([p], 0, 14, NOW);
+  assert.equal(t.fragile.length, 0);
+  assert.ok(t.visits[0].give[0].feel);
+});
+
+test("stumm und niemand kommt: das sagt die App, statt „kommt ohne aus“", () => {
+  const p = plant("Efeutute", "Küche", null, [15, 45], 2, 8, 600, { status: "no_data", problem: "silent", wateredDaysAgo: 2 });
+  const t = planTrip([p], -4, 3, NOW);
+  assert.deepEqual([names(t.never), names(t.unsure)], [[], ["Efeutute"]]);
+});
+
+test("bald fällig und zuletzt kaum angekommen: keine Menge, erst fühlen", () => {
+  const p = plant("Farn", "Bad", 22, [20, 50], 1.5, 10, 400, { status: "water_soon", hints: [{ code: "no_recovery", severity: "warning", message: "" }] });
+  const g = planTrip([p], 0, 7, NOW).before[0];
+  assert.deepEqual([g.ml, g.feel], [null, true]);
 });
 
 test("dieselben Regeln wie das Backend", () => {
@@ -156,38 +195,46 @@ test("dieselben Regeln wie das Backend", () => {
 test("Zufall: nie über die Grenze des Topfs, nie eine leere Menge, niemand vergessen, niemand verdurstet", () => {
   let seed = 11;
   const rnd = (a: number, b: number) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
-  for (let run = 0; run < 1500; run++) {
+  for (let run = 0; run < 3000; run++) {
     const plants = Array.from({ length: 6 }, (_, i) => {
       const min = rnd(5, 30);
       const max = min + rnd(12, 40);
       const moisture = rnd(min - 4, max + 4);
       const dry = moisture <= min;
-      return plant(`p${i}`, "r", moisture, [min, max], rnd(0.3, 6), rnd(1, 30), 5000, { status: dry ? "water_now" : "ok", problem: moisture > max ? "too_wet" : null });
+      const perPoint = rnd(1, 30);
+      const rest = rnd(0, 1) < 0.2;
+      const p = plant(`p${i}`, "r", moisture, [min, max], rest ? rnd(0.2, 1) : rnd(0.3, 6), perPoint, rnd(0, 1) < 0.5 ? null : Math.max(20, rnd(0.2, 1.2) * (max - min) * perPoint), {
+        status: dry ? "water_now" : "ok", problem: moisture > max ? "too_wet" : null, winter: rest ? "rest" : null,
+      });
+      if (rnd(0, 1) < 0.3) p.learning.saturation = rnd(min + 8, max + 5);
+      return p;
     });
     const from = Math.floor(rnd(0, 9));
-    const to = from + 1 + Math.floor(rnd(0, 40));
+    const to = from + 1 + Math.floor(rnd(0, 90));
     const t = planTrip(plants, from, to, NOW);
     const all = [...t.today.map((g) => ({ ...g, day: 0 })), ...t.before.map((g) => ({ ...g, day: from })), ...t.visits.flatMap((v) => v.give.map((g) => ({ ...g, day: v.day })))];
-    for (const g of all) assert.ok(g.ml !== null && g.ml >= 10 && g.ml <= 5000);
+    for (const g of all) assert.ok(g.ml !== null && g.ml >= 10 && g.ml <= Math.max(10, g.plant.learning.max_ml ?? Infinity), `${g.ml}`);
     for (const p of plants) {
       const fragile = t.fragile.some((f) => f.plant === p);
       const visited = t.visits.some((v) => v.give.some((g) => g.plant === p));
       assert.equal(t.never.includes(p), !fragile && !visited && (t.visits.length > 0 || !all.some((g) => g.plant === p)));
-      if (fragile) continue;
       // play it through
+      const perPoint = p.learning.ml_per_point!;
       let value = p.moisture!;
       let dry = 0; // in a row
       let worst = 0;
       for (let day = 0; day < to; day++) {
-        for (const g of all.filter((x) => x.plant === p && x.day === day)) value += g.ml! / p.learning.ml_per_point!;
-        assert.ok(value <= Math.max(p.target.max, p.moisture!) + 26 / p.learning.ml_per_point!, `nie übergossen: Tag ${day} ${value} ${JSON.stringify(all.filter((x) => x.plant === p).map((x) => [x.day, x.ml]))} ${JSON.stringify(p)} ${from}..${to}`);
+        for (const g of all.filter((x) => x.plant === p && x.day === day)) {
+          value += g.ml! / perPoint;
+          assert.ok(value <= Math.max(fillTo(p), p.moisture!) + 26 / perPoint, `zu viel: Tag ${day}, ${value}, ${JSON.stringify(p)}`);
+        }
         value = Math.max(value - p.learning.dry_rate_per_day!, Math.min(value, p.target.min / 2)); // dries ever slower
         // until then everyday life goes on
-        if (day < from - 4 && value < p.target.min) value = fillTo(p);
+        if (day < from - (1 + slack(p, p.learning.dry_rate_per_day!, 3)) && value < p.target.min) value = reached(p);
         dry = day >= from && value < p.target.min ? dry + 1 : 0;
         worst = Math.max(worst, dry);
       }
-      assert.ok(worst <= 3, `${worst} Tage trocken: ${JSON.stringify(p)} ${from}..${to}`);
+      if (!fragile) assert.ok(worst <= (p.winter ? 22 : 4), `${worst} Tage trocken: ${JSON.stringify(p)} ${from}..${to} ${JSON.stringify(all.filter((x) => x.plant === p).map((x) => [x.day, x.ml]))} Besuche ${t.visits.map((v) => v.day)}`);
     }
   }
 });

@@ -1591,3 +1591,11 @@ a.m-btn,
 .pc-trip-saved svg {
   flex: none;
 }
+.pc-trip-saved p {
+  outline: none;
+}
+.pc-trip-note {
+  display: block;
+  max-width: 34rem;
+  margin-top: var(--m-s6);
+}
