@@ -621,7 +621,7 @@ export async function saveTrip(input: { id?: string; starts: string; ends: strin
   const days = isDate(starts) && isDate(ends) ? daysBetween(starts, ends) : 0;
   if (days < 1 || days > MAX_DAYS) return { ok: false, error: (await getMessages()).trip.invalid };
   const supabase = await createClient();
-  const row = { starts_on: starts, ends_on: ends, notes: input.notes?.trim().slice(0, 200) || null };
+  const row = { starts_on: starts, ends_on: ends, notes: input.notes?.trim().slice(0, 2000) || null };
   if (input.id) {
     const { data, error } = await supabase.from("vacations").update(row).eq("id", input.id).select("id").maybeSingle();
     if (error) return { ok: false, error: error.message };

@@ -39,6 +39,10 @@ test("Abreise planen, eintragen, ändern, löschen, rückgängig", async ({ page
     await page.getByRole("button", { name: "Löschen" }).click();
     await expect(page.locator(".pc-trip-saved")).toContainText("gelöscht");
     expect(await mine()).toHaveLength(0);
+    // etwas anderes planen geht gleich wieder, zurück zu den alten Daten bringt „Rückgängig“ zurück
+    await page.getByRole("button", { name: "2 Wochen" }).click();
+    await expect(page.getByRole("button", { name: "Abreise eintragen" })).toBeEnabled();
+    await page.getByRole("button", { name: "3 Wochen" }).click();
     await page.getByRole("button", { name: "Rückgängig" }).click();
     await expect(page.locator(".pc-trip-saved")).toContainText("Eingetragen");
     expect(await mine()).toMatchObject([{ starts_on: trip.starts_on, ends_on: trip.ends_on }]);

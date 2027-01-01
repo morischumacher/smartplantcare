@@ -158,6 +158,12 @@ test("der Topf fasst weniger als nötig: öfter kommen oder warnen, nicht versch
   assert.equal(planTrip([small], 0, 28, NOW).fragile.length, 1);
 });
 
+test("unterwegs und nur eine empfindliche Pflanze ist trocken: trotzdem heute", () => {
+  const p = plant("Einblatt", "Küche", 15, [20, 50], 12, 10, 300, { status: "water_now", recommended_ml: 250 });
+  const t = planTrip([p], -3, 11, NOW);
+  assert.deepEqual([t.visits[0]?.day, t.visits[0]?.give[0].ml], [0, 250]);
+});
+
 test("Winterruhe: bis zu zwei trockene Wochen sind gut, danach gibt es Wasser", () => {
   const p = plant("Aloe", "Schlafzimmer", 12, [5, 25], 0.4, 6.3, 180, { winter: "rest" });
   assert.equal(planTrip([p], 0, 28, NOW).visits.length, 0);

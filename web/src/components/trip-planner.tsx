@@ -52,6 +52,8 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
   const text = trip && trip.visits.length > 0 ? sitterText(trip, today, from, to, locale) : null;
   const n = trip?.visits.length ?? 0;
 
+  // undo stands until the person starts planning something else
+  const undo = removed && !saved && removed.starts_on === from && removed.ends_on === to && (removed.notes ?? "") === note.trim() ? removed : null;
   const state = `${same}-${removed?.id}`;
   useEffect(() => {
     if (moveFocus.current && line.current) {
@@ -240,16 +242,16 @@ export function TripPlanner({ trips, plants, asOf, pictures, canMl }: {
       )}
       <label className="pc-trip-note">
         <span className="label">{t.noteLabel}</span>
-        <input className="input" value={note} maxLength={200} placeholder={t.notePlaceholder} onChange={(e) => setNote(e.target.value)} />
+        <input className="input" value={note} maxLength={2000} placeholder={t.notePlaceholder} onChange={(e) => setNote(e.target.value)} />
       </label>
       <p className="pc-note">{t.note}</p>
 
       <div className="pc-dock">
         {error && <p role="alert" className="m-field__error">{error}</p>}
-        {removed && !saved ? (
+        {undo ? (
           <div className="pc-trip-saved">
             <p role="status" ref={line} tabIndex={-1}>{t.removed}</p>
-            <button type="button" className="pc-quiet" disabled={pending} onClick={() => save({ starts: removed.starts_on, ends: removed.ends_on, notes: removed.notes })}>{m.water.undo}</button>
+            <button type="button" className="pc-quiet" disabled={pending} onClick={() => save({ starts: undo.starts_on, ends: undo.ends_on, notes: undo.notes })}>{m.water.undo}</button>
           </div>
         ) : same ? (
           <div className="pc-trip-saved">

@@ -203,7 +203,7 @@ function simulate(plants: TripPlant[], from: number, to: number, now: number, fi
   for (const day of days) {
     const due = new Set(plants.filter((p) => !rate(p) || (day === 0 && dryNow(p)) || (emptyAt(p) < mustReach(day) && worth(p, day))));
     // who is lost anyway is no reason to come, but gets water when someone does
-    if (![...due].some((p) => !fragile.includes(p))) continue;
+    if (![...due].some((p) => !fragile.includes(p) || (day === 0 && dryNow(p)))) continue;
     visits.push({
       day,
       give: plants.filter((p) => due.has(p) || silent(p)).map((p) => (due.has(p) ? give(p, day) : { plant: p, ml: null, feel: true })),

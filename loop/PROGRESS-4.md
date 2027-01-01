@@ -36,6 +36,7 @@
 | 2027-01-01 | Rechnung `web/src/lib/trip.ts` (ersetzt `sitter.ts`) | Besuchstage, Mengen, „nicht gießen“; stimmt mit der von Hand gerechneten Tabelle überein; 1.500 Zufalls-Haushalte durchgespielt |
 | 2027-01-01 | Seite `settings/vacation`, `trip-planner.tsx`, Text `trip-text.ts` | Plan ohne Speichern; eintragen, ändern, löschen mit Rückgängig; Liste teilen oder kopieren; Hinweis auf Heute ab drei Tage vorher |
 | 2027-01-01 | Unabhängige Prüfung | 3 Blocker, behoben: kleine Obergrenze (Pflanze vertrocknete ohne Hinweis), laufende Reise (was jetzt trocken ist, fehlte in der Liste), Winterruhe auf langen Reisen (nie gegossen). Dazu S1–S6 und die meisten Kleinigkeiten; die Notiz ist wieder da |
+| 2027-01-01 | Nachprüfung | kein Blocker offen; zwei kleine Funde behoben (empfindliche Pflanze heute trocken, neu planen nach dem Löschen) |
 | 2027-01-01 | Zufallstest geschärft | 3.000 Haushalte mit kleinen Obergrenzen, Sättigung, Winterruhe, bis 90 Tage; vor der Korrektur rot |
 
 ## Entscheidungen
