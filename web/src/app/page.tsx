@@ -6,12 +6,13 @@ import { LoaderText } from "@/components/loader-label";
 import { NAV_FORWARD, PageTransition } from "@/components/page-transition";
 import { Today, type TodayRoom } from "@/components/today";
 import { getCareSettings, getPictures, getSensors, getSummary, getVacations } from "@/lib/data";
-import { date, num, relTime, weekday } from "@/lib/format";
+import { num, relTime, weekday } from "@/lib/format";
 import { fmt } from "@/lib/i18n/locale";
 import type { Messages } from "@/lib/i18n/messages";
 import { getLocale, getMessages } from "@/lib/i18n/server";
 import { silentSensors } from "@/lib/sensors";
 import { kindOf, needsLook } from "@/lib/today";
+import { addDays, longDay, viennaDate } from "@/lib/trip-text";
 
 export default function TodayPage() {
   return (
@@ -25,8 +26,9 @@ export default function TodayPage() {
 
 async function TodayContent() {
   const [summary, vacations, sensors, care, m, locale] = await Promise.all([getSummary(), getVacations(), getSensors(), getCareSettings(), getMessages(), getLocale()]);
-  const today = new Date().toISOString().slice(0, 10);
-  const vacation = vacations.find((v) => v.starts_on <= today);
+  const today = viennaDate(Date.parse(summary.generated_at));
+  const trip = vacations.find((v) => v.starts_on <= addDays(today, 3));
+  const away = trip && trip.starts_on < today; // on the day itself: what to water before
   // when the data is from, rather than when the page was built: the gateway may have stopped sending
   const lastSeen = sensors.map((x) => x.last_seen_at).filter((t): t is string => !!t).sort().at(-1) ?? null;
   // only what the page shows, not floor plans and learning details
@@ -63,7 +65,15 @@ async function TodayContent() {
           pictures={pictures}
           canMl={care?.can_ml ?? null}
         >
-          {vacation && <p className="pc-note">{fmt(m.home.vacation, { date: date(vacation.ends_on, locale) })}</p>}
+          {trip && (
+            <Link href="/settings/vacation" transitionTypes={NAV_FORWARD} className="pc-next-day">
+              <span className="min-w-0">
+                <span className="pc-row__name">{fmt(away ? m.trip.homeAway : m.trip.homeSoon, { day: longDay(away ? trip.ends_on : trip.starts_on, locale, false) })}</span>
+                <span className="pc-row__text">{away ? m.trip.homeAwayText : m.trip.homeSoonText}</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </Link>
+          )}
           {routine?.next_day && (
             <Link href="/settings/watering" transitionTypes={NAV_FORWARD} className="pc-next-day">
               <span className="min-w-0">

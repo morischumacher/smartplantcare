@@ -3,6 +3,7 @@ import { callFunction, createClient } from "@/lib/supabase/server";
 import type { Candidate, HourPoint, Species, Summary } from "@/lib/types";
 import { BUCKET_HOURS, type StripPoint, YEAR } from "@/lib/strip";
 import type { UsageRow } from "@/lib/ai-cost";
+import { viennaDate } from "./trip-text";
 
 // Server-side reads. All run as the signed-in user, so they belong inside <Suspense> boundaries.
 
@@ -197,7 +198,7 @@ export async function getVacations() {
   const { data, error } = await supabase
     .from("vacations")
     .select("id, starts_on, ends_on, notes")
-    .gte("ends_on", new Date().toISOString().slice(0, 10))
+    .gte("ends_on", viennaDate(Date.now()))
     .order("starts_on");
   if (error) throw error;
   return data;

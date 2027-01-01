@@ -294,7 +294,7 @@ export function Today({ rooms, alerts, asOf, otherSilent, silentSince, pictures,
 const list = (words: string[], and: string) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} ${and} ${words.at(-1)}`);
 
 /** "half a can", null without a can */
-function canText(ml: number | null, canMl: number | null, t: Messages["can"], locale: Locale) {
+export function canText(ml: number | null, canMl: number | null, t: Messages["can"], locale: Locale) {
   const s = share(ml, canMl);
   return s && fmt(t[s.key], { n: num(s.n, Number.isInteger(s.n) ? 0 : 1, locale) });
 }
@@ -325,7 +325,7 @@ function headline({ t, down, due, wet, looks, watered, allKnown }: { t: Messages
   return watered || !allKnown ? [`${what}.`] : [t.allGood];
 }
 
-function Picture({ src }: { src?: string }) {
+export function Picture({ src }: { src?: string }) {
   return (
     <span className="pc-pic" aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}

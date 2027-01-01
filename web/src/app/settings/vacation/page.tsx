@@ -1,56 +1,35 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DeleteVacation, SitterList, VacationForm } from "@/components/settings-forms";
-import { SettingsHeader } from "@/components/settings-ui";
 import { Loader } from "@/components/loader";
-import { getSummary, getVacations } from "@/lib/data";
-import { date } from "@/lib/format";
-import { sitterText } from "@/lib/sitter";
 import { PageTransition } from "@/components/page-transition";
-import { getLocale, getMessages } from "@/lib/i18n/server";
+import { TripPlanner } from "@/components/trip-planner";
+import { getCareSettings, getPictures, getSummary, getVacations } from "@/lib/data";
+import { getMessages } from "@/lib/i18n/server";
+import type { TripPlant } from "@/lib/trip";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getMessages()).pages.vacation };
+  return { title: (await getMessages()).trip.title };
 }
 
-export default async function VacationPage() {
-  const m = await getMessages();
+export default function TripPage() {
   return (
     <PageTransition>
-      <div className="max-w-2xl space-y-5">
-        <SettingsHeader title={m.pages.vacation}>
-          {m.pages.vacationIntro}
-        </SettingsHeader>
-        <Suspense fallback={<Loader className="h-64" />}>
-          <Vacation />
+      <div className="pc-page">
+        <Suspense fallback={<Loader className="min-h-96" />}>
+          <Trip />
         </Suspense>
       </div>
     </PageTransition>
   );
 }
 
-async function Vacation() {
-  const [vacations, summary, locale] = await Promise.all([getVacations(), getSummary(), getLocale()]);
-  const next = vacations[0];
-  return (
-    <>
-      <section className="card space-y-4 py-4">
-        {vacations.length > 0 && (
-          <ul className="divide-y divide-band text-sm">
-            {vacations.map((v) => (
-              <li key={v.id} className="flex items-center gap-3 py-2">
-                <span className="font-medium">{date(v.starts_on, locale)} – {date(v.ends_on, locale)}</span>
-                {v.notes && <span className="truncate text-ink-2">{v.notes}</span>}
-                <span className="ml-auto"><DeleteVacation id={v.id} /></span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <VacationForm />
-      </section>
-      {summary.rooms.some((r) => r.plants.length > 0) && (
-        <SitterList text={sitterText(summary.rooms, next ? `${date(next.starts_on, locale)} – ${date(next.ends_on, locale)}` : undefined, locale)} />
-      )}
-    </>
+async function Trip() {
+  const [trips, summary, care] = await Promise.all([getVacations(), getSummary(), getCareSettings()]);
+  const plants: TripPlant[] = summary.rooms.flatMap((r) =>
+    r.plants.map(({ id, name, moisture, target, winter, status, problem, hints, last_reading_at, recommended_ml, last_watering, learning }) => ({
+      id, name, room: r.name, moisture, target, winter, status, problem, hints, last_reading_at, recommended_ml, last_watering,
+      learning: { ml_per_point: learning.ml_per_point, dry_rate_per_day: learning.dry_rate_per_day, max_ml: learning.max_ml, saturation: learning.saturation },
+    })),
   );
+  return <TripPlanner trips={trips} plants={plants} asOf={summary.generated_at} pictures={await getPictures(plants.map((p) => p.id))} canMl={care?.can_ml ?? null} />;
 }
